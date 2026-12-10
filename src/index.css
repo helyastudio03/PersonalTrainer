@@ -1,29 +1,44 @@
 @import 'tailwindcss';
 
+/*
+ * Thème « Militaire clair » : sable, kaki et olive.
+ * Toute l'application passe par ces deux palettes (ember = accent, ash =
+ * neutres) et par --color-white (fonds des cartes) : changer de thème, c'est
+ * changer ces valeurs. Autres thèmes proposés, gardés de côté :
+ * docs/maquettes-themes.png (Carbone & rouge, Graphite & volt, Commando,
+ * Sobre). Ancienne palette « braise » :
+ *   ember 50 #fff1eb 100 #ffe0d1 200 #ffc2a3 300 #ff9c6e 400 #ff7a42 500 #f2541f
+ *         600 #d93c15 700 #b32d10 800 #8f240f 900 #6e1c0e 950 #3d0f08
+ *   ash   50 #f5f1ee 100 #efe4d8 200 #d8c4b4 300 #a88972 400 #7a6152 500 #554234
+ *         600 #3a2c23 700 #2b201a 800 #1e1613 900 #150f0c 950 #0b0908
+ *   white #ffffff
+ */
 @theme {
-  --color-ember-50: #fff1eb;
-  --color-ember-100: #ffe0d1;
-  --color-ember-200: #ffc2a3;
-  --color-ember-300: #ff9c6e;
-  --color-ember-400: #ff7a42;
-  --color-ember-500: #f2541f;
-  --color-ember-600: #d93c15;
-  --color-ember-700: #b32d10;
-  --color-ember-800: #8f240f;
-  --color-ember-900: #6e1c0e;
-  --color-ember-950: #3d0f08;
+  --color-ember-50: #eff1e0;
+  --color-ember-100: #e0e5c4;
+  --color-ember-200: #c8d09b;
+  --color-ember-300: #a6af68;
+  --color-ember-400: #87914a;
+  --color-ember-500: #687234;
+  --color-ember-600: #4b5320;
+  --color-ember-700: #3d441a;
+  --color-ember-800: #303615;
+  --color-ember-900: #252a11;
+  --color-ember-950: #14170a;
 
-  --color-ash-50: #f5f1ee;
-  --color-ash-100: #efe4d8;
-  --color-ash-200: #d8c4b4;
-  --color-ash-300: #a88972;
-  --color-ash-400: #7a6152;
-  --color-ash-500: #554234;
-  --color-ash-600: #3a2c23;
-  --color-ash-700: #2b201a;
-  --color-ash-800: #1e1613;
-  --color-ash-900: #150f0c;
-  --color-ash-950: #0b0908;
+  --color-ash-50: #f1ede0;
+  --color-ash-100: #e7e2d1;
+  --color-ash-200: #d3cab0;
+  --color-ash-300: #aea485;
+  --color-ash-400: #807862;
+  --color-ash-500: #5f5a47;
+  --color-ash-600: #444133;
+  --color-ash-700: #333126;
+  --color-ash-800: #25281c;
+  --color-ash-900: #1a1c13;
+  --color-ash-950: #0e0f0a;
+
+  --color-white: #f8f6ee;
 }
 
 :root {
@@ -36,7 +51,7 @@ body {
 }
 
 .flame-text {
-  background: linear-gradient(90deg, #ffb347 0%, #f2541f 45%, #b32d10 100%);
+  background: linear-gradient(90deg, #87914a 0%, #4b5320 45%, #303615 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -48,9 +63,9 @@ body {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    #a88972 15%,
-    #554234 50%,
-    #a88972 85%,
+    #aea485 15%,
+    #5f5a47 50%,
+    #aea485 85%,
     transparent 100%
   );
   opacity: 0.5;

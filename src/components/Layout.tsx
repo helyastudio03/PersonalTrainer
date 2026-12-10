@@ -161,9 +161,9 @@ export default function Layout({
               />
               <defs>
                 <linearGradient id="flameGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#ffb347" />
-                  <stop offset="60%" stopColor="#f2541f" />
-                  <stop offset="100%" stopColor="#8f240f" />
+                  <stop offset="0%" stopColor="#a6af68" />
+                  <stop offset="60%" stopColor="#4b5320" />
+                  <stop offset="100%" stopColor="#252a11" />
                 </linearGradient>
               </defs>
             </svg>

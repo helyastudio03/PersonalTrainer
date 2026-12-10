@@ -36,7 +36,8 @@ const periodLabel: Record<ProgressionPeriod, string> = {
   week: 'Par semaine',
 };
 
-const LINE_COLORS = ['#d93c15', '#7a6152', '#8f240f', '#b32d10', '#3d0f08', '#a88972', '#f2541f', '#554234'];
+// Teintes du thème (olive, ocre, brun), bien distinctes entre elles.
+const LINE_COLORS = ['#4b5320', '#b7791f', '#7c4a2a', '#87914a', '#25281c', '#a16207', '#5f6b8a', '#aea485'];
 
 function selectClassName() {
   return 'w-full h-11 px-3 rounded-lg border border-ash-300 bg-white text-base';
