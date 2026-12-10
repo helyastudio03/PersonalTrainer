@@ -136,7 +136,3 @@ export function diffForCloud(prev: AppData | null, next: AppData): CloudOp[] {
   return ops;
 }
 
-/** Données décrites par l'état en ligne seul (référence de ce qui y est déjà). */
-export function cloudAsData(cloud: CloudState, order: AppData): AppData {
-  return applyCloud(order, cloud);
-}

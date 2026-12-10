@@ -163,6 +163,7 @@ export default function Strength({ appData }: { appData: UseAppData }) {
   const wheels = selectedDate ? buildTimelineWheels(historyDates, selectedDate) : null;
   const bandRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const spacerRef = useRef<HTMLDivElement>(null);
   // Pendant un défilement lancé par les roulettes, la liste ne les met pas à jour.
   const scrollingToDate = useRef(false);
   const scrollingTimer = useRef<number | undefined>(undefined);
@@ -184,6 +185,13 @@ export default function Strength({ appData }: { appData: UseAppData }) {
     scrollingToDate.current = true;
     releaseScrollLock();
     const top = target.getBoundingClientRect().top + window.scrollY - band.getBoundingClientRect().height - 8;
+    // Espace ajouté sous la liste pour que les plus anciennes séances puissent
+    // elles aussi remonter sous les roulettes (la page s'arrêterait avant).
+    const spacer = spacerRef.current;
+    if (spacer) {
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      spacer.style.height = `${Math.max(0, spacer.offsetHeight + top - maxScroll)}px`;
+    }
     window.scrollTo({ top, behavior: 'smooth' });
   }
 
@@ -271,7 +279,6 @@ export default function Strength({ appData }: { appData: UseAppData }) {
               )}
             </div>
           )}
-          <p className="text-xs text-ash-500">Format des séries : poids (kg) × répétitions</p>
           {monthGroups.length === 0 ? (
             <EmptyState>Aucune séance pour ce filtre.</EmptyState>
           ) : (
@@ -332,6 +339,7 @@ export default function Strength({ appData }: { appData: UseAppData }) {
           )}
         </div>
       )}
+      <div ref={spacerRef} aria-hidden />
     </div>
   );
 }

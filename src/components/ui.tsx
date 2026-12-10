@@ -27,30 +27,6 @@ export function Button({
   );
 }
 
-export function IconButton({
-  className = '',
-  variant = 'secondary',
-  hoverOnly = true,
-  ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'secondary' | 'danger';
-  hoverOnly?: boolean;
-}) {
-  const styles = {
-    secondary: 'text-ash-600',
-    danger: 'text-red-600',
-  };
-  const visibility = hoverOnly
-    ? 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
-    : 'opacity-100';
-  return (
-    <button
-      className={`w-7 h-7 shrink-0 flex items-center justify-center text-sm leading-none transition-opacity disabled:opacity-50 ${styles[variant]} ${visibility} ${className}`}
-      {...props}
-    />
-  );
-}
-
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input

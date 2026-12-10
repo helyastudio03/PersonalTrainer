@@ -616,42 +616,6 @@ export function getRecentPRImprovements(
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
-// Regroupe des séances (triées du plus ancien au plus récent) en "lignes de
-// cycle": les séances consécutives d'un même programme, jusqu'à un maximum
-// égal au nombre de jours de ce programme, avant de repartir sur une
-// nouvelle ligne (nouveau cycle). Les séances sans programme forment leur
-// propre ligne.
-export function groupSessionsIntoCycleRows(
-  sessions: StrengthSession[],
-  programs: Program[],
-): StrengthSession[][] {
-  const rows: StrengthSession[][] = [];
-  let currentRow: StrengthSession[] = [];
-  let currentProgramId: string | undefined;
-  let currentCycleSize = 1;
-
-  for (const s of sessions) {
-    const cycleSize = s.programId
-      ? Math.max(programs.find((p) => p.id === s.programId)?.days.length ?? 1, 1)
-      : 1;
-    if (
-      currentRow.length > 0 &&
-      s.programId === currentProgramId &&
-      currentProgramId !== undefined &&
-      currentRow.length < currentCycleSize
-    ) {
-      currentRow.push(s);
-    } else {
-      if (currentRow.length > 0) rows.push(currentRow);
-      currentRow = [s];
-      currentProgramId = s.programId;
-      currentCycleSize = cycleSize;
-    }
-  }
-  if (currentRow.length > 0) rows.push(currentRow);
-  return rows;
-}
-
 // Clé "aaaa-mm" pour grouper des séances par mois.
 export function monthKey(dateStr: string): string {
   return dateStr.slice(0, 7);
@@ -684,44 +648,4 @@ export function listAllExerciseNames(programs: Program[], sessions: StrengthSess
     }
   }
   return [...names].sort();
-}
-
-export interface WeeklyVolumeHistory {
-  weeks: string[]; // lundis, du plus ancien au plus récent (le dernier = semaine en cours)
-  byGroup: Map<MuscleGroup, number[]>; // séries réalisées par semaine (aligné sur weeks)
-  ungroupedSets: number[]; // séries d'exercices sans groupe musculaire connu
-}
-
-// Séries réalisées par groupe musculaire sur les `weekCount` dernières
-// semaines (semaine en cours incluse), pour suivre le volume dans le temps.
-export function getWeeklyVolumeHistory(
-  sessions: StrengthSession[],
-  exerciseMuscleGroups: Record<string, MuscleGroup>,
-  weekCount = 8,
-  today: string = todayLocal(),
-): WeeklyVolumeHistory {
-  const currentWeek = startOfWeek(today);
-  const weeks = Array.from({ length: weekCount }, (_, i) => addDays(currentWeek, -7 * (weekCount - 1 - i)));
-  const index = new Map(weeks.map((w, i) => [w, i]));
-  const byGroup = new Map<MuscleGroup, number[]>();
-  const ungroupedSets = weeks.map(() => 0);
-
-  for (const session of sessions) {
-    const i = index.get(startOfWeek(session.date));
-    if (i === undefined) continue;
-    for (const entry of session.exercises) {
-      const muscleGroup = exerciseMuscleGroups[entry.exerciseName];
-      if (!muscleGroup) {
-        ungroupedSets[i] += entry.sets.length;
-        continue;
-      }
-      let row = byGroup.get(muscleGroup);
-      if (!row) {
-        row = weeks.map(() => 0);
-        byGroup.set(muscleGroup, row);
-      }
-      row[i] += entry.sets.length;
-    }
-  }
-  return { weeks, byGroup, ungroupedSets };
 }

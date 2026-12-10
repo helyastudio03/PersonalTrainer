@@ -196,7 +196,7 @@ export default function Records({
                           {r.maxWeight} kg
                           {r.lastWeight < r.maxWeight && (
                             <span className="block text-xs text-ash-500">
-                              ↘ dernière fois {r.lastWeight} kg ({formatShortDate(r.lastDate)})
+                              ↘ {r.lastWeight}kg le {formatShortDate(r.lastDate)}
                             </span>
                           )}
                         </td>

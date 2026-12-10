@@ -12,7 +12,6 @@ import {
   getWeeklySetsByMuscleGroup,
   listAllExerciseNames,
 } from '../lib/records';
-import { generateFakeSessions } from '../lib/fakeData';
 import { findExerciseRenames, getInvalidRepRangeIds } from '../lib/programs';
 import type { ExerciseRename } from '../lib/programs';
 import { RenameScopeDialog } from '../components/RenameScopeDialog';
@@ -75,7 +74,6 @@ function ProgramCard({
   onEdit,
   onDelete,
   onDuplicate,
-  onGenerateFakeHistory,
   onOpenVariantsPopup,
 }: {
   program: Program;
@@ -85,7 +83,6 @@ function ProgramCard({
   onEdit: () => void;
   onDelete: () => void;
   onDuplicate: () => void;
-  onGenerateFakeHistory: () => void;
   onOpenVariantsPopup: (exerciseName: string) => void;
 }) {
   const [highlightedGroup, setHighlightedGroup] = useState<MuscleGroup | null>(null);
@@ -137,16 +134,6 @@ function ProgramCard({
             Supprimer
           </Button>
         </div>
-      )}
-
-      {program.strengthTargets.length > 0 && (
-        <button
-          type="button"
-          onClick={onGenerateFakeHistory}
-          className="text-xs text-ember-600 hover:underline"
-        >
-          🧪 Générer un historique fictif (test des visualisations)
-        </button>
       )}
 
       <div className="space-y-2">
@@ -226,7 +213,7 @@ export default function Programs({
   appData: UseAppData;
   onRenameExercise: (from: string, to: string) => void;
 }) {
-  const { data, addProgram, updateProgram, deleteProgram, setActiveProgram, addStrengthSession } = appData;
+  const { data, addProgram, updateProgram, deleteProgram, setActiveProgram } = appData;
   const [draft, setDraft] = useState(emptyDraft());
   const [showForm, setShowForm] = useState(false);
   const [editingProgram, setEditingProgram] = useState<Program | null>(null);
@@ -293,11 +280,6 @@ export default function Programs({
     setEditingProgram(null);
     setDraft(emptyDraft());
     setShowForm(false);
-  }
-
-  function generateFakeHistory(program: Program) {
-    const sessions = generateFakeSessions(program);
-    sessions.forEach((session) => addStrengthSession(session));
   }
 
   function duplicateProgram(program: Program) {
@@ -680,7 +662,6 @@ export default function Programs({
               onEdit={() => startEdit(p)}
               onDelete={() => deleteProgram(p.id)}
               onDuplicate={() => duplicateProgram(p)}
-              onGenerateFakeHistory={() => generateFakeHistory(p)}
               onOpenVariantsPopup={setVariantsPopup}
             />
           ))}

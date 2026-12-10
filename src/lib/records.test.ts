@@ -16,8 +16,6 @@ import {
   getStrengthPRsByRepWeight,
   getStrengthPRsByWeightReps,
   getWeeklySetsByMuscleGroup,
-  getWeeklyVolumeHistory,
-  groupSessionsIntoCycleRows,
   listAllExerciseNames,
   listStrengthExerciseNames,
   mergeProgressionLines,
@@ -236,15 +234,6 @@ describe('programme', () => {
     const haut = session('2026-05-03', [entry('Rowing', [[10, 60]])], { programId: 'p1' });
     expect(suggestNextProgramDay(program, [last, haut])!.id).toBe('d2');
   });
-
-  it('groupSessionsIntoCycleRows coupe à la taille du cycle', () => {
-    const s = (date: string, programId?: string) => session(date, [], { programId });
-    const rows = groupSessionsIntoCycleRows(
-      [s('2026-06-01', 'p1'), s('2026-06-02', 'p1'), s('2026-06-03', 'p1'), s('2026-06-04'), s('2026-06-05', 'p1')],
-      [program],
-    );
-    expect(rows.map((r) => r.map((x) => x.date.slice(-2)))).toEqual([['01', '02'], ['03'], ['04'], ['05']]);
-  });
 });
 
 describe('1RM estimé', () => {
@@ -272,23 +261,5 @@ describe('1RM estimé', () => {
       { label: '2026-03-02', value: 116.5, isRecord: true },
       { label: '2026-03-09', value: 121, isRecord: true },
     ]);
-  });
-});
-
-describe('volume par semaine', () => {
-  const groups = { Squat: 'Quadriceps' as const, Rowing: 'Dos' as const };
-  const sessions = [
-    session('2026-11-30', [entry('Squat', [[5, 100], [5, 100], [5, 100]])]), // il y a 1 semaine
-    session('2026-12-07', [entry('Squat', [[5, 100]]), entry('Rowing', [[10, 60], [10, 60]])]), // lundi courant
-    session('2026-12-10', [entry('Dips', [[10, 0]])]), // sans groupe
-    session('2026-10-01', [entry('Squat', [[5, 100]])]), // trop ancien : ignoré
-  ];
-
-  it('compte les séries par groupe et par semaine, semaine en cours en dernier', () => {
-    const h = getWeeklyVolumeHistory(sessions, groups, 3, '2026-12-10');
-    expect(h.weeks).toEqual(['2026-11-23', '2026-11-30', '2026-12-07']);
-    expect(h.byGroup.get('Quadriceps')).toEqual([0, 3, 1]);
-    expect(h.byGroup.get('Dos')).toEqual([0, 0, 2]);
-    expect(h.ungroupedSets).toEqual([0, 0, 1]);
   });
 });

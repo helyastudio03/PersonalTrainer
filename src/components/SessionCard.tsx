@@ -335,7 +335,6 @@ export function SessionCard({
                   {e.exerciseName}
                   {e.variantOf && <span className="text-ash-400 italic"> (var. de {e.variantOf})</span>}
                 </span>
-                <span className="whitespace-nowrap font-medium">{formatSetsSummary(e.sets)}</span>
                 {records.length > 0 && (
                   <span
                     className="whitespace-nowrap text-xs inline-flex items-center gap-0.5 self-center"
@@ -350,6 +349,8 @@ export function SessionCard({
                       .join(' · ')}
                   </span>
                 )}
+                {/* La performance en dernier : alignée à droite sur toutes les lignes. */}
+                <span className="ml-auto whitespace-nowrap font-medium">{formatSetsSummary(e.sets)}</span>
                 {e.notes && <span className="basis-full text-ash-500 italic">{e.notes}</span>}
               </span>
             </button>

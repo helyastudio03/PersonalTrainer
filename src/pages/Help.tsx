@@ -42,86 +42,111 @@ export default function Help() {
 
       <Section title="Avant de commencer">
         <p>
-          Tout reste dans ton navigateur : pas de compte, pas de serveur. Pratique, mais un nettoyage du
-          navigateur peut tout effacer. Pense à la carte <strong>Sauvegarde</strong> sur l'Accueil pour
-          exporter tes données en JSON, et les réimporter au besoin.
+          Dans Claude, tes données sont enregistrées en ligne : tu les retrouves sur ton téléphone et sur
+          tes autres appareils. Le petit nuage en haut indique l'état — coché quand tout est enregistré,
+          « Hors ligne » si la connexion manque (les saisies restent alors sur l'appareil et partent dès
+          que possible).
+        </p>
+        <p>
+          Pour garder une copie de côté, la carte <strong>Sauvegarde</strong> en bas de l'Accueil exporte
+          tes données dans un fichier, que tu peux réimporter au besoin.
         </p>
       </Section>
 
       <GroupDivider label="Les pages" />
 
-      <Section title="Programmes">
+      <Section title="Accueil">
         <p>
-          Un programme regroupe des <strong>jours</strong> (Push, Pull, Legs…), chacun avec ses exercices
-          cibles. L'étoile en haut d'une carte désigne le <strong>programme actif</strong>, utilisé pour
-          suggérer la prochaine séance.
-        </p>
-        <p>
-          Chaque exercice a une barre de couleur par groupe musculaire. En bas de la carte,{' '}
-          <strong>Nombre de séries par semaine</strong> résume le volume ; clique sur un badge pour
-          surligner les exercices concernés au-dessus.
-        </p>
-        <p>
-          Un badge <strong>🔀</strong> signale des variantes réalisées à la place d'un exercice — clique
-          dessus pour voir le détail.
+          Le bouton <strong>▶ Démarrer la séance</strong> lance directement le prochain jour du programme
+          actif (ou reprend la séance en cours). Ensuite : <strong>volume hebdomadaire</strong>,{' '}
+          <strong>calendrier</strong> du mois, <strong>records récents</strong> et{' '}
+          <strong>dernières séances</strong> — une étoile <Star n={2} /> signale les records du jour. En
+          bas, la <strong>Sauvegarde</strong>.
         </p>
       </Section>
 
       <Section title="Séances">
-        <p>Pour loguer l'entraînement et consulter l'historique.</p>
         <SubHeading>Enregistrer</SubHeading>
         <p>
-          <strong>+ Nouvelle séance</strong> propose le prochain jour du programme actif, déjà rempli.{' '}
-          <strong>+ Séance vierge</strong> ouvre un formulaire vide. Avec{' '}
-          <strong>+ Exercice</strong>, un exercice hors programme peut être marqué comme variante d'un
-          exercice prévu — ce qui alimente le badge 🔀 sur Programmes.
+          <strong>▶ Démarrer la séance</strong> prépare le prochain jour du programme actif, exercices
+          déjà remplis ; <strong>+ Séance vierge</strong> part de zéro. Un exercice à la fois est ouvert :
+          règle poids et répétitions avec – / +, puis <strong>Série faite ✓</strong> passe à la suivante.
+          « Dernière fois » rappelle ce que tu as fait la séance précédente. La saisie est gardée si tu
+          quittes la page. Un exercice hors programme peut être noté comme variante d'un exercice prévu
+          (badge 🔀 sur Programmes).
         </p>
         <SubHeading>Historique</SubHeading>
         <p>
-          Les séances sont classées par mois et regroupées par <strong>cycle de programme</strong> :
-          les séances d'un même cycle s'affichent côte à côte. Le titre combine programme, nom de séance
-          et date.
+          Les séances sont listées de la plus récente à la plus ancienne. Chaque exercice tient sur une
+          ligne : performance à droite (poids × répétitions de chaque série) et, en cas de record, la
+          progression <Star /> 6→8 (répétitions avant → après).
         </p>
         <p>
-          Une étoile <Star /> à droite d'un exercice signale un record (survole pour le détail). Le
-          filtre "Filtrer par programme" limite l'historique affiché. Sur chaque séance : ⧉ pour
-          dupliquer, ✏️ pour modifier date/nom/programme/notes, et chaque exercice s'édite ou se retire
-          individuellement.
+          Les roulettes <strong>Année / Mois / Jour</strong> en haut de la liste permettent de remonter
+          dans le temps : fais-les tourner ou touche une valeur pour aller à la séance. Elles ne proposent
+          que des dates où il y a une séance, et suivent la liste quand tu la fais défiler.
+        </p>
+        <p>
+          Touche un exercice pour le corriger ou le retirer. Le bouton ⋯ d'une séance donne{' '}
+          <strong>⧉ Refaire</strong> (la recommencer aujourd'hui), <strong>✏️ Modifier</strong> (date,
+          nom, programme, notes) et <strong>✕ Supprimer</strong>.
+        </p>
+      </Section>
+
+      <Section title="Programmes">
+        <p>
+          Un programme regroupe des <strong>jours</strong> (Upper, Lower…), chacun avec ses exercices
+          cibles. <strong>★ Actif</strong> désigne le programme utilisé pour proposer la prochaine
+          séance.
+        </p>
+        <p>
+          Chaque exercice a une barre de couleur selon son groupe musculaire. Sous chaque jour, puis en bas
+          de la carte pour toute la semaine, le <strong>nombre de séries par groupe musculaire</strong> ;
+          touche un groupe pour mettre ses exercices en évidence.
+        </p>
+        <p>
+          Dans <strong>Modifier</strong>, renommer un exercice demande s'il faut le renommer partout
+          (historique compris) ou seulement dans ce programme. Le badge <strong>🔀</strong> signale des
+          variantes réalisées à la place d'un exercice — touche-le pour le détail.
         </p>
       </Section>
 
       <Section title="Progression">
         <p>
-          Plusieurs façons de suivre un exercice, par séance ou par semaine : <strong>Reps</strong> (une
-          courbe par poids réalisé, pour voir les reps progresser à charge fixe),{' '}
-          <strong>Poids</strong> (une courbe par nombre de répétitions réalisé, pour voir la charge
-          progresser à reps fixes) et <strong>Poids x reps</strong> (une courbe par exercice, sur la
-          meilleure série de chaque séance). <strong>1RM estimé</strong> calcule la charge max pour une
-          répétition, et <strong>Volume (séries)</strong> compte les séries réalisées — avec plusieurs
-          exercices, une courbe « Total » les additionne. Dans les filtres, cliquer sur un groupe musculaire
-          sélectionne tous ses exercices d'un coup.
+          Choisis une <strong>métrique</strong>, par séance ou par semaine :
         </p>
-        <p>Une étoile sur la courbe marque un nouveau record ; survole un point pour son détail.</p>
+        <ul className="list-disc pl-5 space-y-1">
+          <li>
+            <strong>Reps</strong> : une courbe par poids, pour voir les répétitions progresser à charge
+            fixe ;
+          </li>
+          <li>
+            <strong>Poids</strong> : une courbe par nombre de répétitions, pour voir la charge progresser ;
+          </li>
+          <li>
+            <strong>Poids x reps</strong> et <strong>1RM estimé</strong> : une courbe par exercice, sur la
+            meilleure série ;
+          </li>
+          <li>
+            <strong>Volume (séries)</strong> : le nombre de séries réalisées, avec une courbe « Total »
+            quand plusieurs exercices sont choisis.
+          </li>
+        </ul>
+        <p>
+          Les <strong>Filtres</strong> choisissent les exercices et les dates ; toucher un groupe
+          musculaire sélectionne tous ses exercices. Une étoile sur la courbe marque un record ; touche un
+          point pour son détail.
+        </p>
       </Section>
 
       <Section title="Records">
         <p>
-          Le poids maximal soulevé pour chaque nombre de répétitions, par exercice — le record à 5 reps
-          et celui à 8 reps sont suivis séparément.
+          Le poids maximal soulevé pour chaque nombre de répétitions, par exercice — le record à 5 reps et
+          celui à 8 reps sont suivis séparément.
         </p>
         <p>
-          Une flèche ↘ apparaît si la dernière tentative n'a pas retrouvé le niveau du record (survole
-          pour la date et le poids).
-        </p>
-      </Section>
-
-      <Section title="Accueil">
-        <p>
-          Le tableau de bord : <strong>programme actif</strong> et prochaine séance,{' '}
-          <strong>volume hebdomadaire</strong>, <strong>calendrier</strong> du mois,{' '}
-          <strong>records récents</strong> et <strong>dernières séances</strong> — une étoile{' '}
-          <Star n={2} /> signale un record ce jour-là. En bas, la <strong>Sauvegarde</strong> pour
-          exporter/importer les données.
+          Quand la dernière tentative n'a pas retrouvé le niveau du record, une ligne l'indique : par
+          exemple « ↘ 52.5kg le 29/11/26 ».
         </p>
       </Section>
 
@@ -149,11 +174,11 @@ export default function Help() {
         <ul className="list-disc pl-5 space-y-1">
           <li>
             <strong>Étoile</strong> (Séances, Accueil, Progression) : record personnel battu. Plusieurs
-            records le même jour = un chiffre devant l'étoile. Le survol détaille toujours.
+            records le même jour = un chiffre devant l'étoile.
           </li>
           <li>
-            <strong>Flèche ↘</strong> (Records uniquement) : le record n'a pas été ré-atteint à la
-            dernière tentative.
+            <strong>Flèche ↘</strong> (Records) : le record n'a pas été ré-atteint à la dernière
+            tentative.
           </li>
         </ul>
       </Section>
@@ -162,7 +187,7 @@ export default function Help() {
         <p>
           Progression et Records partagent le même filtre exercices/dates : ce qui est choisi sur l'une
           reste appliqué sur l'autre. L'icône ↺ réinitialise les filtres d'une page. Sur Séances, le
-          filtre par programme est indépendant.
+          filtre par programme (quand il y en a plusieurs) est indépendant.
         </p>
       </Section>
     </div>
