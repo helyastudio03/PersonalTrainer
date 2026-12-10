@@ -346,6 +346,12 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
   }
 
   function toggleSpeak() {
+    if (!speaker) {
+      // Ni la voix de Claude ni celle du téléphone ne sont offertes ici :
+      // on le dit plutôt que de cacher le bouton.
+      setNotice('La lecture à voix haute n’est pas disponible ici : ni la voix de Claude ni celle du téléphone ne sont accessibles. Les réponses restent affichées.');
+      return;
+    }
     const next = !speakAnswers;
     setSpeakAnswers(next);
     if (next) speaker?.unlock();
@@ -395,16 +401,14 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
           >
             <div className="flex items-center gap-2 px-4 h-12 border-b border-ash-200 shrink-0">
               <h2 className="flex-1 font-semibold">Assistant</h2>
-              {speaker && (
-                <button
-                  type="button"
-                  aria-pressed={speakAnswers}
-                  onClick={toggleSpeak}
-                  className={`h-9 px-2.5 rounded-full text-xs font-semibold ${speakAnswers ? 'bg-ember-100 text-ember-700' : 'text-ash-500'}`}
-                >
-                  {speakAnswers ? '🔊 Lecture activée' : '🔈 Lire à voix haute'}
-                </button>
-              )}
+              <button
+                type="button"
+                aria-pressed={!!speaker && speakAnswers}
+                onClick={toggleSpeak}
+                className={`h-9 px-2.5 rounded-full text-xs font-semibold ${speaker && speakAnswers ? 'bg-ember-100 text-ember-700' : 'text-ash-500'}`}
+              >
+                {speaker && speakAnswers ? '🔊 Lecture activée' : '🔈 Lire à voix haute'}
+              </button>
               <button type="button" aria-label="Fermer l'assistant" onClick={close} className="h-9 w-9 rounded-full text-ash-600 active:bg-ash-100">
                 ✕
               </button>
