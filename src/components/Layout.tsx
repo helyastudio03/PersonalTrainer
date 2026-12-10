@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import HelpPanel from './HelpPanel';
+import Assistant from './Assistant';
+import type { SessionDraftStore } from '../lib/useSessionDraft';
 import type { AppData } from '../types';
 import type { CloudStatus, CloudSync } from '../lib/useCloudSync';
 
@@ -140,10 +142,12 @@ export default function Layout({
   data,
   saveFailed = false,
   cloud,
+  draftStore,
 }: {
   data: AppData;
   saveFailed?: boolean;
   cloud?: CloudSync;
+  draftStore?: SessionDraftStore;
 }) {
   return (
     <div className="min-h-svh bg-ash-100 text-ash-800">
@@ -167,6 +171,7 @@ export default function Layout({
           </h1>
           <div className="shrink-0 flex items-center gap-1">
             {cloud && <CloudBadge cloud={cloud} />}
+            {draftStore && <Assistant data={data} draftStore={draftStore} />}
             <NavLink
               to="/aide"
               className={({ isActive }) =>

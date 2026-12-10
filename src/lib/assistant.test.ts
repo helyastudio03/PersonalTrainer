@@ -1,0 +1,151 @@
+import { describe, expect, it } from 'vitest';
+import { entry, session } from '../test/fixtures';
+import type { AppData, Program } from '../types';
+import {
+  applyProposal,
+  exerciseReport,
+  overview,
+  proposeCompleteCurrentSet,
+  proposeLogSet,
+  proposeStartSession,
+  resolveExerciseName,
+  type AssistantContext,
+  type AssistantProposal,
+} from './assistant';
+import { exercisesToSave, newDraft, prefillFromHistory } from './sessionDraft';
+
+const program: Program = {
+  id: 'p1',
+  name: 'Upper Lower',
+  createdAt: '2026-01-01T00:00:00Z',
+  days: [
+    { id: 'd1', name: 'Upper 1' },
+    { id: 'd2', name: 'Lower 1' },
+  ],
+  strengthTargets: [
+    { id: 't1', dayId: 'd1', exerciseName: 'Développé couché', muscleGroup: 'Pectoraux', targetSets: 2, targetRepsMin: 6, targetRepsMax: 8 },
+    { id: 't2', dayId: 'd1', exerciseName: 'Rowing', muscleGroup: 'Dos', targetSets: 1, targetRepsMin: 8, targetRepsMax: 10 },
+    { id: 't3', dayId: 'd2', exerciseName: 'Squat', muscleGroup: 'Quadriceps', targetSets: 3, targetRepsMin: 5, targetRepsMax: 8 },
+  ],
+};
+
+const data: AppData = {
+  programs: [program],
+  activeProgramId: 'p1',
+  strengthSessions: [
+    session('2026-12-01', [entry('Squat', [[5, 100], [5, 100]])], { programId: 'p1', name: 'Lower 1' }),
+    session('2026-12-08', [entry('Squat', [[6, 100], [5, 102.5]]), entry('Front Squat', [[8, 60]])], {
+      programId: 'p1',
+      name: 'Lower 1',
+    }),
+  ],
+  exerciseMuscleGroups: {},
+};
+
+const ctx = (draft: AssistantContext['draft'] = null): AssistantContext => ({
+  data,
+  draft,
+  today: '2026-12-10',
+  now: 1_000_000,
+});
+
+const asProposal = (p: unknown) => p as AssistantProposal;
+
+describe('noms d’exercices dits à voix haute', () => {
+  const known = ['Développé couché', 'Front Squat', 'Squat', 'Leg Curl', 'Dumbbell Lateral Raises'];
+  it('retrouve le nom malgré accents, casse et pluriel', () => {
+    expect(resolveExerciseName('developpe couche', known)).toBe('Développé couché');
+    expect(resolveExerciseName('SQUAT', known)).toBe('Squat');
+    expect(resolveExerciseName('front squats', known)).toBe('Front Squat');
+    expect(resolveExerciseName('lateral raise', known)).toBe('Dumbbell Lateral Raises');
+  });
+  it('ne devine pas au hasard', () => {
+    expect(resolveExerciseName('tractions', known)).toBeNull();
+    expect(resolveExerciseName('', known)).toBeNull();
+  });
+});
+
+describe('lectures', () => {
+  it('résume le programme, la prochaine séance et les dernières séances', () => {
+    const o = overview(ctx());
+    expect(o.programme_actif?.jours[0].exercices).toEqual(['Développé couché 2×6-8', 'Rowing 1×8-10']);
+    expect(o.prochaine_seance_suggeree).toBe('Upper 1');
+    expect(o.dernieres_seances[0]).toMatchObject({ date: '2026-12-08', nom: 'Lower 1' });
+    expect(o.seance_en_cours).toBeNull();
+  });
+
+  it('donne l’historique et les records d’un exercice', () => {
+    const r = exerciseReport(ctx(), 'squat');
+    expect(r).toMatchObject({ exercice: 'Squat', nombre_de_seances: 2 });
+    if (!r.records_par_reps || !r.dernieres_fois) throw new Error('attendu un rapport');
+    expect(r.records_par_reps.map((x) => [x.reps, x.poids_max_kg])).toEqual([[5, 102.5], [6, 100]]);
+    expect(r.dernieres_fois[0].series).toBe('100kg×6 102.5kg×5');
+  });
+
+  it('indique les exercices connus si le nom est introuvable', () => {
+    const r = exerciseReport(ctx(), 'tractions');
+    expect(r).toHaveProperty('erreur');
+    expect((r as { exercices_connus: string[] }).exercices_connus).toContain('Squat');
+  });
+});
+
+describe('propositions puis application après confirmation', () => {
+  it('démarre la séance suggérée', () => {
+    const p = asProposal(proposeStartSession(ctx()));
+    expect(p.label).toBe('Démarrer la séance « Upper 1 »');
+    const d = applyProposal(null, p, data, 0, 120)!;
+    expect(d.exercises.map((e) => e.exerciseName)).toEqual(['Développé couché', 'Rowing']);
+    expect(proposeStartSession(ctx(d))).toHaveProperty('erreur');
+  });
+
+  it('note une série dans la séance en cours : remplit la série à faire, la coche, lance le repos', () => {
+    const draft = prefillFromHistory(applyProposal(null, asProposal(proposeStartSession(ctx())), data, 0, 120)!, data.strengthSessions);
+    const p = asProposal(proposeLogSet(ctx(draft), { exercice: 'developpe couche', repetitions: 8, poids_kg: 80 }));
+    expect(p.label).toBe('Développé couché — série 1 : 80 kg × 8');
+    const d = applyProposal(draft, p, data, 1_000, 90)!;
+    const bench = d.exercises[0];
+    expect(bench.sets[0]).toMatchObject({ reps: 8, weightKg: 80 });
+    expect(d.doneSetIds).toEqual([bench.sets[0].id]);
+    expect(d.restEndsAt).toBe(1_000 + 90_000);
+    expect(exercisesToSave(d)).toHaveLength(1);
+    // Deuxième série, puis l'exercice est terminé : on passe au suivant.
+    const p2 = asProposal(proposeLogSet(ctx(d), { exercice: 'Développé couché', repetitions: 7, poids_kg: 80 }));
+    expect(p2.label).toContain('série 2');
+    const d2 = applyProposal(d, p2, data, 2_000, 90)!;
+    expect(d2.activeExerciseId).toBe(d2.exercises[1].id);
+    // Une série de plus que prévu : ajoutée.
+    const d3 = applyProposal(d2, asProposal(proposeLogSet(ctx(d2), { exercice: 'Développé couché', repetitions: 6, poids_kg: 80 })), data, 3_000, 90)!;
+    expect(d3.exercises[0].sets).toHaveLength(3);
+  });
+
+  it('ajoute un exercice hors séance, et crée la séance si besoin', () => {
+    const p = asProposal(proposeLogSet(ctx(), { exercice: 'Dips', repetitions: 10, poids_kg: 0 }));
+    expect(p.label).toBe('Dips — série 1 : 0 kg × 10 (nouvelle séance)');
+    const d = applyProposal(null, p, data, 0, 120)!;
+    expect(d.exercises.map((e) => e.exerciseName)).toEqual(['Développé couché', 'Rowing', 'Dips']);
+    expect(d.exercises[2].sets).toEqual([expect.objectContaining({ reps: 10, weightKg: 0 })]);
+    // Comme « Série faite ✓ » : on revient au prochain exercice qui a du travail.
+    expect(d.activeExerciseId).toBe(d.exercises[0].id);
+    const blank = applyProposal(newDraft(), p, data, 0, 120)!;
+    expect(blank.exercises.map((e) => e.exerciseName)).toEqual(['Dips']);
+  });
+
+  it('refuse les valeurs absurdes', () => {
+    expect(proposeLogSet(ctx(), { exercice: 'Squat', repetitions: 0, poids_kg: 100 })).toHaveProperty('erreur');
+    expect(proposeLogSet(ctx(), { exercice: 'Squat', repetitions: 5, poids_kg: -5 })).toHaveProperty('erreur');
+    expect(proposeLogSet(ctx(), { exercice: '', repetitions: 5, poids_kg: 50 })).toHaveProperty('erreur');
+  });
+
+  it('« série faite » valide la série en cours avec ses valeurs proposées', () => {
+    const draft = prefillFromHistory(
+      newDraft({ exercises: [entry('Squat', [[0, 0], [0, 0]])] }),
+      data.strengthSessions,
+    );
+    const p = asProposal(proposeCompleteCurrentSet(ctx(draft)));
+    expect(p.label).toBe('Squat — série 1 faite : 100 kg × 6');
+    const d = applyProposal(draft, p, data, 0, 60)!;
+    expect(exercisesToSave(d)[0].sets).toEqual([expect.objectContaining({ reps: 6, weightKg: 100 })]);
+    expect(proposeCompleteCurrentSet(ctx(null))).toHaveProperty('erreur');
+    expect(proposeCompleteCurrentSet(ctx(newDraft({ exercises: [entry('Squat', [[0, 0]])] })))).toHaveProperty('erreur');
+  });
+});

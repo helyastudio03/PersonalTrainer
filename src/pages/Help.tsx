@@ -163,6 +163,25 @@ export default function Help() {
         </p>
       </Section>
 
+      <Section title="Assistant">
+        <p>
+          La bulle de discussion en haut de l'écran ouvre un assistant à qui écrire ou parler : « que dois-je faire
+          aujourd'hui ? », « mes records au développé couché », « squat 100 kilos 8 reps »… Il répond à
+          partir de tes séances enregistrées.
+        </p>
+        <p>
+          Il ne modifie jamais rien seul : quand il propose de démarrer une séance ou de noter une
+          série, une carte s'affiche et c'est toi qui touches <strong>Enregistrer</strong> ou{' '}
+          <strong>Ignorer</strong>. Une série enregistrée ainsi est cochée et lance le minuteur, comme
+          « Série faite ».
+        </p>
+        <p>
+          Pour parler, utilise le bouton 🎙️ quand il est présent, sinon le micro du clavier du
+          téléphone. Une connexion est nécessaire. Si l'assistant n'est pas disponible, la bulle
+          n'apparaît pas et l'application fonctionne exactement de la même façon.
+        </p>
+      </Section>
+
       <GroupDivider label="Éléments transversaux" />
 
       <Section title="Le code couleur par groupe musculaire">
