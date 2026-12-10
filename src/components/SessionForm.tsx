@@ -1,0 +1,534 @@
+import { useEffect, useRef, useState } from 'react';
+import { v4 as uuid } from 'uuid';
+import type { AppData, StrengthExerciseEntry, StrengthSet } from '../types';
+import { Button, Card, Input, Label } from './ui';
+import { StepperInput } from './StepperInput';
+import { getLastPerformance } from '../lib/records';
+import {
+  activeExerciseOf,
+  currentSetId,
+  emptyExercise,
+  exerciseFromTarget,
+  hasEnteredValues,
+  markCurrentSetDone,
+  nextExerciseWithWork,
+  toggleSetDone,
+  type SessionDraft,
+} from '../lib/sessionDraft';
+
+// Normalise un nom d'exercice pour comparaison (casse, espaces multiples,
+// espaces en bord) afin d'éviter de traiter "développé couché" et
+// "Développé  couché" comme deux exercices différents.
+function normalizeExerciseName(name: string): string {
+  return name.trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function formatWeight(kg: number) {
+  return String(kg).replace('.', ',');
+}
+
+function formatShortDate(date: string) {
+  const [y, m, d] = date.split('-');
+  return `${d}/${m}/${y.slice(2)}`;
+}
+
+type Update = (updater: (draft: SessionDraft) => SessionDraft) => void;
+
+export function SessionForm({
+  data,
+  draft,
+  onChange,
+  onSubmit,
+  onCancel,
+}: {
+  data: AppData;
+  draft: SessionDraft;
+  onChange: Update;
+  onSubmit: () => void;
+  onCancel: () => void;
+}) {
+  const selectedProgram = data.programs.find((p) => p.id === draft.programId);
+  const [showDays, setShowDays] = useState(() => !draft.exercises.some((e) => e.exerciseName.trim()));
+  const [pendingDayId, setPendingDayId] = useState<string | null>(null);
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [variantPromptId, setVariantPromptId] = useState<string | null>(null);
+  const [variantSelectDraft, setVariantSelectDraft] = useState('');
+  const cardRefs = useRef(new Map<string, HTMLDivElement>());
+  const scrollToActive = useRef(false);
+
+  const active = activeExerciseOf(draft);
+  const activeId = active?.id;
+
+  useEffect(() => {
+    if (!scrollToActive.current || !activeId) return;
+    scrollToActive.current = false;
+    cardRefs.current.get(activeId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [activeId]);
+
+  function updateExercises(fn: (exercises: StrengthExerciseEntry[]) => StrengthExerciseEntry[]) {
+    onChange((d) => ({ ...d, exercises: fn(d.exercises) }));
+  }
+
+  function patchExercise(id: string, patch: Partial<StrengthExerciseEntry>) {
+    updateExercises((ex) => ex.map((e) => (e.id === id ? { ...e, ...patch } : e)));
+  }
+
+  function updateSet(exerciseId: string, setId: string, patch: Partial<StrengthSet>) {
+    updateExercises((ex) =>
+      ex.map((e) =>
+        e.id === exerciseId
+          ? { ...e, sets: e.sets.map((s) => (s.id === setId ? { ...s, ...patch } : s)) }
+          : e,
+      ),
+    );
+  }
+
+  function addSet(exerciseId: string) {
+    updateExercises((ex) =>
+      ex.map((e) =>
+        e.id === exerciseId ? { ...e, sets: [...e.sets, { id: uuid(), reps: 0, weightKg: 0 }] } : e,
+      ),
+    );
+  }
+
+  function removeLastSet(exerciseId: string) {
+    updateExercises((ex) => ex.map((e) => (e.id === exerciseId ? { ...e, sets: e.sets.slice(0, -1) } : e)));
+  }
+
+  function removeExercise(id: string) {
+    onChange((d) => ({
+      ...d,
+      exercises: d.exercises.filter((e) => e.id !== id),
+      activeExerciseId: d.activeExerciseId === id ? undefined : d.activeExerciseId,
+    }));
+  }
+
+  function addExercise(exercise: StrengthExerciseEntry) {
+    onChange((d) => ({
+      ...d,
+      exercises: [...d.exercises.filter((e) => e.exerciseName.trim() !== ''), exercise],
+      activeExerciseId: exercise.id,
+    }));
+    scrollToActive.current = true;
+  }
+
+  function loadDay(dayId: string) {
+    if (!selectedProgram) return;
+    const day = selectedProgram.days.find((d) => d.id === dayId);
+    const targets = selectedProgram.strengthTargets.filter((t) => t.dayId === dayId);
+    if (!day || targets.length === 0) return;
+    const exercises = targets.map(exerciseFromTarget);
+    onChange((d) => ({ ...d, name: day.name, exercises, doneSetIds: [], activeExerciseId: exercises[0].id }));
+    setPendingDayId(null);
+    setShowDays(false);
+  }
+
+  function requestDay(dayId: string) {
+    if (hasEnteredValues(draft)) setPendingDayId(dayId);
+    else loadDay(dayId);
+  }
+
+  function setDone() {
+    scrollToActive.current = true;
+    onChange(markCurrentSetDone);
+  }
+
+  const activeCurrentSetId = active ? currentSetId(active, draft.doneSetIds) : undefined;
+  const nextExercise = nextExerciseWithWork(draft);
+  const activeSetIndex = active && activeCurrentSetId ? active.sets.findIndex((s) => s.id === activeCurrentSetId) : -1;
+
+  return (
+    <Card className="space-y-3">
+      <div className="flex items-center justify-between gap-2 min-h-11">
+        <h2 className="text-base font-semibold">Nouvelle séance</h2>
+        {confirmingCancel ? (
+          <div className="flex items-center gap-2">
+            <Button variant="danger" className="h-11 px-4" onClick={onCancel}>
+              Abandonner
+            </Button>
+            <Button variant="secondary" className="h-11 px-4" onClick={() => setConfirmingCancel(false)}>
+              Continuer
+            </Button>
+          </div>
+        ) : (
+          <Button
+            variant="secondary"
+            className="h-11 px-4"
+            onClick={() => (hasEnteredValues(draft) ? setConfirmingCancel(true) : onCancel())}
+          >
+            Annuler
+          </Button>
+        )}
+      </div>
+      {confirmingCancel && (
+        <p role="alert" className="text-sm text-red-700 bg-red-50 rounded-lg p-2">
+          Abandonner cette séance ? Les valeurs saisies seront perdues.
+        </p>
+      )}
+
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <Label>Date</Label>
+          <Input
+            type="date"
+            className="h-11 text-base"
+            value={draft.date}
+            onChange={(e) => onChange((d) => ({ ...d, date: e.target.value }))}
+          />
+        </div>
+        <div>
+          <Label>Nom</Label>
+          <Input
+            className="h-11 text-base"
+            value={draft.name}
+            onChange={(e) => onChange((d) => ({ ...d, name: e.target.value }))}
+            placeholder="ex: Upper 1"
+          />
+        </div>
+      </div>
+      <div>
+        <Label>Programme</Label>
+        <select
+          className="w-full h-11 px-3 rounded-lg border border-ash-300 bg-white text-base"
+          value={draft.programId}
+          onChange={(e) => onChange((d) => ({ ...d, programId: e.target.value }))}
+        >
+          <option value="">Aucun</option>
+          {data.programs.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {selectedProgram && selectedProgram.strengthTargets.length > 0 && (
+        <div className="border border-ember-200 bg-ember-50 rounded-lg">
+          <button
+            type="button"
+            aria-expanded={showDays}
+            onClick={() => setShowDays((v) => !v)}
+            className="w-full min-h-11 px-3 flex items-center justify-between text-sm font-semibold text-ember-700"
+          >
+            <span>{showDays ? 'Choisir un jour ou un exercice' : 'Changer de jour / ajouter un exercice'}</span>
+            <span aria-hidden>{showDays ? '▴' : '▾'}</span>
+          </button>
+          {showDays && (
+            <div className="px-3 pb-3 space-y-3">
+              {pendingDayId && (
+                <div role="alert" className="bg-white border border-red-200 rounded-lg p-2 space-y-2">
+                  <p className="text-sm text-red-700">
+                    Remplacer les exercices de la séance ? Les valeurs saisies seront perdues.
+                  </p>
+                  <div className="flex gap-2">
+                    <Button variant="danger" className="h-11 flex-1" onClick={() => loadDay(pendingDayId)}>
+                      Remplacer
+                    </Button>
+                    <Button variant="secondary" className="h-11 flex-1" onClick={() => setPendingDayId(null)}>
+                      Garder
+                    </Button>
+                  </div>
+                </div>
+              )}
+              {selectedProgram.days.map((day) => {
+                const dayTargets = selectedProgram.strengthTargets.filter((t) => t.dayId === day.id);
+                if (dayTargets.length === 0) return null;
+                return (
+                  <div key={day.id} className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-semibold text-ember-800">{day.name}</p>
+                      <button
+                        type="button"
+                        className="min-h-11 px-3 rounded-lg bg-ember-600 text-ash-100 text-sm font-medium"
+                        onClick={() => requestDay(day.id)}
+                      >
+                        Faire ce jour
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {dayTargets.map((t) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => addExercise(exerciseFromTarget(t))}
+                          className="min-h-9 text-sm px-3 rounded-full border border-ember-300 bg-white text-ember-700 active:bg-ember-100"
+                        >
+                          + {t.exerciseName}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="space-y-2">
+        {draft.exercises.map((ex) => {
+          const isActive = ex.id === activeId;
+          const doneCount = ex.sets.filter((s) => draft.doneSetIds.includes(s.id)).length;
+          const allDone = ex.sets.length > 0 && doneCount === ex.sets.length;
+
+          if (!isActive) {
+            return (
+              <div key={ex.id} ref={(el) => void (el ? cardRefs.current.set(ex.id, el) : cardRefs.current.delete(ex.id))}>
+                <button
+                  type="button"
+                  onClick={() => onChange((d) => ({ ...d, activeExerciseId: ex.id }))}
+                  className={`w-full min-h-12 px-3 flex items-center justify-between gap-2 rounded-lg border text-left ${
+                    allDone ? 'border-green-200 bg-green-50' : 'border-ash-200 bg-white'
+                  }`}
+                >
+                  <span className="font-medium truncate">{ex.exerciseName.trim() || 'Exercice sans nom'}</span>
+                  <span className={`shrink-0 text-sm ${allDone ? 'text-green-700 font-semibold' : 'text-ash-500'}`}>
+                    {allDone ? '✓ ' : ''}
+                    {doneCount}/{ex.sets.length} séries
+                  </span>
+                </button>
+              </div>
+            );
+          }
+
+          const lastPerformance = ex.exerciseName ? getLastPerformance(data.strengthSessions, ex.exerciseName) : null;
+          const otherNames = [
+            ...new Set(
+              draft.exercises
+                .filter((other) => other.id !== ex.id && other.exerciseName.trim())
+                .map((other) => other.exerciseName),
+            ),
+          ];
+          const trimmedName = ex.exerciseName.trim();
+          const normalizedName = normalizeExerciseName(ex.exerciseName);
+          const isOffProgram =
+            !!selectedProgram &&
+            !!trimmedName &&
+            !selectedProgram.strengthTargets.some((t) => normalizeExerciseName(t.exerciseName) === normalizedName);
+
+          return (
+            <div
+              key={ex.id}
+              ref={(el) => void (el ? cardRefs.current.set(ex.id, el) : cardRefs.current.delete(ex.id))}
+              className="border-2 border-ember-400 rounded-xl p-2.5 space-y-2 scroll-mt-3"
+            >
+              <div className="flex gap-2 items-center">
+                <Input
+                  aria-label="Nom de l'exercice"
+                  className="h-11 text-base font-semibold"
+                  placeholder="Nom de l'exercice (ex: Squat)"
+                  value={ex.exerciseName}
+                  onChange={(e) => patchExercise(ex.id, { exerciseName: e.target.value })}
+                />
+                <button
+                  type="button"
+                  aria-label="Retirer l'exercice"
+                  className="w-11 h-11 shrink-0 rounded-lg text-red-600 active:bg-red-50"
+                  onClick={() => removeExercise(ex.id)}
+                >
+                  ✕
+                </button>
+              </div>
+
+              {isOffProgram && otherNames.length > 0 && (
+                <div className="text-sm">
+                  {ex.variantOf ? (
+                    <div className="flex items-center gap-2 text-ash-600">
+                      <span>
+                        ↳ Variante de <span className="font-medium">{ex.variantOf}</span>
+                      </span>
+                      <button
+                        type="button"
+                        className="min-h-9 text-ember-600 underline"
+                        onClick={() => {
+                          setVariantPromptId(ex.id);
+                          setVariantSelectDraft(ex.variantOf!);
+                        }}
+                      >
+                        modifier
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setVariantPromptId(ex.id);
+                        setVariantSelectDraft(otherNames[0]);
+                      }}
+                      className="min-h-9 text-amber-800 bg-amber-100 rounded-lg px-2"
+                    >
+                      ⚠️ Hors programme — variante ?
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {lastPerformance && (
+                <p className="text-xs text-ash-500">
+                  Dernière fois ({formatShortDate(lastPerformance.date)}) :{' '}
+                  {lastPerformance.sets.map((s) => `${formatWeight(s.weightKg)}×${s.reps}`).join(' · ')}
+                </p>
+              )}
+
+              {ex.sets.length > 0 && (
+                <div className="grid grid-cols-[2.75rem_1fr_1fr] gap-x-1.5 gap-y-1.5 items-center">
+                  <span />
+                  <span className="text-xs font-semibold text-ash-500 text-center">Reps</span>
+                  <span className="text-xs font-semibold text-ash-500 text-center">Poids (kg)</span>
+                  {ex.sets.map((s, i) => {
+                    const lastSet = lastPerformance?.sets[i];
+                    const done = draft.doneSetIds.includes(s.id);
+                    const current = s.id === activeCurrentSetId;
+                    return (
+                      <div key={s.id} className="contents">
+                        <button
+                          type="button"
+                          aria-label={done ? `Série ${i + 1} faite, décocher` : `Cocher la série ${i + 1}`}
+                          aria-pressed={done}
+                          onClick={() => onChange((d) => toggleSetDone(d, s.id))}
+                          className={`h-11 rounded-lg text-sm font-bold ${
+                            done
+                              ? 'bg-green-600 text-white'
+                              : current
+                                ? 'bg-ember-100 text-ember-700 ring-2 ring-ember-400'
+                                : 'bg-ash-100 text-ash-500'
+                          }`}
+                        >
+                          {done ? '✓' : `#${i + 1}`}
+                        </button>
+                        <StepperInput
+                          label={`Répétitions série ${i + 1}`}
+                          value={s.reps}
+                          step={1}
+                          placeholder={lastSet ? `${lastSet.reps}` : 'reps'}
+                          onChange={(reps) => updateSet(ex.id, s.id, { reps })}
+                        />
+                        <StepperInput
+                          label={`Poids série ${i + 1}`}
+                          value={s.weightKg}
+                          step={2.5}
+                          decimal
+                          placeholder={lastSet ? formatWeight(lastSet.weightKg) : 'kg'}
+                          onChange={(weightKg) => updateSet(ex.id, s.id, { weightKg })}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="flex gap-2">
+                <Button variant="secondary" className="h-11 flex-1" onClick={() => addSet(ex.id)}>
+                  + Série
+                </Button>
+                {ex.sets.length > 0 && (
+                  <Button variant="secondary" className="h-11 flex-1" onClick={() => removeLastSet(ex.id)}>
+                    − Dernière série
+                  </Button>
+                )}
+              </div>
+
+              {activeCurrentSetId ? (
+                <Button className="w-full h-12 text-base" onClick={setDone}>
+                  Série {activeSetIndex + 1} faite ✓
+                </Button>
+              ) : (
+                nextExercise && (
+                  <Button className="w-full h-12 text-base" onClick={setDone}>
+                    Exercice suivant : {nextExercise.exerciseName.trim() || 'sans nom'} →
+                  </Button>
+                )
+              )}
+
+              <Input
+                className="h-11 text-base"
+                value={ex.notes ?? ''}
+                onChange={(e) => patchExercise(ex.id, { notes: e.target.value })}
+                placeholder="Ressenti (optionnel) : douleur, facile, dur..."
+              />
+            </div>
+          );
+        })}
+      </div>
+
+      <Button variant="secondary" className="w-full h-11" onClick={() => addExercise(emptyExercise())}>
+        + Ajouter un exercice
+      </Button>
+
+      <div>
+        <Label>Notes de séance (optionnel)</Label>
+        <Input
+          className="h-11 text-base"
+          value={draft.notes}
+          onChange={(e) => onChange((d) => ({ ...d, notes: e.target.value }))}
+          placeholder="fatigue, douleur, ressenti..."
+        />
+      </div>
+
+      <Button className="w-full h-12 text-base" onClick={onSubmit}>
+        Enregistrer la séance
+      </Button>
+
+      {variantPromptId &&
+        (() => {
+          const ex = draft.exercises.find((e) => e.id === variantPromptId);
+          if (!ex) return null;
+          const otherNames = [
+            ...new Set(
+              draft.exercises
+                .filter((other) => other.id !== ex.id && other.exerciseName.trim())
+                .map((other) => other.exerciseName),
+            ),
+          ];
+          return (
+            <div
+              className="fixed inset-0 bg-black/30 flex items-end justify-center z-50 p-3"
+              onClick={() => setVariantPromptId(null)}
+            >
+              <div
+                role="dialog"
+                aria-modal="true"
+                className="bg-white rounded-xl p-4 max-w-sm w-full shadow-lg space-y-3 mb-[env(safe-area-inset-bottom)]"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <h3 className="text-base font-semibold">"{ex.exerciseName}" n'est pas dans le programme</h3>
+                <p className="text-sm text-ash-600">Est-ce une variante d'un exercice prévu ?</p>
+                <select
+                  className="w-full h-11 px-2 rounded-lg border border-ash-300 bg-white text-base"
+                  value={variantSelectDraft}
+                  onChange={(e) => setVariantSelectDraft(e.target.value)}
+                >
+                  {otherNames.map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+                <div className="flex flex-col gap-2">
+                  <Button
+                    className="h-11"
+                    onClick={() => {
+                      patchExercise(ex.id, { variantOf: variantSelectDraft });
+                      setVariantPromptId(null);
+                    }}
+                  >
+                    Valider
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    className="h-11"
+                    onClick={() => {
+                      patchExercise(ex.id, { variantOf: undefined });
+                      setVariantPromptId(null);
+                    }}
+                  >
+                    Ce n'est pas une variante
+                  </Button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+    </Card>
+  );
+}
