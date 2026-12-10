@@ -64,7 +64,7 @@ export function buildTimelineWheels(datesDesc: string[], selected: string): Time
   return {
     years: uniqueBy(datesDesc, yearOf).map((y) => ({ value: y, label: y })),
     months: uniqueBy(inYear, monthOf).map((m) => ({ value: m, label: MONTHS[Number(m.slice(5, 7)) - 1] })),
-    weeks: uniqueBy(inMonth, weekOf).map((w) => ({ value: w, label: `sem. ${w.slice(8, 10)}/${w.slice(5, 7)}` })),
+    weeks: uniqueBy(inMonth, weekOf).map((w) => ({ value: w, label: `${w.slice(8, 10)}/${w.slice(5, 7)}` })),
     days: inWeek.map((d) => ({
       value: d,
       label: `${WEEKDAYS[new Date(`${d}T00:00:00`).getDay()]} ${Number(d.slice(8, 10))}`,

@@ -328,26 +328,30 @@ export function SessionCard({
                 className="w-1 rounded-full shrink-0"
                 style={{ backgroundColor: getMuscleGroupColor(exerciseMuscleGroups[e.exerciseName]) }}
               />
-              <span className="flex-1 min-w-0">
-                <span className="block text-sm text-ash-600">
+              {/* Exercice, performance et record sur une même ligne ; ne passe à
+                  la ligne que si la place manque. */}
+              <span className="flex-1 min-w-0 flex flex-wrap items-baseline gap-x-2 text-sm">
+                <span className="mr-auto text-ash-600">
                   {e.exerciseName}
                   {e.variantOf && <span className="text-ash-400 italic"> (var. de {e.variantOf})</span>}
                 </span>
-                <span className="block text-sm font-medium">
-                  {formatSetsSummary(e.sets)}
-                  {e.notes && <span className="font-normal text-ash-500 italic"> — {e.notes}</span>}
-                </span>
+                <span className="whitespace-nowrap font-medium">{formatSetsSummary(e.sets)}</span>
                 {records.length > 0 && (
-                  <span className="block text-xs" style={{ color: RECORD_COLOR }}>
-                    {records.map((r) => `${r.weightKg} kg : ${r.previousMaxReps}→${r.maxReps} reps`).join(' · ')}
+                  <span
+                    className="whitespace-nowrap text-xs inline-flex items-center gap-0.5 self-center"
+                    style={{ color: RECORD_COLOR }}
+                    aria-label={`Record : ${records
+                      .map((r) => `${r.weightKg} kg, ${r.previousMaxReps}→${r.maxReps} reps`)
+                      .join(' ; ')}`}
+                  >
+                    <RecordStar />
+                    {records
+                      .map((r) => (records.length > 1 ? `${r.weightKg}kg ` : '') + `${r.previousMaxReps}→${r.maxReps}`)
+                      .join(' · ')}
                   </span>
                 )}
+                {e.notes && <span className="basis-full text-ash-500 italic">{e.notes}</span>}
               </span>
-              {records.length > 0 && (
-                <span className="shrink-0 self-center" style={{ color: RECORD_COLOR }} aria-label="Record">
-                  <RecordStar />
-                </span>
-              )}
             </button>
           );
         })}

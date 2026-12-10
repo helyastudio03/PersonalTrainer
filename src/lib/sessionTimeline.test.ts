@@ -29,7 +29,7 @@ describe('buildTimelineWheels', () => {
     const w = buildTimelineWheels(dates, '2026-12-10');
     expect(w.years.map((o) => o.value)).toEqual(['2026', '2025']);
     expect(w.months.map((o) => o.label)).toEqual(['décembre', 'novembre']);
-    expect(w.weeks.map((o) => o.label)).toEqual(['sem. 07/12', 'sem. 30/11']);
+    expect(w.weeks.map((o) => o.label)).toEqual(['07/12', '30/11']);
     expect(w.days.map((o) => o.label)).toEqual(['jeu. 10', 'mar. 8']);
     expect([w.year, w.month, w.week, w.day]).toEqual(['2026', '2026-12', '2026-12-07', '2026-12-10']);
   });
