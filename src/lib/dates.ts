@@ -21,3 +21,10 @@ export function addDays(dateStr: string, days: number): string {
   d.setDate(d.getDate() + days);
   return toLocalDateString(d);
 }
+
+/** "2026-07-30" → "30/07/26", format court pour les écrans de téléphone. */
+export function formatShortDate(dateStr: string): string {
+  const [y, m, d] = dateStr.split('-');
+  if (!y || !m || !d) return dateStr;
+  return `${d}/${m}/${y.slice(-2)}`;
+}

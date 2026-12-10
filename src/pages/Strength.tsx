@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { v4 as uuid } from 'uuid';
 import type { UseAppData } from '../lib/useAppData';
-import type { StrengthSession } from '../types';
+import type { AppData, StrengthSession } from '../types';
 import { Button, EmptyState } from '../components/ui';
 import {
   formatMonthLabel,
@@ -23,11 +24,32 @@ function chipClassName(active: boolean) {
   }`;
 }
 
+// Séance pré-remplie avec les exercices du jour suggéré du programme actif.
+function buildSuggestedDraft(data: AppData): SessionDraft {
+  const activeProgram = data.programs.find((p) => p.id === data.activeProgramId);
+  if (!activeProgram) return newDraft();
+  const suggestedDay = suggestNextProgramDay(activeProgram, data.strengthSessions);
+  const exercises = suggestedDay
+    ? activeProgram.strengthTargets.filter((t) => t.dayId === suggestedDay.id).map((t) => exerciseFromTarget(t))
+    : [];
+  return newDraft({
+    programId: activeProgram.id,
+    name: suggestedDay?.name.trim() ?? '',
+    ...(exercises.length > 0 ? { exercises, activeExerciseId: exercises[0].id } : {}),
+  });
+}
+
 export default function Strength({ appData }: { appData: UseAppData }) {
   const { data, addStrengthSession, updateStrengthSession, deleteStrengthSession, clearStrengthSessions } =
     appData;
   // Séance en cours de saisie (null : formulaire fermé), reprise au rechargement.
-  const [draft, setDraft] = useState<SessionDraft | null>(() => loadDraft());
+  // « Démarrer la séance » depuis l'accueil ouvre directement la saisie.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const startRequested = (location.state as { startSession?: boolean } | null)?.startSession === true;
+  const [draft, setDraft] = useState<SessionDraft | null>(
+    () => loadDraft() ?? (startRequested ? buildSuggestedDraft(data) : null),
+  );
   const [confirmingClear, setConfirmingClear] = useState(false);
   const exerciseMuscleGroups = useMemo(
     () => getExerciseMuscleGroups(data),
@@ -42,6 +64,11 @@ export default function Strength({ appData }: { appData: UseAppData }) {
   useEffect(() => {
     saveDraft(draft);
   }, [draft]);
+
+  useEffect(() => {
+    // On oublie la demande pour qu'un retour arrière ne relance pas de séance.
+    if (startRequested) navigate('.', { replace: true, state: null });
+  }, [startRequested, navigate]);
 
   const activeProgram = data.programs.find((p) => p.id === data.activeProgramId);
   const suggestedDay = activeProgram ? suggestNextProgramDay(activeProgram, data.strengthSessions) : null;
@@ -67,21 +94,7 @@ export default function Strength({ appData }: { appData: UseAppData }) {
   }
 
   function startSuggestedSession() {
-    if (!activeProgram) {
-      setDraft(newDraft());
-      return;
-    }
-    const dayTargets = suggestedDay
-      ? activeProgram.strengthTargets.filter((t) => t.dayId === suggestedDay.id)
-      : [];
-    const exercises = dayTargets.map((t) => exerciseFromTarget(t));
-    setDraft(
-      newDraft({
-        programId: activeProgram.id,
-        name: suggestedDay?.name ?? '',
-        ...(exercises.length > 0 ? { exercises, activeExerciseId: exercises[0].id } : {}),
-      }),
-    );
+    setDraft(buildSuggestedDraft(data));
   }
 
   function clearHistory() {

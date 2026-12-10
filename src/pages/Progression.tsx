@@ -14,7 +14,9 @@ import type { ValueType, NameType } from 'recharts/types/component/DefaultToolti
 import type { UseAppData } from '../lib/useAppData';
 import type { SharedExerciseFilters } from '../lib/useSharedFilters';
 import type { MuscleGroup } from '../types';
-import { Card, EmptyState, IconButton, Input, Label, RECORD_COLOR } from '../components/ui';
+import { Card, EmptyState, Input, Label, RECORD_COLOR } from '../components/ui';
+import { FilterPanel } from '../components/FilterPanel';
+import { ExerciseSearch } from '../components/ExerciseSearch';
 import { ExerciseGroupPicker } from '../components/ExerciseGroupPicker';
 import { WeeklyVolumeTable } from '../components/WeeklyVolumeTable';
 import {
@@ -38,7 +40,7 @@ const periodLabel: Record<ProgressionPeriod, string> = {
 const LINE_COLORS = ['#d93c15', '#7a6152', '#8f240f', '#b32d10', '#3d0f08', '#a88972', '#f2541f', '#554234'];
 
 function selectClassName() {
-  return 'px-3 py-1.5 rounded-lg border border-ash-300 bg-white text-sm';
+  return 'w-full h-11 px-3 rounded-lg border border-ash-300 bg-white text-base';
 }
 
 function renderRecordDot(color: string, lineKey: string) {
@@ -81,6 +83,12 @@ function renderTooltipContent(metric: ProgressionMetric) {
       </div>
     );
   };
+}
+
+// Axe des dates plus court sur téléphone : "2026-07-01" → "01/07".
+function formatAxisLabel(label: string) {
+  const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(String(label));
+  return m ? `${m[2]}/${m[1]}` : String(label);
 }
 
 function chipClassName(active: boolean) {
@@ -180,89 +188,44 @@ export default function Progression({
     <div className="space-y-3">
       <h1 className="text-xl font-bold">Progression</h1>
 
-      <Card className="space-y-3">
-        <div className="flex justify-between items-center">
-          <h2 className="text-sm font-semibold text-ash-600">Filtres</h2>
-          <IconButton
-            variant="secondary"
-            hoverOnly={false}
-            onClick={resetFilters}
-            title="Réinitialiser les filtres"
-            aria-label="Réinitialiser les filtres"
-          >
-            ↺
-          </IconButton>
-        </div>
-
+      <div className="grid grid-cols-2 gap-2 items-end">
         <div>
-          <p className="text-xs font-semibold text-ash-600 mb-1.5">Exercices</p>
-          {allExerciseNames.length === 0 ? (
-            <p className="text-xs text-ash-500">Aucun exercice pour ce filtre.</p>
-          ) : (
-            <ExerciseGroupPicker
-              groupOrder={availableMuscleGroups}
-              byGroup={exercisesByGroup.map}
-              ungrouped={exercisesByGroup.ungrouped}
-              manuallyGrouped={manuallyGrouped}
-              isActive={(name) => activeExercises.includes(name)}
-              onToggleExercise={toggleExercise}
-              onToggleGroup={toggleMuscleGroup}
-              onAssign={setExerciseMuscleGroup}
-              chipClassName={chipClassName}
-            />
-          )}
+          <Label>Métrique</Label>
+          <select
+            className={selectClassName()}
+            value={metric}
+            onChange={(e) => setMetric(e.target.value as ProgressionMetric)}
+          >
+            {METRICS.map((m) => (
+              <option key={m} value={m}>
+                {PROGRESSION_METRIC_LABELS[m]}
+              </option>
+            ))}
+          </select>
         </div>
-
-        <div className="flex flex-wrap items-end gap-3">
-          <div>
-            <Label>Métrique</Label>
-            <select
-              className={selectClassName()}
-              value={metric}
-              onChange={(e) => setMetric(e.target.value as ProgressionMetric)}
-            >
-              {METRICS.map((m) => (
-                <option key={m} value={m}>
-                  {PROGRESSION_METRIC_LABELS[m]}
-                </option>
-              ))}
-            </select>
-            {metric === 'e1rm' && (
-              <p className="text-xs text-ash-500 mt-1 max-w-xs">
-                Charge max estimée pour 1 répétition, à partir de la meilleure série (formule d'Epley). Les séries
-                de plus de {E1RM_MAX_REPS} reps sont ignorées.
-              </p>
-            )}
-          </div>
-          <div>
-            <Label>Période</Label>
-            <div className="flex rounded-lg border border-ash-300 overflow-hidden text-sm">
-              {(['session', 'week'] as ProgressionPeriod[]).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => setPeriod(p)}
-                  className={`px-3 py-1.5 ${
-                    period === p
-                      ? 'bg-ember-600 text-ash-100'
-                      : 'bg-white text-ash-700'
-                  }`}
-                >
-                  {periodLabel[p]}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div>
-            <Label>Depuis</Label>
-            <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
-          </div>
-          <div>
-            <Label>Jusqu'à</Label>
-            <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+        <div>
+          <Label>Période</Label>
+          <div className="flex h-11 rounded-lg border border-ash-300 overflow-hidden text-sm">
+            {(['session', 'week'] as ProgressionPeriod[]).map((p) => (
+              <button
+                key={p}
+                type="button"
+                aria-pressed={period === p}
+                onClick={() => setPeriod(p)}
+                className={`flex-1 ${period === p ? 'bg-ember-600 text-ash-100' : 'bg-white text-ash-700'}`}
+              >
+                {periodLabel[p]}
+              </button>
+            ))}
           </div>
         </div>
-      </Card>
+      </div>
+      {metric === 'e1rm' && (
+        <p className="text-xs text-ash-500">
+          Charge max estimée pour 1 répétition, à partir de la meilleure série (formule d'Epley). Les séries de plus
+          de {E1RM_MAX_REPS} reps sont ignorées.
+        </p>
+      )}
 
       <Card>
         {activeExercises.length === 0 ? (
@@ -270,11 +233,11 @@ export default function Progression({
         ) : series.length === 0 ? (
           <EmptyState>Pas de données pour ce filtre.</EmptyState>
         ) : (
-          <ResponsiveContainer width="100%" height={320}>
-            <LineChart data={series}>
+          <ResponsiveContainer width="100%" height={280}>
+            <LineChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
               <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-              <XAxis dataKey="label" fontSize={12} />
-              <YAxis fontSize={12} allowDecimals={false} />
+              <XAxis dataKey="label" fontSize={11} minTickGap={16} tickFormatter={formatAxisLabel} />
+              <YAxis fontSize={11} width={44} allowDecimals={false} />
               <Tooltip content={renderTooltipContent(metric)} />
               <Legend wrapperStyle={{ fontSize: 12 }} />
               {lines.map((line, i) => {
@@ -297,6 +260,56 @@ export default function Progression({
           </ResponsiveContainer>
         )}
       </Card>
+
+
+      <FilterPanel
+        onReset={resetFilters}
+        summary={
+          activeExercises.length === 0
+            ? 'aucun exercice'
+            : activeExercises.length <= 2
+              ? activeExercises.join(', ')
+              : `${activeExercises.length} exercices`
+        }
+      >
+        {allExerciseNames.length === 0 ? (
+          <p className="text-xs text-ash-500">Aucun exercice pour ce filtre.</p>
+        ) : (
+          <>
+            <ExerciseSearch
+              names={allExerciseNames}
+              selected={activeExercises}
+              onPick={(name) => setSelectedExercises((prev) => [...new Set([...prev, name])])}
+              onRemove={toggleExercise}
+              emptyLabel="Aucun exercice choisi"
+            />
+            <div>
+              <p className="text-xs font-semibold text-ash-600 mb-1.5">Par groupe musculaire</p>
+              <ExerciseGroupPicker
+                groupOrder={availableMuscleGroups}
+                byGroup={exercisesByGroup.map}
+                ungrouped={exercisesByGroup.ungrouped}
+                manuallyGrouped={manuallyGrouped}
+                isActive={(name) => activeExercises.includes(name)}
+                onToggleExercise={toggleExercise}
+                onToggleGroup={toggleMuscleGroup}
+                onAssign={setExerciseMuscleGroup}
+                chipClassName={chipClassName}
+              />
+            </div>
+          </>
+        )}
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <Label>Depuis</Label>
+            <Input type="date" className="h-11 text-base" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+          </div>
+          <div>
+            <Label>Jusqu'à</Label>
+            <Input type="date" className="h-11 text-base" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+          </div>
+        </div>
+      </FilterPanel>
 
       <WeeklyVolumeTable data={data} />
     </div>

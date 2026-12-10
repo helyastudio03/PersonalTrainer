@@ -1,5 +1,6 @@
 import { parseAppData } from '../lib/storage';
 import { toLocalDateString } from '../lib/dates';
+import { loadDraft } from '../lib/sessionDraft';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { UseAppData } from '../lib/useAppData';
@@ -70,6 +71,7 @@ export default function Dashboard({ appData }: { appData: UseAppData }) {
     .slice(0, 5);
 
   const activeProgram = data.programs.find((p) => p.id === data.activeProgramId);
+  const [hasDraft] = useState(() => loadDraft() !== null);
   const suggestedDay = activeProgram
     ? suggestNextProgramDay(activeProgram, data.strengthSessions)
     : null;
@@ -119,37 +121,36 @@ export default function Dashboard({ appData }: { appData: UseAppData }) {
     <div className="space-y-3">
       <h1 className="text-xl font-bold">Accueil</h1>
 
-      <Card>
-        <div className="flex justify-between items-center mb-2">
-          <h2 className="font-semibold">
-            Programme actif{activeProgram ? ` : ${activeProgram.name}` : ''}
-          </h2>
-          <Link to="/programmes" className="text-xs text-ember-600 hover:underline">
-            Gérer les programmes
+      {activeProgram ? (
+        <div className="space-y-1.5">
+          <Link
+            to="/musculation"
+            state={{ startSession: true }}
+            className="flex items-center justify-center min-h-14 px-4 rounded-xl bg-ember-600 text-ash-100 text-base font-semibold shadow-[0_0_14px_rgba(242,84,31,0.35)] active:bg-ember-700 text-center"
+          >
+            {hasDraft
+              ? '▶ Reprendre la séance en cours'
+              : suggestedDay
+                ? `▶ Démarrer la séance « ${suggestedDay.name.trim()} »`
+                : '▶ Démarrer une séance'}
           </Link>
-        </div>
-        {activeProgram ? (
-          <div className="flex items-center justify-between gap-3">
-            {suggestedDay ? (
-              <p className="text-sm text-ash-600">
-                Prochaine séance : <span className="font-medium">{suggestedDay.name}</span>
-              </p>
-            ) : (
-              <span />
-            )}
-            <Link
-              to="/musculation"
-              className="text-xs bg-ember-600 text-ash-100 rounded px-3 py-1.5 hover:bg-ember-700 shrink-0"
-            >
-              Démarrer une séance
+          <p className="text-sm text-ash-600 flex items-center justify-between gap-2 px-1">
+            <span className="truncate">
+              Programme : <span className="font-medium">{activeProgram.name}</span>
+            </span>
+            <Link to="/programmes" className="shrink-0 min-h-9 flex items-center text-ember-600 underline">
+              Gérer
             </Link>
-          </div>
-        ) : (
+          </p>
+        </div>
+      ) : (
+        <Card>
           <EmptyState>
-            Aucun programme actif. Choisissez-en un depuis la page Programmes.
+            Aucun programme actif. <Link to="/programmes" className="text-ember-600 underline">Choisissez-en un</Link>{' '}
+            depuis la page Programmes.
           </EmptyState>
-        )}
-      </Card>
+        </Card>
+      )}
 
       {activeProgram && targetVolume.length > 0 && (
         <Card>

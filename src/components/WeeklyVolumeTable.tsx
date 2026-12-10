@@ -16,7 +16,7 @@ function formatWeek(monday: string): string {
  * prévu par le programme actif (chaque jour du programme compté une fois par semaine).
  */
 export function WeeklyVolumeTable({ data }: { data: AppData }) {
-  const [weekCount, setWeekCount] = useState(8);
+  const [weekCount, setWeekCount] = useState(4);
   const currentWeek = startOfWeek(todayLocal());
   // Dernière semaine affichée : la semaine en cours, ou celle de la dernière
   // séance si aucune séance n'est assez récente pour apparaître.

@@ -4,6 +4,7 @@ import type { AppData, StrengthExerciseEntry, StrengthSet } from '../types';
 import { Button, Card, Input, Label } from './ui';
 import { StepperInput } from './StepperInput';
 import { getLastPerformance } from '../lib/records';
+import { formatShortDate } from '../lib/dates';
 import {
   activeExerciseOf,
   currentSetId,
@@ -25,11 +26,6 @@ function normalizeExerciseName(name: string): string {
 
 function formatWeight(kg: number) {
   return String(kg).replace('.', ',');
-}
-
-function formatShortDate(date: string) {
-  const [y, m, d] = date.split('-');
-  return `${d}/${m}/${y.slice(2)}`;
 }
 
 type Update = (updater: (draft: SessionDraft) => SessionDraft) => void;

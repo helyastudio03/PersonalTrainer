@@ -2,7 +2,9 @@ import { useMemo } from 'react';
 import type { UseAppData } from '../lib/useAppData';
 import type { SharedExerciseFilters } from '../lib/useSharedFilters';
 import type { MuscleGroup } from '../types';
-import { Card, EmptyState, IconButton, Input, Label } from '../components/ui';
+import { Card, EmptyState, Input, Label } from '../components/ui';
+import { FilterPanel } from '../components/FilterPanel';
+import { ExerciseSearch } from '../components/ExerciseSearch';
 import { ExerciseGroupPicker } from '../components/ExerciseGroupPicker';
 import {
   getExerciseMuscleGroups,
@@ -11,6 +13,7 @@ import {
   listStrengthExerciseNames,
 } from '../lib/records';
 import { getMuscleGroupColor } from '../lib/muscleColors';
+import { formatShortDate } from '../lib/dates';
 
 function chipClassName(active: boolean) {
   return `text-xs px-2 py-1 rounded-full border transition-colors ${
@@ -117,23 +120,25 @@ export default function Records({
     <div className="space-y-3">
       <h1 className="text-xl font-bold">Records</h1>
 
-      <Card className="space-y-3">
-        <div className="flex justify-between items-center">
-          <h2 className="text-sm font-semibold text-ash-600">Filtres</h2>
-          <IconButton
-            variant="secondary"
-            hoverOnly={false}
-            onClick={resetFilters}
-            title="Réinitialiser les filtres"
-            aria-label="Réinitialiser les filtres"
-          >
-            ↺
-          </IconButton>
-        </div>
+      <ExerciseSearch
+        names={availableExerciseNames}
+        selected={selectedExercises.filter((n) => availableExerciseNames.includes(n))}
+        onPick={(name) => setSelectedExercises((prev) => [...new Set([...prev, name])])}
+        onRemove={toggleExercise}
+        emptyLabel="Tous les exercices"
+      />
 
+      <FilterPanel
+        onReset={resetFilters}
+        summary={
+          dateFrom || dateTo
+            ? `${dateFrom ? `du ${formatShortDate(dateFrom)}` : ''} ${dateTo ? `au ${formatShortDate(dateTo)}` : ''}`.trim()
+            : 'par groupe musculaire, dates'
+        }
+      >
         {availableExerciseNames.length > 0 && (
           <div>
-            <p className="text-xs font-semibold text-ash-600 mb-1.5">Exercice</p>
+            <p className="text-xs font-semibold text-ash-600 mb-1.5">Par groupe musculaire</p>
             <ExerciseGroupPicker
               groupOrder={availableMuscleGroups}
               byGroup={exercisesByGroup.map}
@@ -148,22 +153,22 @@ export default function Records({
           </div>
         )}
 
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="grid grid-cols-2 gap-2">
           <div>
             <Label>Depuis</Label>
-            <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+            <Input type="date" className="h-11 text-base" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
           </div>
           <div>
             <Label>Jusqu'à</Label>
-            <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+            <Input type="date" className="h-11 text-base" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
           </div>
         </div>
-      </Card>
+      </FilterPanel>
 
       {filteredRecords.length === 0 ? (
         <EmptyState>Aucun record pour ce filtre.</EmptyState>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="space-y-3">
           {[...byExercise.entries()].map(([exerciseName, exerciseRecords]) => (
             <Card key={exerciseName}>
               <h2 className="font-semibold mb-2 flex items-center gap-2">
@@ -187,18 +192,15 @@ export default function Records({
                     {exerciseRecords.map((r) => (
                       <tr key={r.reps} className="border-b border-ash-100">
                         <td className="py-1 pr-3 font-medium">{r.reps}</td>
-                        <td className="py-1 pr-3">
+                        <td className="py-1.5 pr-3">
                           {r.maxWeight} kg
                           {r.lastWeight < r.maxWeight && (
-                            <span
-                              className="ml-1 text-ash-500 inline-block p-1.5 -m-1.5 cursor-help"
-                              title={`Dernière perf: ${r.lastWeight} kg le ${r.lastDate}`}
-                            >
-                              ↘
+                            <span className="block text-xs text-ash-500">
+                              ↘ dernière fois {r.lastWeight} kg ({formatShortDate(r.lastDate)})
                             </span>
                           )}
                         </td>
-                        <td className="py-1 text-ash-600">{r.date}</td>
+                        <td className="py-1 text-ash-600 whitespace-nowrap">{formatShortDate(r.date)}</td>
                       </tr>
                     ))}
                   </tbody>
