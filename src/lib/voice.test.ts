@@ -47,6 +47,10 @@ describe('spokenText', () => {
   });
   it('ne fait pas épeler les mots en capitales', () => {
     expect(unshout('ALLEZ, BOUGE ! 1RM')).toBe('allez, bouge ! 1RM');
+    expect(unshout('ÇA POUSSE ! LÂCHE RIEN, RÉVEILLE-TOI !')).toBe('ça pousse ! lâche rien, réveille-toi !');
+    expect(unshout('RAAAAH ! HAAAAN ! OUAAAIS')).toBe('rah ! han ! ouais');
+    expect(unshout('3 sets de RDL')).toBe('3 sets de RDL');
+    expect(spokenText('RAAAAH ! BOUGE !')).toBe('rah ! bouge !');
   });
   it('retire les symboles', () => {
     expect(spokenText('Démarrer la séance « Upper 1 » ★')).toBe('Démarrer la séance Upper 1');

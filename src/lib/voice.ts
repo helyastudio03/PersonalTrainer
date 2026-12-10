@@ -49,7 +49,7 @@ export function interpretReply(text: string): VoiceReply | null {
 
 /** Texte lisible à voix haute : « 80 kg × 8 » → « 80 kilos, 8 répétitions ». */
 export function spokenText(text: string): string {
-  return text
+  return unshout(text)
     .replace(/(\d+(?:[.,]\d+)?)\s*kg\s*×\s*(\d+)/g, (_, kg: string, reps: string) => `${kg.replace('.', ',')} kilos, ${reps} répétitions`)
     .replace(/(\d+)\.(\d+)/g, '$1,$2')
     .replace(/\bkg\b/g, 'kilos')
@@ -60,11 +60,16 @@ export function spokenText(text: string): string {
 }
 
 /**
- * Mots en capitales (« BOUGE ! ») remis en minuscules : la voix du téléphone
- * les épellerait. La voix de Claude, elle, les garde pour y mettre du ton.
+ * Cris du coach (« RAAAAH ! ÇA POUSSE ! ») rendus prononçables : les voix
+ * épellent les mots en capitales et lisent mal les lettres répétées. Les
+ * sigles sans voyelle (« RDL ») restent en capitales, pour être épelés.
  */
 export function unshout(text: string): string {
-  return text.replace(/\b[A-ZÀ-Ý]{2,}\b/g, (w) => w.toLowerCase());
+  return text
+    .replace(/(^|[^\p{L}\p{N}])(\p{Lu}{2,})(?=$|[^\p{L}\p{N}])/gu, (_, before: string, w: string) =>
+      before + (/[AEIOUYÀ-ÆÈ-ÏÒ-ÖÙ-Ü]/.test(w) ? w.toLowerCase() : w),
+    )
+    .replace(/(\p{L})\1{2,}/gu, '$1');
 }
 
 export interface Speaker {
@@ -95,7 +100,7 @@ export function deviceSpeaker(loud: () => boolean = () => false): Speaker | null
   }
   const synth = window.speechSynthesis;
   const utterance = (text: string) => {
-    const u = new SpeechSynthesisUtterance(unshout(text));
+    const u = new SpeechSynthesisUtterance(text);
     u.lang = 'fr-FR';
     const beauf = loud();
     if (beauf) {
