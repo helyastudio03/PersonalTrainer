@@ -15,18 +15,18 @@ const Progression = lazy(() => import('./pages/Progression'));
 
 function App() {
   const appData = useAppData();
-  const exerciseFilters = useSharedExerciseFilters(appData.data.strengthSessions);
+  const exerciseFilters = useSharedExerciseFilters();
   const { renameExercise } = appData;
-  const { setSelectedExercises } = exerciseFilters;
+  const { setChosenExercises } = exerciseFilters;
 
   // Un exercice renommé reste sélectionné dans les filtres Progression / Records.
   const renameExerciseEverywhere = useCallback(
     (from: string, to: string) => {
       renameExercise(from, to);
       const newName = to.trim();
-      setSelectedExercises((prev) => [...new Set(prev.map((n) => (n === from ? newName : n)))]);
+      setChosenExercises((prev) => prev && [...new Set(prev.map((n) => (n === from ? newName : n)))]);
     },
-    [renameExercise, setSelectedExercises],
+    [renameExercise, setChosenExercises],
   );
 
   return (

@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { UseAppData } from '../lib/useAppData';
-import type { SharedExerciseFilters } from '../lib/useSharedFilters';
+import { selectionWithDefault, type SharedExerciseFilters } from '../lib/useSharedFilters';
 import type { MuscleGroup } from '../types';
 import { Card, EmptyState, Input, Label } from '../components/ui';
 import { FilterPanel } from '../components/FilterPanel';
@@ -14,6 +14,8 @@ import {
 } from '../lib/records';
 import { getMuscleGroupColor } from '../lib/muscleColors';
 import { formatShortDate } from '../lib/dates';
+
+const NO_EXERCISES: string[] = [];
 
 function chipClassName(active: boolean) {
   return `text-xs px-2 py-1 rounded-full border transition-colors ${
@@ -31,7 +33,9 @@ export default function Records({
   filters: SharedExerciseFilters;
 }) {
   const { data, setExerciseMuscleGroup } = appData;
-  const { selectedExercises, setSelectedExercises, dateFrom, setDateFrom, dateTo, setDateTo } = filters;
+  const { dateFrom, setDateFrom, dateTo, setDateTo } = filters;
+  // Sans choix : tous les exercices.
+  const { selectedExercises, setSelectedExercises, resetSelection } = selectionWithDefault(filters, NO_EXERCISES);
 
   const exerciseMuscleGroups = useMemo(
     () => getExerciseMuscleGroups(data),
@@ -95,6 +99,17 @@ export default function Records({
     else byExercise.set(r.exerciseName, [r]);
   }
 
+  // Ordre des exercices : alphabétique, ou record le plus récent en premier.
+  const [sortByRecent, setSortByRecent] = useState(false);
+  const latestRecordDate = (list: typeof filteredRecords) =>
+    list.reduce((max, r) => (r.date > max ? r.date : max), '');
+  const exerciseEntries = [...byExercise.entries()];
+  if (sortByRecent) {
+    exerciseEntries.sort(
+      (a, b) => latestRecordDate(b[1]).localeCompare(latestRecordDate(a[1])) || a[0].localeCompare(b[0]),
+    );
+  }
+
   function toggleMuscleGroup(mg: MuscleGroup) {
     const names = exercisesByGroup.map.get(mg) ?? [];
     const allSelected = names.every((n) => selectedExercises.includes(n));
@@ -111,7 +126,7 @@ export default function Records({
   }
 
   function resetFilters() {
-    setSelectedExercises([]);
+    resetSelection();
     setDateFrom('');
     setDateTo('');
   }
@@ -169,7 +184,25 @@ export default function Records({
         <EmptyState>Aucun record pour ce filtre.</EmptyState>
       ) : (
         <div className="space-y-3">
-          {[...byExercise.entries()].map(([exerciseName, exerciseRecords]) => (
+          {exerciseEntries.length > 1 && (
+            <div className="flex h-10 rounded-lg border border-ash-300 overflow-hidden text-sm" role="group" aria-label="Ordre">
+              {[
+                { recent: false, label: 'A → Z' },
+                { recent: true, label: 'Records récents' },
+              ].map((o) => (
+                <button
+                  key={o.label}
+                  type="button"
+                  aria-pressed={sortByRecent === o.recent}
+                  onClick={() => setSortByRecent(o.recent)}
+                  className={`flex-1 ${sortByRecent === o.recent ? 'bg-ember-600 text-ash-100' : 'bg-white text-ash-700'}`}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {exerciseEntries.map(([exerciseName, exerciseRecords]) => (
             <Card key={exerciseName}>
               <h2 className="font-semibold mb-2 flex items-center gap-2">
                 <span
@@ -177,7 +210,12 @@ export default function Records({
                   style={{ backgroundColor: getMuscleGroupColor(exerciseMuscleGroups[exerciseName]) }}
                   title={exerciseMuscleGroups[exerciseName]}
                 />
-                {exerciseName}
+                <span className="flex-1">{exerciseName}</span>
+                {sortByRecent && (
+                  <span className="text-xs font-normal text-ash-500 whitespace-nowrap">
+                    dernier record {formatShortDate(latestRecordDate(exerciseRecords))}
+                  </span>
+                )}
               </h2>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">

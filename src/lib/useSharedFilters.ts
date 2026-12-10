@@ -3,10 +3,14 @@ import type { StrengthSession } from '../types';
 
 // Filtre exercice(s) + plage de dates partagé entre les pages Progression et
 // Records, pour que la sélection reste cohérente en naviguant de l'une à
-// l'autre.
+// l'autre. Tant que rien n'est choisi (null), chaque page a son point de
+// départ : les exercices de la dernière séance pour Progression, tous les
+// exercices pour Records.
+type SelectionUpdate = string[] | ((prev: string[]) => string[]);
+
 export interface SharedExerciseFilters {
-  selectedExercises: string[];
-  setSelectedExercises: (update: string[] | ((prev: string[]) => string[])) => void;
+  chosenExercises: string[] | null;
+  setChosenExercises: (update: (prev: string[] | null) => string[] | null) => void;
   dateFrom: string;
   setDateFrom: (value: string) => void;
   dateTo: string;
@@ -20,19 +24,22 @@ export function lastSessionExercises(sessions: StrengthSession[]): string[] {
   return [...new Set(last.exercises.map((e) => e.exerciseName).filter((name) => name.trim()))];
 }
 
-export function useSharedExerciseFilters(sessions: StrengthSession[]): SharedExerciseFilters {
-  // null : pas encore de choix, on part des exercices de la dernière séance
-  // (recalculés tant que rien n'est choisi, par exemple quand les données
-  // arrivent du stockage en ligne après l'ouverture).
-  const [chosen, setChosen] = useState<string[] | null>(null);
-  const selectedExercises = chosen ?? lastSessionExercises(sessions);
-  const setSelectedExercises: SharedExerciseFilters['setSelectedExercises'] = (update) =>
-    setChosen((prev) => {
-      const current = prev ?? lastSessionExercises(sessions);
+/** Sélection vue par une page, avec son point de départ tant que rien n'est choisi. */
+export function selectionWithDefault(filters: SharedExerciseFilters, fallback: string[]) {
+  const selectedExercises = filters.chosenExercises ?? fallback;
+  const setSelectedExercises = (update: SelectionUpdate) =>
+    filters.setChosenExercises((prev) => {
+      const current = prev ?? fallback;
       return typeof update === 'function' ? update(current) : update;
     });
+  /** Retour au point de départ de chaque page. */
+  const resetSelection = () => filters.setChosenExercises(() => null);
+  return { selectedExercises, setSelectedExercises, resetSelection };
+}
+
+export function useSharedExerciseFilters(): SharedExerciseFilters {
+  const [chosenExercises, setChosen] = useState<string[] | null>(null);
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
-
-  return { selectedExercises, setSelectedExercises, dateFrom, setDateFrom, dateTo, setDateTo };
+  return { chosenExercises, setChosenExercises: setChosen, dateFrom, setDateFrom, dateTo, setDateTo };
 }

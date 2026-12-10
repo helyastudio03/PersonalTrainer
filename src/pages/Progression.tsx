@@ -12,7 +12,7 @@ import {
 import type { TooltipContentProps } from 'recharts';
 import type { ValueType, NameType } from 'recharts/types/component/DefaultTooltipContent';
 import type { UseAppData } from '../lib/useAppData';
-import { lastSessionExercises, type SharedExerciseFilters } from '../lib/useSharedFilters';
+import { lastSessionExercises, selectionWithDefault, type SharedExerciseFilters } from '../lib/useSharedFilters';
 import type { MuscleGroup } from '../types';
 import { Card, EmptyState, Input, Label, RECORD_COLOR } from '../components/ui';
 import { FilterPanel } from '../components/FilterPanel';
@@ -107,7 +107,11 @@ export default function Progression({
   filters: SharedExerciseFilters;
 }) {
   const { data, setExerciseMuscleGroup } = appData;
-  const { selectedExercises, setSelectedExercises, dateFrom, setDateFrom, dateTo, setDateTo } = filters;
+  const { dateFrom, setDateFrom, dateTo, setDateTo } = filters;
+  const { selectedExercises, setSelectedExercises, resetSelection } = selectionWithDefault(
+    filters,
+    lastSessionExercises(data.strengthSessions),
+  );
 
   const allExerciseNames = useMemo(
     () => listStrengthExerciseNames(data.strengthSessions),
@@ -181,7 +185,7 @@ export default function Progression({
   function resetFilters() {
     setDateFrom('');
     setDateTo('');
-    setSelectedExercises(lastSessionExercises(data.strengthSessions));
+    resetSelection();
   }
 
   return (
