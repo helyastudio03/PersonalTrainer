@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { interpretReply, spokenText } from './voice';
+
+describe('interpretReply', () => {
+  it.each([
+    'oui',
+    'Oui.',
+    'Ouais vas-y',
+    "oui c'est bon merci",
+    'OK',
+    "d'accord",
+    'Enregistre',
+    'valide la série',
+    'Confirme',
+    'Démarre la séance',
+    "c'est bon",
+  ])('« %s » confirme', (text) => {
+    expect(interpretReply(text)).toEqual({ decision: 'confirm', complete: true });
+  });
+
+  it.each(['non', 'Non merci', 'annule', 'Ignore', 'laisse tomber', 'non annule'])('« %s » refuse', (text) => {
+    expect(interpretReply(text)).toEqual({ decision: 'reject', complete: true });
+  });
+
+  it("« non, c'était 90 kilos » écarte la proposition et part à l'assistant", () => {
+    expect(interpretReply("non, c'était 90 kilos")).toEqual({ decision: 'reject', complete: false });
+  });
+
+  it.each([
+    'squat 100 kilos 8 reps',
+    'oui et ensuite 8 à 85',
+    "c'est pas bon",
+    'que dois-je faire ?',
+    'oui non',
+    '',
+    'pas mal ma séance',
+  ])('« %s » est un message normal', (text) => {
+    expect(interpretReply(text)).toBeNull();
+  });
+});
+
+describe('spokenText', () => {
+  it('lit les séries en toutes lettres', () => {
+    expect(spokenText('Développé couché — série 2 : 82.5 kg × 8')).toBe(
+      'Développé couché, série 2 : 82,5 kilos, 8 répétitions',
+    );
+  });
+  it('retire les symboles', () => {
+    expect(spokenText('Démarrer la séance « Upper 1 » ★')).toBe('Démarrer la séance Upper 1');
+  });
+});

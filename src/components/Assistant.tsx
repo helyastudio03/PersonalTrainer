@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { AppData } from '../types';
 import type { SessionDraftStore } from '../lib/useSessionDraft';
@@ -20,6 +20,7 @@ import {
 import { todayLocal } from '../lib/dates';
 import { loadRestSeconds } from '../lib/restTimer';
 import { primeRestAlarm } from '../lib/restAlarm';
+import { deviceListener, deviceSpeaker, interpretReply, spokenText, type Speaker } from '../lib/voice';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -42,7 +43,7 @@ Date du jour : ${today}. Poids en kg.
 Utilise les outils pour lire les données (programme, séance en cours, historique, records) : n'invente jamais de chiffres.
 Pour noter une série dite par l'utilisateur (ex. « squat 100 kilos 8 reps », « 8 à 80 au développé »), appelle proposer_serie, une fois par série. S'il manque le poids ou les répétitions, demande-les.
 Pour « série faite » ou « validé » sans chiffres, appelle proposer_valider_serie. Pour commencer une séance, appelle proposer_demarrer_seance.
-Ces propositions s'affichent avec un bouton : c'est l'utilisateur qui confirme. Dis-le en une phrase courte, sans répéter tous les chiffres.
+Ces propositions s'affichent avec un bouton : c'est l'utilisateur qui confirme (il peut aussi répondre « oui » ou « non », l'application s'en charge). Dis-le en une phrase courte, sans répéter tous les chiffres.
 Pour « que dois-je faire ? », regarde la séance en cours (exercice, série, repos restant) ou, sans séance en cours, la prochaine séance suggérée.`;
 }
 
@@ -55,6 +56,16 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
   const sample = useClaudeCapability('sample');
   const dictation = useClaudeCapability('dictation');
   const tts = useClaudeCapability('tts');
+  // Voix de claude.ai si offerte, sinon celle du téléphone.
+  const speaker = useMemo<Speaker | null>(
+    () =>
+      tts
+        ? { speak: (t) => void tts.speak(t.slice(0, 2000)).catch(() => {}), stop: () => tts.stop(), unlock: () => {} }
+        : deviceSpeaker(),
+    [tts],
+  );
+  // Micro de claude.ai si offert, sinon la reconnaissance vocale du téléphone.
+  const phoneListener = useMemo(() => (dictation ? null : deviceListener()), [dictation]);
   const navigate = useNavigate();
 
   const [open, setOpen] = useState(false);
@@ -84,6 +95,7 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
   const sendRef = useRef<(text: string) => void>(() => {});
   const heardRef = useRef('');
   const answerIndexRef = useRef(0);
+  const newCardsRef = useRef<AssistantProposal[]>([]);
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
@@ -112,8 +124,11 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
 
   if (!sample || refused) return null;
 
+  const pending = cards.filter((c) => c.status === 'pending');
+
   function addProposal(result: AssistantProposal | { erreur: string }) {
     if ('erreur' in result) return result;
+    newCardsRef.current.push(result);
     setCards((prev) => [...prev, { proposal: result, status: 'pending', afterMessage: answerIndexRef.current }]);
     return { proposition: result.label, statut: "affichée, en attente de confirmation par l'utilisateur" };
   }
@@ -175,10 +190,30 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
     if (!text || busy || !sample) return;
     setInput('');
     setNotice(null);
+    speaker?.stop();
+
+    // « oui » / « non » à une proposition en attente : réglé ici, sans attendre l'assistant.
+    const reply = pending.length > 0 ? interpretReply(text) : null;
+    if (reply?.complete) {
+      const done = reply.decision === 'confirm' ? pending.map((card) => confirm(card)) : pending.map((card) => ignore(card));
+      const feedback =
+        reply.decision === 'confirm'
+          ? done.length === 1
+            ? `C'est fait : ${done[0]}.`
+            : `C'est fait : ${done.length} enregistrements.`
+          : done.length === 1
+            ? 'Ignoré.'
+            : `${done.length} propositions ignorées.`;
+      setMessages((prev) => [...prev, { role: 'user', text }, { role: 'assistant', text: feedback }]);
+      if (speakAnswers) speaker?.speak(spokenText(feedback));
+      return;
+    }
+    if (reply) pending.forEach((card) => ignore(card));
     const history = [...messages, { role: 'user' as const, text }].slice(-12);
     answerIndexRef.current = messages.length + 1;
     setMessages((prev) => [...prev, { role: 'user', text }, { role: 'assistant', text: '…' }]);
     setBusy(true);
+    newCardsRef.current = [];
     const controller = new AbortController();
     abortRef.current = controller;
     // L'échange doit commencer par l'utilisateur ; les consignes vont avec son premier message.
@@ -199,7 +234,11 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
       });
       const answer = result.text.trim() || "C'est noté.";
       setAnswer(answer);
-      if (speakAnswers && tts) tts.speak(answer.slice(0, 2000)).catch(() => {});
+      if (speakAnswers && speaker) {
+        const asked = newCardsRef.current;
+        const question = asked.length > 0 ? ` ${asked.map((p) => p.label).join('. ')}. Oui ou non ?` : '';
+        speaker.speak(spokenText(`${answer}${question}`));
+      }
     } catch (error) {
       if (controller.signal.aborted) {
         setMessages((prev) => prev.slice(0, -1));
@@ -223,23 +262,47 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
   }
   sendRef.current = send;
 
+  /** Applique la proposition ; renvoie son libellé. */
   function confirm(card: ProposalCard) {
     primeRestAlarm();
     draftStore.setDraft((draft) => applyProposal(draft, card.proposal, data, Date.now(), loadRestSeconds()));
     setCards((prev) => prev.map((c) => (c.proposal.id === card.proposal.id ? { ...c, status: 'applied' } : c)));
+    return card.proposal.label;
   }
 
   function ignore(card: ProposalCard) {
     setCards((prev) => prev.map((c) => (c.proposal.id === card.proposal.id ? { ...c, status: 'ignored' } : c)));
+    return card.proposal.label;
   }
 
   function toggleMic() {
-    if (!dictation) return;
+    if (speakAnswers) speaker?.unlock();
+    if (!dictation) {
+      if (!phoneListener) return;
+      if (listening) {
+        phoneListener.stop();
+        return;
+      }
+      speaker?.stop();
+      setListening(true);
+      phoneListener.start({
+        onText: (heard) => setInput(heard),
+        onRefused: () => {
+          setMicRefused(true);
+          setNotice('Le micro n’est pas autorisé ici : utilise le micro du clavier du téléphone.');
+        },
+        onEnd: (heard) => {
+          setListening(false);
+          if (heard) sendRef.current(heard);
+        },
+      });
+      return;
+    }
     if (listening) {
       dictation.stop().catch(() => {});
       return;
     }
-    tts?.stop();
+    speaker?.stop();
     heardRef.current = '';
     // Appelé directement depuis le toucher (exigé par le navigateur).
     dictation.start().catch((error: unknown) => {
@@ -251,7 +314,8 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
   function toggleSpeak() {
     const next = !speakAnswers;
     setSpeakAnswers(next);
-    if (!next) tts?.stop();
+    if (next) speaker?.unlock();
+    else speaker?.stop();
     try {
       localStorage.setItem(SPEAK_KEY, next ? '1' : '0');
     } catch {
@@ -261,12 +325,14 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
 
   function close() {
     abortRef.current?.abort();
-    if (listening) dictation?.stop().catch(() => {});
-    tts?.stop();
+    if (listening) {
+      if (dictation) dictation.stop().catch(() => {});
+      else phoneListener?.stop();
+    }
+    speaker?.stop();
     setOpen(false);
   }
 
-  const pending = cards.filter((c) => c.status === 'pending');
   const hasApplied = cards.some((c) => c.status === 'applied');
 
   return (
@@ -295,7 +361,7 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
           >
             <div className="flex items-center gap-2 px-4 h-12 border-b border-ash-200 shrink-0">
               <h2 className="flex-1 font-semibold">Assistant</h2>
-              {tts && (
+              {speaker && (
                 <button
                   type="button"
                   aria-pressed={speakAnswers}
@@ -322,7 +388,10 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
                       <button
                         key={s}
                         type="button"
-                        onClick={() => void send(s)}
+                        onClick={() => {
+                          if (speakAnswers) speaker?.unlock();
+                          void send(s);
+                        }}
                         className="min-h-9 px-3 rounded-full border border-ember-300 text-sm text-ember-700 active:bg-ember-50"
                       >
                         {s}
@@ -400,18 +469,19 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
               className="flex items-center gap-2 px-3 py-2 border-t border-ash-200 shrink-0"
               onSubmit={(e) => {
                 e.preventDefault();
+                if (speakAnswers) speaker?.unlock();
                 void send(input);
               }}
             >
               <input
                 aria-label="Message pour l'assistant"
                 className="min-w-0 flex-1 h-11 px-3 rounded-full border border-ash-300 text-base"
-                placeholder={listening ? 'Je t’écoute…' : 'Écris ou dicte…'}
+                placeholder={listening ? 'Je t’écoute…' : pending.length > 0 ? 'Oui, non, ou autre chose…' : 'Écris ou dicte…'}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 enterKeyHint="send"
               />
-              {dictation && !micRefused && (
+              {(dictation || phoneListener) && !micRefused && (
                 <button
                   type="button"
                   aria-label={listening ? 'Arrêter la dictée' : 'Dicter'}

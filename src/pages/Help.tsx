@@ -171,13 +171,16 @@ export default function Help() {
         </p>
         <p>
           Il ne modifie jamais rien seul : quand il propose de démarrer une séance ou de noter une
-          série, une carte s'affiche et c'est toi qui touches <strong>Enregistrer</strong> ou{' '}
-          <strong>Ignorer</strong>. Une série enregistrée ainsi est cochée et lance le minuteur, comme
-          « Série faite ».
+          série, une carte s'affiche et c'est toi qui décides — en touchant <strong>Enregistrer</strong>{' '}
+          ou <strong>Ignorer</strong>, ou en répondant simplement « oui » ou « non » (à la voix ou par
+          écrit). « Non, c'était 90 kilos » écarte la proposition et en demande une corrigée. Une série
+          enregistrée ainsi est cochée et lance le minuteur, comme « Série faite ».
         </p>
         <p>
           Pour parler, utilise le bouton 🎙️ quand il est présent, sinon le micro du clavier du
-          téléphone. Une connexion est nécessaire. Si l'assistant n'est pas disponible, la bulle
+          téléphone. <strong>Lire à voix haute</strong> fait lire les réponses et les propositions
+          (« … Oui ou non ? ») : avec le micro, la séance peut se noter sans rien taper. Une connexion
+          est nécessaire. Si l'assistant n'est pas disponible, la bulle
           n'apparaît pas et l'application fonctionne exactement de la même façon.
         </p>
       </Section>
