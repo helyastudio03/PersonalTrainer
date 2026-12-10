@@ -7,14 +7,44 @@ const linkBase =
 const linkInactive = 'text-ash-500 hover:text-ash-800 hover:bg-ash-100';
 const linkActive = 'bg-ember-600 text-ash-100 shadow-[0_0_12px_rgba(242,84,31,0.35)]';
 
-const navItems = [
-  { to: '/', label: 'Accueil', end: true },
-  { to: '/programmes', label: 'Programmes' },
-  { to: '/musculation', label: 'Séances' },
-  { to: '/progression', label: 'Progression' },
-  { to: '/records', label: 'Records' },
-  { to: '/aide', label: 'Aide' },
+interface NavItem {
+  to: string;
+  label: string;
+  end?: boolean;
+}
+
+// Le menu est découpé en sections : un titre regroupe visuellement ses liens
+// dans un encadré (saisie des données d'un côté, analyse de l'autre).
+const navSections: { title?: string; items: NavItem[] }[] = [
+  { items: [{ to: '/', label: 'Accueil', end: true }] },
+  {
+    title: 'Saisie',
+    items: [
+      { to: '/programmes', label: 'Programmes' },
+      { to: '/musculation', label: 'Séances' },
+    ],
+  },
+  {
+    title: 'Analyse',
+    items: [
+      { to: '/progression', label: 'Progression' },
+      { to: '/records', label: 'Records' },
+    ],
+  },
+  { items: [{ to: '/aide', label: 'Aide' }] },
 ];
+
+function NavItemLink({ item }: { item: NavItem }) {
+  return (
+    <NavLink
+      to={item.to}
+      end={item.end}
+      className={({ isActive }) => `${linkBase} ${isActive ? linkActive : linkInactive}`}
+    >
+      {item.label}
+    </NavLink>
+  );
+}
 
 export default function Layout({ data }: { data: AppData }) {
   return (
@@ -53,19 +83,30 @@ export default function Layout({ data }: { data: AppData }) {
             </h1>
             <HelpPanel data={data} />
           </div>
-          <nav className="flex flex-wrap gap-1">
-            {navItems.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  `${linkBase} ${isActive ? linkActive : linkInactive}`
-                }
-              >
-                {item.label}
-              </NavLink>
-            ))}
+          <nav className="flex flex-wrap items-end gap-x-2 gap-y-3 pt-2">
+            {navSections.map((section, i) =>
+              section.title ? (
+                <div
+                  key={section.title}
+                  role="group"
+                  aria-label={section.title}
+                  className="relative flex gap-1 rounded-xl border border-ash-200 bg-ash-50/70 p-1"
+                >
+                  <span className="absolute -top-2 left-2.5 px-1 bg-white rounded text-[10px] leading-none font-semibold text-ash-400">
+                    {section.title}
+                  </span>
+                  {section.items.map((item) => (
+                    <NavItemLink key={item.to} item={item} />
+                  ))}
+                </div>
+              ) : (
+                <div key={i} className="flex gap-1 p-1">
+                  {section.items.map((item) => (
+                    <NavItemLink key={item.to} item={item} />
+                  ))}
+                </div>
+              ),
+            )}
           </nav>
         </div>
         <div className="chrome-rule" />
