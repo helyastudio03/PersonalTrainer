@@ -223,20 +223,32 @@ export default function Dashboard({ appData }: { appData: UseAppData }) {
               const hasSession = daySessions.length > 0;
               const isToday = dateStr === todayStr;
               const day = Number(dateStr.slice(-2));
+              const circleClass = `w-6 h-6 flex items-center justify-center rounded-full text-[11px] ${
+                hasSession
+                  ? 'bg-ember-600 text-ash-100 font-semibold'
+                  : isToday
+                    ? 'border border-ember-600 text-ash-700'
+                    : 'text-ash-600'
+              }`;
+              if (!hasSession) {
+                return (
+                  <div key={i} title={dateStr} className={`${circleClass} cursor-default`}>
+                    {day}
+                  </div>
+                );
+              }
+              // Jour avec séance : le toucher ouvre la séance dans l'historique
+              // (zone tactile plus grande que la pastille).
               return (
-                <div
+                <Link
                   key={i}
-                  title={hasSession ? daySessions.map(sessionLabel).join(', ') : dateStr}
-                  className={`w-6 h-6 flex items-center justify-center rounded-full text-[11px] cursor-default ${
-                    hasSession
-                      ? 'bg-ember-600 text-ash-100 font-semibold'
-                      : isToday
-                        ? 'border border-ember-600 text-ash-700'
-                        : 'text-ash-600'
-                  }`}
+                  to="/musculation"
+                  state={{ goToDate: dateStr }}
+                  aria-label={`Voir la séance du ${formatShortDate(dateStr)} : ${daySessions.map(sessionLabel).join(', ')}`}
+                  className="w-9 h-9 -m-1.5 flex items-center justify-center rounded-full active:bg-ember-100"
                 >
-                  {day}
-                </div>
+                  <span className={circleClass}>{day}</span>
+                </Link>
               );
             })}
           </div>

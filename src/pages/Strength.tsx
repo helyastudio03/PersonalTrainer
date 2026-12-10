@@ -64,7 +64,10 @@ export default function Strength({ appData }: { appData: UseAppData }) {
   // « Démarrer la séance » depuis l'accueil ouvre directement la saisie.
   const location = useLocation();
   const navigate = useNavigate();
-  const startRequested = (location.state as { startSession?: boolean } | null)?.startSession === true;
+  const navState = location.state as { startSession?: boolean; goToDate?: string } | null;
+  const startRequested = navState?.startSession === true;
+  // Jour touché dans le calendrier de l'accueil : on ouvre l'historique à cette date.
+  const [dateRequested] = useState(() => navState?.goToDate ?? null);
   const [draft, setDraft] = useState<SessionDraft | null>(
     () => loadDraft() ?? (startRequested ? buildSuggestedDraft(data) : null),
   );
@@ -85,8 +88,8 @@ export default function Strength({ appData }: { appData: UseAppData }) {
 
   useEffect(() => {
     // On oublie la demande pour qu'un retour arrière ne relance pas de séance.
-    if (startRequested) navigate('.', { replace: true, state: null });
-  }, [startRequested, navigate]);
+    if (startRequested || navState?.goToDate) navigate('.', { replace: true, state: null });
+  }, [startRequested, navState?.goToDate, navigate]);
 
   const activeProgram = data.programs.find((p) => p.id === data.activeProgramId);
   const suggestedDay = activeProgram ? suggestNextProgramDay(activeProgram, data.strengthSessions) : null;
@@ -172,7 +175,7 @@ export default function Strength({ appData }: { appData: UseAppData }) {
   // Roulettes année / mois / semaine / jour : la date sélectionnée suit le
   // défilement de la liste, et tourner une roulette fait défiler la liste.
   const historyDates = useMemo(() => distinctDatesDesc(filteredHistory.map((s) => s.date)), [filteredHistory]);
-  const [pickedDate, setPickedDate] = useState<string | null>(null);
+  const [pickedDate, setPickedDate] = useState<string | null>(dateRequested);
   const selectedDate = pickedDate && historyDates.includes(pickedDate) ? pickedDate : historyDates[0];
   const wheels = selectedDate ? buildTimelineWheels(historyDates, selectedDate) : null;
   const bandRef = useRef<HTMLDivElement>(null);
@@ -189,7 +192,7 @@ export default function Strength({ appData }: { appData: UseAppData }) {
     }, 150);
   }, []);
 
-  function goToDate(wheel: TimelineWheel, value: string) {
+  function goToDate(wheel: TimelineWheel, value: string, behavior: ScrollBehavior = 'smooth') {
     if (!selectedDate) return;
     const date = dateForWheel(historyDates, selectedDate, wheel, value);
     setPickedDate(date);
@@ -206,8 +209,15 @@ export default function Strength({ appData }: { appData: UseAppData }) {
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
       spacer.style.height = `${Math.max(0, spacer.offsetHeight + top - maxScroll)}px`;
     }
-    window.scrollTo({ top, behavior: 'smooth' });
+    window.scrollTo({ top, behavior });
   }
+
+  // Arrivée depuis le calendrier de l'accueil : défile jusqu'à la séance.
+  const goToDateRef = useRef(goToDate);
+  goToDateRef.current = goToDate;
+  useEffect(() => {
+    if (dateRequested) goToDateRef.current('day', dateRequested, 'instant');
+  }, [dateRequested]);
 
   useEffect(() => {
     let frame = 0;
