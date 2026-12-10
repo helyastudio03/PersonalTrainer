@@ -225,7 +225,7 @@ export function getLastPerformance(
 // par poids/répétitions (une courbe par poids réalisé, ou par nombre de
 // répétitions réalisé), par séance ou agrégées par semaine, ou 1RM estimé.
 
-export type ProgressionMetric = 'volume' | 'reps' | 'weight' | 'e1rm';
+export type ProgressionMetric = 'volume' | 'reps' | 'weight' | 'e1rm' | 'sets';
 export type ProgressionPeriod = 'session' | 'week';
 
 export const PROGRESSION_METRIC_LABELS: Record<ProgressionMetric, string> = {
@@ -233,6 +233,7 @@ export const PROGRESSION_METRIC_LABELS: Record<ProgressionMetric, string> = {
   weight: 'Poids',
   reps: 'Reps',
   e1rm: '1RM estimé',
+  sets: 'Volume (séries)',
 };
 
 /** Au-delà, l'estimation du 1RM n'est plus fiable : ces séries sont ignorées. */
@@ -320,6 +321,26 @@ function getBestSetLine(
   return { key: exerciseName, label: exerciseName, points: withRunningRecord(points) };
 }
 
+// Nombre de séries d'un exercice, par séance ou cumulé par semaine. Pas de
+// record sur cette courbe : faire plus de séries n'est pas un record.
+function getSetCountLine(
+  sessions: StrengthSession[],
+  exerciseNames: string[],
+  period: ProgressionPeriod,
+  key: string,
+  label: string,
+): ProgressionLine {
+  const perSession: { date: string; value: number }[] = [];
+  for (const session of sessions) {
+    const count = session.exercises
+      .filter((e) => exerciseNames.includes(e.exerciseName))
+      .reduce((sum, e) => sum + e.sets.length, 0);
+    if (count > 0) perSession.push({ date: session.date, value: count });
+  }
+  const points = groupPointsByPeriod(perSession, period, (values) => values.reduce((a, b) => a + b, 0));
+  return { key, label, points: points.map((p) => ({ ...p, isRecord: false })) };
+}
+
 // Décompose un exercice en une courbe par valeur fixée d'une dimension
 // (poids ou reps), l'autre dimension étant la valeur tracée. Ex: pour
 // "reps par poids", une courbe par poids réalisé, traçant les reps max
@@ -368,6 +389,14 @@ export function getProgressionLines(
   period: ProgressionPeriod,
 ): ProgressionLine[] {
   const lines: ProgressionLine[] = [];
+  if (metric === 'sets') {
+    for (const name of exerciseNames) lines.push(getSetCountLine(sessions, [name], period, name, name));
+    // Avec plusieurs exercices (ex. tout un groupe musculaire), le total aussi.
+    if (exerciseNames.length > 1) {
+      lines.push(getSetCountLine(sessions, exerciseNames, period, '__total__', 'Total'));
+    }
+    return lines;
+  }
   for (const name of exerciseNames) {
     if (metric === 'volume') {
       lines.push(getBestSetLine(sessions, name, period, (weightKg, reps) => weightKg * reps));

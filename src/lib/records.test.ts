@@ -153,6 +153,20 @@ describe('progression', () => {
     ]);
   });
 
+  it('volume en séries : par séance, cumulé par semaine, avec un total', () => {
+    const withCurl = [...sessions, session('2026-03-09', [entry('Leg curl', [[10, 40], [10, 40], [10, 40]])])];
+    const [bySession] = getProgressionLines(withCurl, ['Squat'], 'sets', 'session');
+    expect(bySession.points).toEqual([
+      { label: '2026-03-02', value: 2, isRecord: false },
+      { label: '2026-03-04', value: 1, isRecord: false },
+      { label: '2026-03-09', value: 2, isRecord: false },
+    ]);
+    const byWeek = getProgressionLines(withCurl, ['Squat', 'Leg curl'], 'sets', 'week');
+    expect(byWeek.map((l) => l.label)).toEqual(['Squat', 'Leg curl', 'Total']);
+    expect(byWeek[0].points.map((p) => [p.label, p.value])).toEqual([['2026-03-02', 3], ['2026-03-09', 2]]);
+    expect(byWeek[2].points.map((p) => [p.label, p.value])).toEqual([['2026-03-02', 3], ['2026-03-09', 5]]);
+  });
+
   it('décomposition : une courbe de poids par nombre de reps', () => {
     const lines = getProgressionLines(sessions, ['Squat'], 'weight', 'session');
     expect(lines.map((l) => l.label)).toEqual(['Squat 5 reps', 'Squat 8 reps']);

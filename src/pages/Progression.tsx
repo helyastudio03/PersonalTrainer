@@ -18,7 +18,6 @@ import { Card, EmptyState, Input, Label, RECORD_COLOR } from '../components/ui';
 import { FilterPanel } from '../components/FilterPanel';
 import { ExerciseSearch } from '../components/ExerciseSearch';
 import { ExerciseGroupPicker } from '../components/ExerciseGroupPicker';
-import { WeeklyVolumeTable } from '../components/WeeklyVolumeTable';
 import {
   getExerciseMuscleGroups,
   getManuallyGroupedExercises,
@@ -30,7 +29,7 @@ import {
 } from '../lib/records';
 import type { ProgressionMetric, ProgressionPeriod } from '../lib/records';
 
-const METRICS: ProgressionMetric[] = ['reps', 'weight', 'volume', 'e1rm'];
+const METRICS: ProgressionMetric[] = ['reps', 'weight', 'volume', 'e1rm', 'sets'];
 
 const periodLabel: Record<ProgressionPeriod, string> = {
   session: 'Par séance',
@@ -68,7 +67,8 @@ function renderRecordDot(color: string, lineKey: string) {
 }
 
 function renderTooltipContent(metric: ProgressionMetric) {
-  const unit = metric === 'reps' ? ' reps' : metric === 'weight' || metric === 'e1rm' ? ' kg' : '';
+  const unit =
+    metric === 'reps' ? ' reps' : metric === 'weight' || metric === 'e1rm' ? ' kg' : metric === 'sets' ? ' séries' : '';
   return ({ active, label, payload }: TooltipContentProps<ValueType, NameType>) => {
     if (!active || !payload || payload.length === 0) return null;
     return (
@@ -226,6 +226,12 @@ export default function Progression({
           de {E1RM_MAX_REPS} reps sont ignorées.
         </p>
       )}
+      {metric === 'sets' && (
+        <p className="text-xs text-ash-500">
+          Nombre de séries réalisées, par séance ou cumulées sur la semaine. Avec plusieurs exercices (par exemple
+          tout un groupe musculaire), une courbe « Total » les additionne.
+        </p>
+      )}
 
       <Card>
         {activeExercises.length === 0 ? (
@@ -311,7 +317,6 @@ export default function Progression({
         </div>
       </FilterPanel>
 
-      <WeeklyVolumeTable data={data} />
     </div>
   );
 }
