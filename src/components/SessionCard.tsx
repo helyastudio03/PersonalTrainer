@@ -9,6 +9,7 @@ import { formatSetsSummary } from '../lib/records';
 import type { WeightRepsRecord } from '../lib/records';
 import { getMuscleGroupColor } from '../lib/muscleColors';
 import { formatDecimal } from '../lib/format';
+import { supersetBlocks } from '../lib/supersets';
 
 const selectClassName =
   'w-full h-11 px-3 rounded-lg border border-ash-300 bg-white text-base';
@@ -223,7 +224,8 @@ export function SessionCard({
 
       {/* Une grille commune : les records et les performances s'alignent d'une ligne à l'autre. */}
       <div className="mt-2 grid grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-2 gap-y-1">
-        {session.exercises.map((e) => {
+        {(() => {
+        const renderEntry = (e: StrengthExerciseEntry) => {
           const records = recordsByExerciseDate.get(`${e.exerciseName}__${session.date}`) ?? [];
           if (editingExerciseId === e.id) {
             return (
@@ -331,7 +333,23 @@ export function SessionCard({
               {e.notes && <span className="col-start-2 col-span-3 text-ash-500 italic">{e.notes}</span>}
             </Row>
           );
-        })}
+        };
+        // Supersets : leurs exercices dans un encadré pointillé, comme dans le programme.
+        return supersetBlocks(session.exercises).map((block) =>
+          block.length < 2 ? (
+            renderEntry(block[0])
+          ) : (
+            <div
+              key={`superset-${block[0].id}`}
+              role="group"
+              aria-label="Superset"
+              className="col-span-full grid grid-cols-subgrid gap-y-1 -mx-1 px-0 py-0.5 rounded-lg border-2 border-dashed border-ember-300"
+            >
+              {block.map(renderEntry)}
+            </div>
+          ),
+        );
+        })()}
       </div>
     </Card>
   );

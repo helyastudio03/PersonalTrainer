@@ -31,7 +31,7 @@ import {
 import type { ProgressionMetric } from '../lib/records';
 import { formatDecimal } from '../lib/format';
 
-const METRICS: ProgressionMetric[] = ['reps', 'weight', 'volume', 'e1rm'];
+const METRICS: ProgressionMetric[] = ['reps', 'weight', 'e1rm'];
 
 // Teintes du thème (olive, ocre, brun), bien distinctes entre elles.
 const LINE_COLORS = ['#4b5320', '#b7791f', '#7c4a2a', '#87914a', '#25281c', '#a16207', '#5f6b8a', '#aea485'];
@@ -143,7 +143,7 @@ export default function Progression({
     return [...set].sort();
   }, [allExerciseNames, exerciseMuscleGroups]);
 
-  const [metric, setMetric] = useState<ProgressionMetric>('volume');
+  const [metric, setMetric] = useState<ProgressionMetric>('e1rm');
 
   const activeExercises = selectedExercises.filter((name) => allExerciseNames.includes(name));
 
