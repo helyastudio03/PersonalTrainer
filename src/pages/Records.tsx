@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { UseAppData } from '../lib/useAppData';
 import { selectionWithDefault, type SharedExerciseFilters } from '../lib/useSharedFilters';
 import type { MuscleGroup } from '../types';
-import { Card, EmptyState, Input, Label } from '../components/ui';
+import { Card, EmptyState } from '../components/ui';
 import { FilterPanel } from '../components/FilterPanel';
 import { ExerciseSearch } from '../components/ExerciseSearch';
 import { ExerciseGroupPicker } from '../components/ExerciseGroupPicker';
@@ -35,7 +35,6 @@ export default function Records({
 }) {
   const { data, setExerciseMuscleGroup } = appData;
   const navigate = useNavigate();
-  const { dateFrom, setDateFrom, dateTo, setDateTo } = filters;
   // Sans choix : tous les exercices.
   const { selectedExercises, setSelectedExercises, resetSelection } = selectionWithDefault(filters, NO_EXERCISES);
 
@@ -53,16 +52,7 @@ export default function Records({
     return [...set].sort();
   }, [data.strengthSessions, exerciseMuscleGroups]);
 
-  const filteredSessions = useMemo(() => {
-    if (!dateFrom && !dateTo) return data.strengthSessions;
-    return data.strengthSessions.filter((s) => {
-      if (dateFrom && s.date < dateFrom) return false;
-      if (dateTo && s.date > dateTo) return false;
-      return true;
-    });
-  }, [data.strengthSessions, dateFrom, dateTo]);
-
-  const records = useMemo(() => getStrengthPRsByRepWeight(filteredSessions), [filteredSessions]);
+  const records = useMemo(() => getStrengthPRsByRepWeight(data.strengthSessions), [data.strengthSessions]);
 
   const availableExerciseNames = useMemo(
     () => [...new Set(records.map((r) => r.exerciseName))].sort(),
@@ -101,16 +91,13 @@ export default function Records({
     else byExercise.set(r.exerciseName, [r]);
   }
 
-  // Ordre des exercices : alphabétique, ou record le plus récent en premier.
-  const [sortByRecent, setSortByRecent] = useState(false);
+  // Ordre des exercices : record le plus récent en premier.
   const latestRecordDate = (list: typeof filteredRecords) =>
     list.reduce((max, r) => (r.date > max ? r.date : max), '');
   const exerciseEntries = [...byExercise.entries()];
-  if (sortByRecent) {
-    exerciseEntries.sort(
-      (a, b) => latestRecordDate(b[1]).localeCompare(latestRecordDate(a[1])) || a[0].localeCompare(b[0]),
-    );
-  }
+  exerciseEntries.sort(
+    (a, b) => latestRecordDate(b[1]).localeCompare(latestRecordDate(a[1])) || a[0].localeCompare(b[0]),
+  );
 
   function toggleMuscleGroup(mg: MuscleGroup) {
     const names = exercisesByGroup.map.get(mg) ?? [];
@@ -127,12 +114,6 @@ export default function Records({
     );
   }
 
-  function resetFilters() {
-    resetSelection();
-    setDateFrom('');
-    setDateTo('');
-  }
-
   return (
     <div className="space-y-3">
       <h1 className="sr-only">Records</h1>
@@ -145,12 +126,8 @@ export default function Records({
       />
 
       <FilterPanel
-        onReset={resetFilters}
-        summary={
-          dateFrom || dateTo
-            ? `${dateFrom ? `du ${formatShortDate(dateFrom)}` : ''} ${dateTo ? `au ${formatShortDate(dateTo)}` : ''}`.trim()
-            : 'par groupe musculaire, dates'
-        }
+        onReset={resetSelection}
+        summary="par groupe musculaire"
       >
         {availableExerciseNames.length > 0 && (
           <div>
@@ -168,41 +145,12 @@ export default function Records({
             />
           </div>
         )}
-
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <Label>Depuis</Label>
-            <Input type="date" className="h-11 text-base" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
-          </div>
-          <div>
-            <Label>Jusqu'à</Label>
-            <Input type="date" className="h-11 text-base" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
-          </div>
-        </div>
       </FilterPanel>
 
       {filteredRecords.length === 0 ? (
         <EmptyState>Aucun record pour ce filtre.</EmptyState>
       ) : (
         <div className="space-y-3">
-          {exerciseEntries.length > 1 && (
-            <div className="flex h-10 rounded-lg border border-ash-300 overflow-hidden text-sm" role="group" aria-label="Ordre">
-              {[
-                { recent: false, label: 'A → Z' },
-                { recent: true, label: 'Records récents' },
-              ].map((o) => (
-                <button
-                  key={o.label}
-                  type="button"
-                  aria-pressed={sortByRecent === o.recent}
-                  onClick={() => setSortByRecent(o.recent)}
-                  className={`flex-1 ${sortByRecent === o.recent ? 'bg-ember-600 text-ash-100' : 'bg-white text-ash-700'}`}
-                >
-                  {o.label}
-                </button>
-              ))}
-            </div>
-          )}
           {exerciseEntries.map(([exerciseName, exerciseRecords]) => (
             <Card key={exerciseName}>
               <h2 className="font-semibold mb-1 flex items-center gap-2">
@@ -222,11 +170,9 @@ export default function Records({
                     <path d="M3 17l6-6 4 4 8-8M15 7h6v6" />
                   </svg>
                 </button>
-                {sortByRecent && (
-                  <span className="text-xs font-normal text-ash-500 whitespace-nowrap">
-                    dernier record {formatShortDate(latestRecordDate(exerciseRecords))}
-                  </span>
-                )}
+                <span className="text-xs font-normal text-ash-500 whitespace-nowrap">
+                  dernier record {formatShortDate(latestRecordDate(exerciseRecords))}
+                </span>
               </h2>
               {/* Une ligne par nombre de répétitions ; « ↘ » à droite si la dernière tentative est en dessous. */}
               <div className="grid grid-cols-[2rem_4.25rem_4.25rem_1fr] items-baseline text-sm">

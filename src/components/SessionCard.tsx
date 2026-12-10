@@ -166,7 +166,9 @@ export function SessionCard({
         </div>
       ) : (
         (() => {
-          const programName = session.programId
+          // Avec un seul programme, son nom sur chaque séance n'apprend rien.
+          const onlyProgram = programs.length === 1 && programs[0].id === session.programId;
+          const programName = session.programId && !onlyProgram
             ? (programs.find((p) => p.id === session.programId)?.name ?? 'programme supprimé')
             : undefined;
           return (

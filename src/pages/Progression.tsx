@@ -15,7 +15,7 @@ import type { ValueType, NameType } from 'recharts/types/component/DefaultToolti
 import type { UseAppData } from '../lib/useAppData';
 import { lastLoggedExercise, selectionWithDefault, type SharedExerciseFilters } from '../lib/useSharedFilters';
 import type { MuscleGroup } from '../types';
-import { Card, EmptyState, Input, Label, RECORD_COLOR } from '../components/ui';
+import { Card, EmptyState, Label, RECORD_COLOR } from '../components/ui';
 import { FilterPanel } from '../components/FilterPanel';
 import { ExerciseSearch } from '../components/ExerciseSearch';
 import { ExerciseGroupPicker } from '../components/ExerciseGroupPicker';
@@ -109,7 +109,6 @@ export default function Progression({
   filters: SharedExerciseFilters;
 }) {
   const { data, setExerciseMuscleGroup } = appData;
-  const { dateFrom, setDateFrom, dateTo, setDateTo } = filters;
   const shared = selectionWithDefault(filters, lastLoggedExercise(data.strengthSessions));
   // Arrivée depuis Records (toucher un exercice) : sa courbe seule, sans toucher
   // au filtre partagé tant que l'utilisateur ne change rien ici.
@@ -169,18 +168,9 @@ export default function Progression({
     return { map, ungrouped };
   }, [allExerciseNames, exerciseMuscleGroups]);
 
-  const filteredSessions = useMemo(() => {
-    if (!dateFrom && !dateTo) return data.strengthSessions;
-    return data.strengthSessions.filter((s) => {
-      if (dateFrom && s.date < dateFrom) return false;
-      if (dateTo && s.date > dateTo) return false;
-      return true;
-    });
-  }, [data.strengthSessions, dateFrom, dateTo]);
-
   const lines = useMemo(
-    () => getProgressionLines(filteredSessions, activeExercises, metric, period),
-    [filteredSessions, activeExercises, metric, period],
+    () => getProgressionLines(data.strengthSessions, activeExercises, metric, period),
+    [data.strengthSessions, activeExercises, metric, period],
   );
   const series = useMemo(() => mergeProgressionLines(lines), [lines]);
 
@@ -197,12 +187,6 @@ export default function Progression({
       if (allSelected) return prev.filter((n) => !names.includes(n));
       return [...new Set([...prev, ...names])];
     });
-  }
-
-  function resetFilters() {
-    setDateFrom('');
-    setDateTo('');
-    resetSelection();
   }
 
   return (
@@ -290,7 +274,7 @@ export default function Progression({
 
 
       <FilterPanel
-        onReset={resetFilters}
+        onReset={resetSelection}
         summary={
           activeExercises.length === 0
             ? 'aucun exercice'
@@ -326,16 +310,6 @@ export default function Progression({
             </div>
           </>
         )}
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <Label>Depuis</Label>
-            <Input type="date" className="h-11 text-base" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
-          </div>
-          <div>
-            <Label>Jusqu'à</Label>
-            <Input type="date" className="h-11 text-base" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
-          </div>
-        </div>
       </FilterPanel>
 
     </div>

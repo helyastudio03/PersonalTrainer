@@ -107,7 +107,7 @@ export default function Help({ appData }: { appData: UseAppData }) {
         <SubHeading>Enregistrer</SubHeading>
         <p>
           <strong>▶ Démarrer la séance</strong> prépare le prochain jour du programme actif, exercices
-          déjà remplis ; <strong>+ Séance vierge</strong> part de zéro. Un exercice à la fois est ouvert :
+          déjà remplis ; le lien <strong>ou séance vierge</strong>, juste dessous, part de zéro. Un exercice à la fois est ouvert :
           règle poids et répétitions avec – / +, puis <strong>Série faite ✓</strong> passe à la suivante.
           En haut, une ligne « nom · date ✎ » : touche-la pour changer la date, le nom, le programme ou
           le jour. Après la dernière série, le gros bouton devient <strong>Terminer la séance ✓</strong>{' '}
@@ -199,7 +199,7 @@ export default function Help({ appData }: { appData: UseAppData }) {
         </ul>
         <p>
           Au départ, le graphique montre le dernier exercice enregistré (depuis Records, toucher un exercice ouvre sa courbe). Les{' '}
-          <strong>Filtres</strong> choisissent les exercices et les dates ; toucher un groupe musculaire
+          <strong>Filtres</strong> choisissent les exercices ; toucher un groupe musculaire
           sélectionne tous ses exercices. Une étoile sur la courbe marque un record ; touche un
           point pour son détail.
         </p>
@@ -212,8 +212,8 @@ export default function Help({ appData }: { appData: UseAppData }) {
         </p>
         <p>
           Quand la dernière tentative n'a pas retrouvé le niveau du record, une ligne l'indique : par
-          exemple « ↘ 52.5kg le 29/11/26 ». <strong>Records récents</strong> place en premier les
-          exercices où tu as battu un record dernièrement.
+          exemple « ↘ 52.5kg le 29/11/26 ». Les exercices où tu as battu un record dernièrement
+          sont en premier.
         </p>
       </Section>
 
@@ -274,7 +274,7 @@ export default function Help({ appData }: { appData: UseAppData }) {
 
       <Section title="Filtres">
         <p>
-          Progression et Records partagent le même filtre exercices/dates : ce qui est choisi sur l'une
+          Progression et Records partagent le même choix d'exercices : ce qui est choisi sur l'une
           reste appliqué sur l'autre. L'icône ↺ réinitialise les filtres d'une page. Sur Séances, le
           filtre par programme (quand il y en a plusieurs) est indépendant.
         </p>

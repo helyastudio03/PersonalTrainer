@@ -256,14 +256,18 @@ export default function Strength({ appData, draftStore }: { appData: UseAppData;
           }}
         />
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-0.5">
           <Button className="w-full h-12 text-base" onClick={startSuggestedSession}>
             {suggestedDay ? `▶ Démarrer la séance « ${suggestedDay.name.trim()} »` : '+ Nouvelle séance'}
           </Button>
           {activeProgram && (
-            <Button variant="secondary" className="w-full h-11" onClick={() => setDraft(newDraft())}>
-              + Séance vierge
-            </Button>
+            <button
+              type="button"
+              className="block mx-auto min-h-9 px-3 text-sm text-ash-600 underline underline-offset-2 active:text-ember-700"
+              onClick={() => setDraft(newDraft())}
+            >
+              ou séance vierge
+            </button>
           )}
         </div>
       )}
