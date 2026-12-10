@@ -16,6 +16,7 @@ import type { SharedExerciseFilters } from '../lib/useSharedFilters';
 import type { MuscleGroup } from '../types';
 import { Card, EmptyState, IconButton, Input, Label, RECORD_COLOR } from '../components/ui';
 import { ExerciseGroupPicker } from '../components/ExerciseGroupPicker';
+import { WeeklyVolumeTable } from '../components/WeeklyVolumeTable';
 import {
   getExerciseMuscleGroups,
   getManuallyGroupedExercises,
@@ -296,6 +297,8 @@ export default function Progression({
           </ResponsiveContainer>
         )}
       </Card>
+
+      <WeeklyVolumeTable data={data} />
     </div>
   );
 }

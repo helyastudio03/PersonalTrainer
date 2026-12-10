@@ -16,6 +16,7 @@ import {
   getStrengthPRsByRepWeight,
   getStrengthPRsByWeightReps,
   getWeeklySetsByMuscleGroup,
+  getWeeklyVolumeHistory,
   groupSessionsIntoCycleRows,
   listAllExerciseNames,
   listStrengthExerciseNames,
@@ -257,5 +258,23 @@ describe('1RM estimé', () => {
       { label: '2026-03-02', value: 116.5, isRecord: true },
       { label: '2026-03-09', value: 121, isRecord: true },
     ]);
+  });
+});
+
+describe('volume par semaine', () => {
+  const groups = { Squat: 'Quadriceps' as const, Rowing: 'Dos' as const };
+  const sessions = [
+    session('2026-11-30', [entry('Squat', [[5, 100], [5, 100], [5, 100]])]), // il y a 1 semaine
+    session('2026-12-07', [entry('Squat', [[5, 100]]), entry('Rowing', [[10, 60], [10, 60]])]), // lundi courant
+    session('2026-12-10', [entry('Dips', [[10, 0]])]), // sans groupe
+    session('2026-10-01', [entry('Squat', [[5, 100]])]), // trop ancien : ignoré
+  ];
+
+  it('compte les séries par groupe et par semaine, semaine en cours en dernier', () => {
+    const h = getWeeklyVolumeHistory(sessions, groups, 3, '2026-12-10');
+    expect(h.weeks).toEqual(['2026-11-23', '2026-11-30', '2026-12-07']);
+    expect(h.byGroup.get('Quadriceps')).toEqual([0, 3, 1]);
+    expect(h.byGroup.get('Dos')).toEqual([0, 0, 2]);
+    expect(h.ungroupedSets).toEqual([0, 0, 1]);
   });
 });
