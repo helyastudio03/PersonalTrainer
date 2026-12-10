@@ -18,6 +18,7 @@ export function StepperInput({
   decimal = false,
   placeholder,
   label,
+  muted = false,
 }: {
   value: number;
   onChange: (value: number) => void;
@@ -25,6 +26,8 @@ export function StepperInput({
   decimal?: boolean;
   placeholder?: string;
   label: string;
+  // Valeur proposée (pré-remplie) et pas encore confirmée : affichée en gris.
+  muted?: boolean;
 }) {
   const [text, setText] = useState(format(value, decimal));
   const [shown, setShown] = useState(value);
@@ -72,7 +75,9 @@ export function StepperInput({
         }}
         onBlur={() => setText(format(value, decimal))}
         onFocus={(e) => e.target.select()}
-        className="min-w-0 flex-1 text-center text-base font-semibold bg-white focus:outline-none placeholder:font-normal placeholder:text-ash-400"
+        className={`min-w-0 flex-1 text-center text-base bg-white focus:outline-none placeholder:font-normal placeholder:text-ash-400 ${
+          muted ? 'font-normal text-ash-400' : 'font-semibold'
+        }`}
       />
       <button
         type="button"

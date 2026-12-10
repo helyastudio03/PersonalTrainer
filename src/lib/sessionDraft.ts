@@ -1,6 +1,7 @@
 import { v4 as uuid } from 'uuid';
-import type { ProgramExerciseTarget, StrengthExerciseEntry } from '../types';
+import type { ProgramExerciseTarget, StrengthExerciseEntry, StrengthSession, StrengthSet } from '../types';
 import { todayLocal } from './dates';
+import { getLastPerformance } from './records';
 
 // Séance en cours de saisie. Elle est gardée dans le navigateur à chaque
 // modification pour ne rien perdre si la page se recharge (verrouillage du
@@ -17,6 +18,12 @@ export interface SessionDraft {
   doneSetIds: string[];
   // Exercice déplié (un seul à la fois).
   activeExerciseId?: string;
+  // Séries pré-remplies (valeurs de la dernière fois) pas encore confirmées :
+  // affichées en gris, elles ne sont enregistrées qu'une fois cochées
+  // « faites » ou modifiées. Une série sautée n'est donc jamais enregistrée.
+  suggestedSetIds: string[];
+  // Fin du repos en cours (horodatage en ms), si un minuteur tourne.
+  restEndsAt?: number;
 }
 
 export function emptyExercise(): StrengthExerciseEntry {
@@ -43,12 +50,103 @@ export function newDraft(partial: Partial<SessionDraft> = {}): SessionDraft {
     programId: '',
     exercises: [emptyExercise()],
     doneSetIds: [],
+    suggestedSetIds: [],
     ...partial,
   };
 }
 
+/** Série pré-remplie que l'utilisateur n'a encore ni cochée ni modifiée. */
+export function isSuggested(draft: SessionDraft, setId: string): boolean {
+  return draft.suggestedSetIds.includes(setId) && !draft.doneSetIds.includes(setId);
+}
+
 export function hasEnteredValues(draft: SessionDraft): boolean {
-  return draft.exercises.some((e) => e.sets.some((s) => s.reps !== 0 || s.weightKg !== 0));
+  return draft.exercises.some((e) =>
+    e.sets.some((s) => (s.reps !== 0 || s.weightKg !== 0) && !isSuggested(draft, s.id)),
+  );
+}
+
+/**
+ * Pré-remplit les séries vides des exercices donnés avec les valeurs de la
+ * dernière séance où l'exercice a été fait (série par série ; au-delà, la
+ * dernière série). Les séries remplies sont marquées comme suggestions.
+ */
+export function prefillFromHistory(
+  draft: SessionDraft,
+  sessions: StrengthSession[],
+  exerciseIds: string[] = draft.exercises.map((e) => e.id),
+): SessionDraft {
+  const suggested = new Set(draft.suggestedSetIds);
+  const exercises = draft.exercises.map((e) => {
+    if (!exerciseIds.includes(e.id) || !e.exerciseName.trim()) return e;
+    const last = getLastPerformance(sessions, e.exerciseName);
+    if (!last || last.sets.length === 0) return e;
+    return {
+      ...e,
+      sets: e.sets.map((set, i) => {
+        if (set.reps !== 0 || set.weightKg !== 0 || draft.doneSetIds.includes(set.id)) return set;
+        const source = last.sets[i] ?? last.sets[last.sets.length - 1];
+        suggested.add(set.id);
+        return { ...set, reps: source.reps, weightKg: source.weightKg };
+      }),
+    };
+  });
+  return { ...draft, exercises, suggestedSetIds: [...suggested] };
+}
+
+/** Marque toutes les séries des exercices donnés comme suggestions (« Refaire » une séance). */
+export function markAllSuggested(draft: SessionDraft): SessionDraft {
+  const ids = draft.exercises.flatMap((e) => e.sets.filter((s) => s.reps !== 0 || s.weightKg !== 0).map((s) => s.id));
+  return { ...draft, suggestedSetIds: [...new Set([...draft.suggestedSetIds, ...ids])] };
+}
+
+/** Modifie une série : elle cesse d'être une simple suggestion. */
+export function updateDraftSet(
+  draft: SessionDraft,
+  exerciseId: string,
+  setId: string,
+  patch: Partial<StrengthSet>,
+): SessionDraft {
+  return {
+    ...draft,
+    exercises: draft.exercises.map((e) =>
+      e.id === exerciseId ? { ...e, sets: e.sets.map((s) => (s.id === setId ? { ...s, ...patch } : s)) } : e,
+    ),
+    suggestedSetIds: draft.suggestedSetIds.filter((id) => id !== setId),
+  };
+}
+
+/**
+ * Ajoute une série, proposée avec les valeurs de la série précédente (ou,
+ * pour une première série, celles de la dernière fois).
+ */
+export function addDraftSet(draft: SessionDraft, exerciseId: string, sessions: StrengthSession[]): SessionDraft {
+  const exercise = draft.exercises.find((e) => e.id === exerciseId);
+  if (!exercise) return draft;
+  const previous = exercise.sets[exercise.sets.length - 1];
+  const fromHistory = exercise.exerciseName.trim()
+    ? getLastPerformance(sessions, exercise.exerciseName)?.sets[exercise.sets.length]
+    : undefined;
+  const source = previous && (previous.reps !== 0 || previous.weightKg !== 0) ? previous : fromHistory;
+  const set: StrengthSet = { id: uuid(), reps: source?.reps ?? 0, weightKg: source?.weightKg ?? 0 };
+  return {
+    ...draft,
+    exercises: draft.exercises.map((e) => (e.id === exerciseId ? { ...e, sets: [...e.sets, set] } : e)),
+    suggestedSetIds: source ? [...draft.suggestedSetIds, set.id] : draft.suggestedSetIds,
+  };
+}
+
+/**
+ * Exercices à enregistrer : séries vides et suggestions non confirmées
+ * retirées, puis exercices sans nom ou sans série écartés.
+ */
+export function exercisesToSave(draft: SessionDraft): StrengthExerciseEntry[] {
+  return draft.exercises
+    .map((e) => ({
+      ...e,
+      sets: e.sets.filter((s) => (s.reps !== 0 || s.weightKg !== 0) && !isSuggested(draft, s.id)),
+    }))
+    .filter((e) => e.exerciseName.trim() && e.sets.length > 0);
 }
 
 export function activeExerciseOf(draft: SessionDraft): StrengthExerciseEntry | undefined {
@@ -151,6 +249,8 @@ export function parseDraft(value: unknown): SessionDraft | null {
     exercises: d.exercises,
     doneSetIds: Array.isArray(d.doneSetIds) ? d.doneSetIds.filter(isString) : [],
     activeExerciseId: isString(d.activeExerciseId) ? d.activeExerciseId : undefined,
+    suggestedSetIds: Array.isArray(d.suggestedSetIds) ? d.suggestedSetIds.filter(isString) : [],
+    restEndsAt: typeof d.restEndsAt === 'number' && Number.isFinite(d.restEndsAt) ? d.restEndsAt : undefined,
   };
 }
 

@@ -14,7 +14,16 @@ import {
 import { SessionCard } from '../components/SessionCard';
 import { SessionForm } from '../components/SessionForm';
 import { TimelineWheels } from '../components/TimelineWheels';
-import { exerciseFromTarget, loadDraft, newDraft, saveDraft, type SessionDraft } from '../lib/sessionDraft';
+import {
+  exerciseFromTarget,
+  exercisesToSave,
+  loadDraft,
+  markAllSuggested,
+  newDraft,
+  prefillFromHistory,
+  saveDraft,
+  type SessionDraft,
+} from '../lib/sessionDraft';
 import {
   buildTimelineWheels,
   dateForWheel,
@@ -38,11 +47,14 @@ function buildSuggestedDraft(data: AppData): SessionDraft {
   const exercises = suggestedDay
     ? activeProgram.strengthTargets.filter((t) => t.dayId === suggestedDay.id).map((t) => exerciseFromTarget(t))
     : [];
-  return newDraft({
-    programId: activeProgram.id,
-    name: suggestedDay?.name.trim() ?? '',
-    ...(exercises.length > 0 ? { exercises, activeExerciseId: exercises[0].id } : {}),
-  });
+  return prefillFromHistory(
+    newDraft({
+      programId: activeProgram.id,
+      name: suggestedDay?.name.trim() ?? '',
+      ...(exercises.length > 0 ? { exercises, activeExerciseId: exercises[0].id } : {}),
+    }),
+    data.strengthSessions,
+  );
 }
 
 export default function Strength({ appData }: { appData: UseAppData }) {
@@ -83,12 +95,10 @@ export default function Strength({ appData }: { appData: UseAppData }) {
     setProgramFilter((prev) => (prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]));
   }
 
-  function submit() {
-    if (!draft) return;
-    const validExercises = draft.exercises
-      .map((e) => ({ ...e, sets: e.sets.filter((s) => s.reps !== 0 || s.weightKg !== 0) }))
-      .filter((e) => e.exerciseName.trim() && e.sets.length > 0);
-    if (validExercises.length === 0) return;
+  function submit(): boolean {
+    if (!draft) return false;
+    const validExercises = exercisesToSave(draft);
+    if (validExercises.length === 0) return false;
     addStrengthSession({
       date: draft.date,
       name: draft.name.trim() || undefined,
@@ -97,6 +107,7 @@ export default function Strength({ appData }: { appData: UseAppData }) {
       exercises: validExercises,
     });
     setDraft(null);
+    return true;
   }
 
   function startSuggestedSession() {
@@ -115,13 +126,16 @@ export default function Strength({ appData }: { appData: UseAppData }) {
       sets: e.sets.map((s) => ({ id: uuid(), reps: s.reps, weightKg: s.weightKg })),
       variantOf: e.variantOf,
     }));
+    // Les valeurs reprises sont des propositions, comme un pré-remplissage.
     setDraft(
-      newDraft({
-        name: session.name ?? '',
-        programId: session.programId ?? '',
-        exercises,
-        activeExerciseId: exercises[0]?.id,
-      }),
+      markAllSuggested(
+        newDraft({
+          name: session.name ?? '',
+          programId: session.programId ?? '',
+          exercises,
+          activeExerciseId: exercises[0]?.id,
+        }),
+      ),
     );
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }

@@ -1,19 +1,26 @@
-import { useEffect, useRef, useState } from 'react';
-import { v4 as uuid } from 'uuid';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AppData, StrengthExerciseEntry, StrengthSet } from '../types';
 import { Button, Card, Input, Label } from './ui';
 import { StepperInput } from './StepperInput';
+import { RestTimer } from './RestTimer';
+import { primeRestAlarm } from '../lib/restAlarm';
 import { getLastPerformance } from '../lib/records';
 import { formatShortDate } from '../lib/dates';
+import { clampRestSeconds, loadRestSeconds, saveRestSeconds } from '../lib/restTimer';
+import { useWakeLock } from '../lib/useWakeLock';
 import {
   activeExerciseOf,
+  addDraftSet,
   currentSetId,
   emptyExercise,
   exerciseFromTarget,
   hasEnteredValues,
+  isSuggested,
   markCurrentSetDone,
   nextExerciseWithWork,
+  prefillFromHistory,
   toggleSetDone,
+  updateDraftSet,
   type SessionDraft,
 } from '../lib/sessionDraft';
 
@@ -40,20 +47,26 @@ export function SessionForm({
   data: AppData;
   draft: SessionDraft;
   onChange: Update;
-  onSubmit: () => void;
+  onSubmit: () => boolean;
   onCancel: () => void;
 }) {
   const selectedProgram = data.programs.find((p) => p.id === draft.programId);
   const [showDays, setShowDays] = useState(() => !draft.exercises.some((e) => e.exerciseName.trim()));
   const [pendingDayId, setPendingDayId] = useState<string | null>(null);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [nothingToSave, setNothingToSave] = useState(false);
   const [variantPromptId, setVariantPromptId] = useState<string | null>(null);
   const [variantSelectDraft, setVariantSelectDraft] = useState('');
   const cardRefs = useRef(new Map<string, HTMLDivElement>());
   const scrollToActive = useRef(false);
+  const doneButtonRef = useRef<HTMLButtonElement>(null);
 
   const active = activeExerciseOf(draft);
   const activeId = active?.id;
+  const sessions = data.strengthSessions;
+
+  // Séance en cours : l'écran reste allumé (si l'appareil l'autorise).
+  useWakeLock(true);
 
   useEffect(() => {
     if (!scrollToActive.current || !activeId) return;
@@ -70,22 +83,30 @@ export function SessionForm({
   }
 
   function updateSet(exerciseId: string, setId: string, patch: Partial<StrengthSet>) {
-    updateExercises((ex) =>
-      ex.map((e) =>
-        e.id === exerciseId
-          ? { ...e, sets: e.sets.map((s) => (s.id === setId ? { ...s, ...patch } : s)) }
-          : e,
-      ),
-    );
+    onChange((d) => updateDraftSet(d, exerciseId, setId, patch));
   }
 
   function addSet(exerciseId: string) {
-    updateExercises((ex) =>
-      ex.map((e) =>
-        e.id === exerciseId ? { ...e, sets: [...e.sets, { id: uuid(), reps: 0, weightKg: 0 }] } : e,
-      ),
-    );
+    onChange((d) => addDraftSet(d, exerciseId, sessions));
   }
+
+  // Minuteur de repos : lancé à chaque série cochée.
+  function startRest() {
+    primeRestAlarm();
+    const seconds = loadRestSeconds();
+    onChange((d) => ({ ...d, restEndsAt: Date.now() + seconds * 1000 }));
+  }
+
+  function adjustRest(delta: number) {
+    saveRestSeconds(loadRestSeconds() + delta);
+    onChange((d) => {
+      if (!d.restEndsAt) return d;
+      const remaining = Math.max(0, d.restEndsAt - Date.now()) / 1000;
+      return { ...d, restEndsAt: Date.now() + clampRestSeconds(remaining + delta) * 1000 };
+    });
+  }
+
+  const stopRest = useCallback(() => onChange((d) => ({ ...d, restEndsAt: undefined })), [onChange]);
 
   function removeLastSet(exerciseId: string) {
     updateExercises((ex) => ex.map((e) => (e.id === exerciseId ? { ...e, sets: e.sets.slice(0, -1) } : e)));
@@ -100,11 +121,17 @@ export function SessionForm({
   }
 
   function addExercise(exercise: StrengthExerciseEntry) {
-    onChange((d) => ({
-      ...d,
-      exercises: [...d.exercises.filter((e) => e.exerciseName.trim() !== ''), exercise],
-      activeExerciseId: exercise.id,
-    }));
+    onChange((d) =>
+      prefillFromHistory(
+        {
+          ...d,
+          exercises: [...d.exercises.filter((e) => e.exerciseName.trim() !== ''), exercise],
+          activeExerciseId: exercise.id,
+        },
+        sessions,
+        [exercise.id],
+      ),
+    );
     scrollToActive.current = true;
   }
 
@@ -114,7 +141,12 @@ export function SessionForm({
     const targets = selectedProgram.strengthTargets.filter((t) => t.dayId === dayId);
     if (!day || targets.length === 0) return;
     const exercises = targets.map(exerciseFromTarget);
-    onChange((d) => ({ ...d, name: day.name, exercises, doneSetIds: [], activeExerciseId: exercises[0].id }));
+    onChange((d) =>
+      prefillFromHistory(
+        { ...d, name: day.name, exercises, doneSetIds: [], suggestedSetIds: [], activeExerciseId: exercises[0].id },
+        sessions,
+      ),
+    );
     setPendingDayId(null);
     setShowDays(false);
   }
@@ -126,7 +158,13 @@ export function SessionForm({
 
   function setDone() {
     scrollToActive.current = true;
+    const marksASet = !!active && currentSetId(active, draft.doneSetIds) !== undefined;
     onChange(markCurrentSetDone);
+    if (marksASet) {
+      startRest();
+      // Le minuteur s'affiche en bas : on garde le prochain bouton au-dessus.
+      requestAnimationFrame(() => doneButtonRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    }
   }
 
   const activeCurrentSetId = active ? currentSetId(active, draft.doneSetIds) : undefined;
@@ -366,6 +404,13 @@ export function SessionForm({
                 </p>
               )}
 
+              {ex.sets.some((s) => isSuggested(draft, s.id)) && (
+                <p className="text-xs text-ash-500">
+                  Valeurs en gris : celles de la dernière fois. Elles comptent une fois la série cochée ou
+                  modifiée.
+                </p>
+              )}
+
               {ex.sets.length > 0 && (
                 <div className="grid grid-cols-[2.75rem_1fr_1fr] gap-x-1.5 gap-y-1.5 items-center">
                   <span />
@@ -381,7 +426,10 @@ export function SessionForm({
                           type="button"
                           aria-label={done ? `Série ${i + 1} faite, décocher` : `Cocher la série ${i + 1}`}
                           aria-pressed={done}
-                          onClick={() => onChange((d) => toggleSetDone(d, s.id))}
+                          onClick={() => {
+                            onChange((d) => toggleSetDone(d, s.id));
+                            if (!done) startRest();
+                          }}
                           className={`h-11 rounded-lg text-sm font-bold ${
                             done
                               ? 'bg-green-600 text-white'
@@ -397,6 +445,7 @@ export function SessionForm({
                           value={s.reps}
                           step={1}
                           placeholder={lastSet ? `${lastSet.reps}` : 'reps'}
+                          muted={isSuggested(draft, s.id)}
                           onChange={(reps) => updateSet(ex.id, s.id, { reps })}
                         />
                         <StepperInput
@@ -405,6 +454,7 @@ export function SessionForm({
                           step={2.5}
                           decimal
                           placeholder={lastSet ? formatWeight(lastSet.weightKg) : 'kg'}
+                          muted={isSuggested(draft, s.id)}
                           onChange={(weightKg) => updateSet(ex.id, s.id, { weightKg })}
                         />
                       </div>
@@ -425,7 +475,7 @@ export function SessionForm({
               </div>
 
               {activeCurrentSetId ? (
-                <Button className="w-full h-12 text-base" onClick={setDone}>
+                <Button ref={doneButtonRef} className="w-full h-12 text-base" onClick={setDone}>
                   Série {activeSetIndex + 1} faite ✓
                 </Button>
               ) : (
@@ -461,9 +511,22 @@ export function SessionForm({
         />
       </div>
 
-      <Button className="w-full h-12 text-base" onClick={onSubmit}>
+      {nothingToSave && (
+        <p role="alert" className="text-sm text-red-700 bg-red-50 rounded-lg p-2">
+          Rien à enregistrer : coche les séries faites (✓) ou modifie leurs valeurs.
+        </p>
+      )}
+      <Button className="w-full h-12 text-base" onClick={() => setNothingToSave(!onSubmit())}>
         Enregistrer la séance
       </Button>
+
+      {draft.restEndsAt && (
+        <>
+          {/* Place pour faire défiler le bas du formulaire au-dessus du minuteur. */}
+          <div aria-hidden className="h-16" />
+          <RestTimer endsAt={draft.restEndsAt} onAdjust={adjustRest} onDismiss={stopRest} />
+        </>
+      )}
 
       {variantPromptId &&
         (() => {

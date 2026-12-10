@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
+import type { ComponentProps, InputHTMLAttributes, ReactNode } from 'react';
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
@@ -13,7 +13,7 @@ export function Button({
   className = '',
   variant = 'primary',
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'danger' }) {
+}: ComponentProps<'button'> & { variant?: 'primary' | 'secondary' | 'danger' }) {
   const styles = {
     primary: 'bg-ember-600 text-ash-100 hover:bg-ember-700',
     secondary: 'bg-ash-200 text-ash-800 hover:bg-ash-300',
