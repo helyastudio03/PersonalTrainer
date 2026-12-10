@@ -74,7 +74,7 @@ export function resolveExerciseName(spoken: string, known: string[]): string | n
 // Lectures pour l'assistant (données compactes, en français).
 
 function setText(sets: StrengthSet[]): string {
-  return formatSetsSummary(sets).replace(/\s+/g, ' ');
+  return formatSetsSummary(sets).replace(/\u202f/g, ' ').replace(/ {3}/g, ', ');
 }
 
 export function overview(ctx: AssistantContext) {

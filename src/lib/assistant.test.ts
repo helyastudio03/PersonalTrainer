@@ -79,7 +79,7 @@ describe('lectures', () => {
     expect(r).toMatchObject({ exercice: 'Squat', nombre_de_seances: 2 });
     if (!r.records_par_reps || !r.dernieres_fois) throw new Error('attendu un rapport');
     expect(r.records_par_reps.map((x) => [x.reps, x.poids_max_kg])).toEqual([[5, 102.5], [6, 100]]);
-    expect(r.dernieres_fois[0].series).toBe('100kg×6 102,5kg×5');
+    expect(r.dernieres_fois[0].series).toBe('100kg · 6, 102,5kg · 5');
   });
 
   it('indique les exercices connus si le nom est introuvable', () => {

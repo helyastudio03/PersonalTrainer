@@ -4,7 +4,7 @@ import { Button, Card, Input, Label } from './ui';
 import { StepperInput } from './StepperInput';
 import { RestTimer } from './RestTimer';
 import { primeRestAlarm } from '../lib/restAlarm';
-import { getLastPerformance } from '../lib/records';
+import { formatSetsSummary, getLastPerformance } from '../lib/records';
 import { formatShortDate } from '../lib/dates';
 import { clampRestSeconds, loadRestSeconds, saveRestSeconds } from '../lib/restTimer';
 import { useWakeLock } from '../lib/useWakeLock';
@@ -435,7 +435,7 @@ export function SessionForm({
                   {lastPerformance && (
                     <p className="text-xs text-ash-500">
                       Dernière fois ({formatShortDate(lastPerformance.date)}) :{' '}
-                      {lastPerformance.sets.map((s) => `${formatDecimal(s.weightKg)}×${s.reps}`).join(' · ')}
+                      {formatSetsSummary(lastPerformance.sets)}
                     </p>
                   )}
                   <div className="flex gap-2">

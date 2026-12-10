@@ -834,7 +834,7 @@ export default function Programs({
                 >
                   <span className="text-ash-700">{v.variantName}</span>
                   <span className="text-ash-500 text-xs text-right">
-                    {formatSetsSummary(v.sets)} · {v.date}
+                    {formatSetsSummary(v.sets)} — {v.date}
                   </span>
                 </li>
               ))}
