@@ -177,16 +177,16 @@ export default function Records({
                   </svg>
                 </button>
               </h2>
-              {/* Une ligne par nombre de répétitions ; « ↘ » à droite si la dernière tentative est en dessous. */}
-              <div className="grid grid-cols-[2rem_4.25rem_4.25rem_1fr] items-baseline text-sm">
-                <span className="pr-2 text-[11px] font-semibold text-ash-500">Reps</span>
+              {/* Une ligne par nombre de répétitions (poids, reps, date) ; « ↘ » à droite si la dernière tentative est en dessous. */}
+              <div className="grid grid-cols-[4.25rem_2.5rem_4.25rem_1fr] items-baseline text-sm">
                 <span className="pr-2 text-[11px] font-semibold text-ash-500 whitespace-nowrap">Poids (kg)</span>
+                <span className="pr-2 text-[11px] font-semibold text-ash-500">Reps</span>
                 <span className="pr-2 text-[11px] font-semibold text-ash-500">Date</span>
                 <span />
                 {exerciseRecords.map((r) => (
                   <div key={r.reps} className="contents">
-                    <span className="self-stretch py-0.5 pr-2 border-t border-ash-100 font-semibold tabular-nums">{r.reps}</span>
                     <span className="self-stretch py-0.5 pr-2 border-t border-ash-100 whitespace-nowrap">{formatDecimal(r.maxWeight)}</span>
+                    <span className="self-stretch py-0.5 pr-2 border-t border-ash-100 font-semibold tabular-nums">{r.reps}</span>
                     <span className="self-stretch py-0.5 pr-2 border-t border-ash-100 text-ash-600 whitespace-nowrap">
                       {formatShortDate(r.date)}
                     </span>
