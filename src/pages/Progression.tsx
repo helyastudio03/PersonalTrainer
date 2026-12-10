@@ -15,7 +15,7 @@ import type { UseAppData } from '../lib/useAppData';
 import type { SharedExerciseFilters } from '../lib/useSharedFilters';
 import type { MuscleGroup } from '../types';
 import { Card, EmptyState, IconButton, Input, Label, RECORD_COLOR } from '../components/ui';
-import { ResetMuscleGroupButton, UngroupedExercises } from '../components/UngroupedExercises';
+import { ExerciseGroupPicker } from '../components/ExerciseGroupPicker';
 import {
   getExerciseMuscleGroups,
   getManuallyGroupedExercises,
@@ -25,7 +25,6 @@ import {
   PROGRESSION_METRIC_LABELS,
 } from '../lib/records';
 import type { ProgressionMetric, ProgressionPeriod } from '../lib/records';
-import { getMuscleGroupColor } from '../lib/muscleColors';
 
 const METRICS: ProgressionMetric[] = ['reps', 'weight', 'volume'];
 
@@ -198,65 +197,17 @@ export default function Progression({
           {allExerciseNames.length === 0 ? (
             <p className="text-xs text-ash-500">Aucun exercice pour ce filtre.</p>
           ) : (
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {availableMuscleGroups.map((mg) => {
-                const names = exercisesByGroup.map.get(mg);
-                if (!names || names.length === 0) return null;
-                const groupActive = names.every((n) => activeExercises.includes(n));
-                return (
-                  <div
-                    key={mg}
-                    className="border border-ash-200 rounded-lg p-2 space-y-1.5"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => toggleMuscleGroup(mg)}
-                      title="Sélectionner/désélectionner tous les exercices de ce groupe"
-                      className={`w-full flex items-center gap-1.5 text-left text-xs font-semibold uppercase tracking-wide ${
-                        groupActive
-                          ? 'text-ember-600'
-                          : 'text-ash-600 hover:text-ash-800'
-                      }`}
-                    >
-                      <span
-                        className="w-1.5 h-1.5 rounded-full shrink-0"
-                        style={{ backgroundColor: getMuscleGroupColor(mg) }}
-                      />
-                      {mg}
-                    </button>
-                    <div className="flex flex-wrap gap-1.5">
-                      {names.map((name) => {
-                        const active = activeExercises.includes(name);
-                        return (
-                          <span key={name} className="inline-flex items-center">
-                            <button
-                              type="button"
-                              onClick={() => toggleExercise(name)}
-                              className={chipClassName(active)}
-                            >
-                              {name}
-                            </button>
-                            {manuallyGrouped.has(name) && (
-                              <ResetMuscleGroupButton
-                                name={name}
-                                onReset={(n) => setExerciseMuscleGroup(n, undefined)}
-                              />
-                            )}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-              <UngroupedExercises
-                names={exercisesByGroup.ungrouped}
-                isActive={(name) => activeExercises.includes(name)}
-                onToggle={toggleExercise}
-                onAssign={setExerciseMuscleGroup}
-                chipClassName={chipClassName}
-              />
-            </div>
+            <ExerciseGroupPicker
+              groupOrder={availableMuscleGroups}
+              byGroup={exercisesByGroup.map}
+              ungrouped={exercisesByGroup.ungrouped}
+              manuallyGrouped={manuallyGrouped}
+              isActive={(name) => activeExercises.includes(name)}
+              onToggleExercise={toggleExercise}
+              onToggleGroup={toggleMuscleGroup}
+              onAssign={setExerciseMuscleGroup}
+              chipClassName={chipClassName}
+            />
           )}
         </div>
 
