@@ -41,7 +41,6 @@ function Wheel({
 
   return (
     <div className="min-w-0">
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-ash-500 text-center">{label}</p>
       <div className="relative">
         <div
           aria-hidden
