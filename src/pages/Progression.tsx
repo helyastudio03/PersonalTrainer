@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   CartesianGrid,
   Legend,
@@ -12,7 +13,7 @@ import {
 import type { TooltipContentProps } from 'recharts';
 import type { ValueType, NameType } from 'recharts/types/component/DefaultTooltipContent';
 import type { UseAppData } from '../lib/useAppData';
-import { lastSessionExercises, selectionWithDefault, type SharedExerciseFilters } from '../lib/useSharedFilters';
+import { lastLoggedExercise, selectionWithDefault, type SharedExerciseFilters } from '../lib/useSharedFilters';
 import type { MuscleGroup } from '../types';
 import { Card, EmptyState, Input, Label, RECORD_COLOR } from '../components/ui';
 import { FilterPanel } from '../components/FilterPanel';
@@ -109,10 +110,25 @@ export default function Progression({
 }) {
   const { data, setExerciseMuscleGroup } = appData;
   const { dateFrom, setDateFrom, dateTo, setDateTo } = filters;
-  const { selectedExercises, setSelectedExercises, resetSelection } = selectionWithDefault(
-    filters,
-    lastSessionExercises(data.strengthSessions),
+  const shared = selectionWithDefault(filters, lastLoggedExercise(data.strengthSessions));
+  // Arrivée depuis Records (toucher un exercice) : sa courbe seule, sans toucher
+  // au filtre partagé tant que l'utilisateur ne change rien ici.
+  const location = useLocation();
+  const [focus, setFocus] = useState<string | null>(
+    () => (location.state as { focusExercise?: string } | null)?.focusExercise ?? null,
   );
+  const selectedExercises = focus ? [focus] : shared.selectedExercises;
+  const setSelectedExercises: typeof shared.setSelectedExercises = (update) => {
+    if (focus) {
+      const from = [focus];
+      shared.setSelectedExercises(typeof update === 'function' ? update(from) : update);
+      setFocus(null);
+    } else shared.setSelectedExercises(update);
+  };
+  const resetSelection = () => {
+    setFocus(null);
+    shared.resetSelection();
+  };
 
   const allExerciseNames = useMemo(
     () => listStrengthExerciseNames(data.strengthSessions),

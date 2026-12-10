@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type { UseAppData } from '../lib/useAppData';
 import { selectionWithDefault, type SharedExerciseFilters } from '../lib/useSharedFilters';
 import type { MuscleGroup } from '../types';
@@ -33,6 +34,7 @@ export default function Records({
   filters: SharedExerciseFilters;
 }) {
   const { data, setExerciseMuscleGroup } = appData;
+  const navigate = useNavigate();
   const { dateFrom, setDateFrom, dateTo, setDateTo } = filters;
   // Sans choix : tous les exercices.
   const { selectedExercises, setSelectedExercises, resetSelection } = selectionWithDefault(filters, NO_EXERCISES);
@@ -210,7 +212,17 @@ export default function Records({
                   style={{ backgroundColor: getMuscleGroupColor(exerciseMuscleGroups[exerciseName]) }}
                   title={exerciseMuscleGroups[exerciseName]}
                 />
-                <span className="flex-1">{exerciseName}</span>
+                <button
+                  type="button"
+                  aria-label={`Voir la progression de ${exerciseName}`}
+                  onClick={() => navigate('/progression', { state: { focusExercise: exerciseName } })}
+                  className="flex-1 min-h-9 -my-1 flex items-center gap-1.5 text-left font-semibold active:text-ember-700"
+                >
+                  {exerciseName}
+                  <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-ember-600">
+                    <path d="M3 17l6-6 4 4 8-8M15 7h6v6" />
+                  </svg>
+                </button>
                 {sortByRecent && (
                   <span className="text-xs font-normal text-ash-500 whitespace-nowrap">
                     dernier record {formatShortDate(latestRecordDate(exerciseRecords))}

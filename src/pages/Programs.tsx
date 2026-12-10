@@ -8,9 +8,11 @@ import { Button, Card, EmptyState, Input, Label, NumberInput } from '../componen
 import {
   formatRepRange,
   formatSetsSummary,
+  getExerciseMuscleGroups,
   getExerciseVariants,
   getWeeklySetsByMuscleGroup,
   listAllExerciseNames,
+  normalizeExerciseName,
 } from '../lib/records';
 import { findExerciseRenames, getInvalidRepRangeIds } from '../lib/programs';
 import type { ExerciseRename } from '../lib/programs';
@@ -274,6 +276,15 @@ export default function Programs({
     () => listAllExerciseNames(data.programs, data.strengthSessions),
     [data.programs, data.strengthSessions],
   );
+  // Groupe musculaire déjà connu pour un nom d'exercice : rempli tout seul.
+  const knownGroups = useMemo(
+    () =>
+      new Map(
+        Object.entries(getExerciseMuscleGroups(data)).map(([name, group]) => [normalizeExerciseName(name), group]),
+      ),
+    [data],
+  );
+  const [groupEditId, setGroupEditId] = useState<string | null>(null);
   const exerciseVariants = useMemo(
     () => getExerciseVariants(data.strengthSessions),
     [data.strengthSessions],
@@ -588,7 +599,13 @@ export default function Programs({
                               aria-label="Exercice"
                               list={EXERCISE_DATALIST_ID}
                               value={t.exerciseName}
-                              onChange={(e) => updateStrengthTarget(t.id, { exerciseName: e.target.value })}
+                              onChange={(e) => {
+                                const known = knownGroups.get(normalizeExerciseName(e.target.value));
+                                updateStrengthTarget(t.id, {
+                                  exerciseName: e.target.value,
+                                  ...(known ? { muscleGroup: known } : {}),
+                                });
+                              }}
                             />
                             <button
                               type="button"
@@ -599,20 +616,45 @@ export default function Programs({
                               ✕
                             </button>
                           </div>
-                          <select
-                            aria-label="Groupe musculaire"
-                            className="w-full h-11 px-3 rounded-lg border border-ash-300 bg-white text-base"
-                            value={t.muscleGroup}
-                            onChange={(e) =>
-                              updateStrengthTarget(t.id, { muscleGroup: e.target.value as MuscleGroup })
+                          {(() => {
+                            const isKnown = knownGroups.has(normalizeExerciseName(t.exerciseName));
+                            if (!t.exerciseName.trim()) return null;
+                            // Exercice connu : son groupe est repris tel quel, modifiable d'un toucher.
+                            if (isKnown && groupEditId !== t.id) {
+                              return (
+                                <button
+                                  type="button"
+                                  onClick={() => setGroupEditId(t.id)}
+                                  aria-label={`Groupe musculaire : ${t.muscleGroup}, changer`}
+                                  className="min-h-9 flex items-center gap-1.5 text-sm text-ash-600"
+                                >
+                                  <span
+                                    className="w-2.5 h-2.5 rounded-full"
+                                    style={{ backgroundColor: getMuscleGroupColor(t.muscleGroup) }}
+                                  />
+                                  {t.muscleGroup}
+                                  <span className="text-ash-400 text-xs">changer</span>
+                                </button>
+                              );
                             }
-                          >
-                            {MUSCLE_GROUPS.map((mg) => (
-                              <option key={mg} value={mg}>
-                                {mg}
-                              </option>
-                            ))}
-                          </select>
+                            return (
+                              <select
+                                aria-label="Groupe musculaire"
+                                className="w-full h-11 px-3 rounded-lg border border-ash-300 bg-white text-base"
+                                value={t.muscleGroup}
+                                onChange={(e) => {
+                                  updateStrengthTarget(t.id, { muscleGroup: e.target.value as MuscleGroup });
+                                  setGroupEditId(null);
+                                }}
+                              >
+                                {MUSCLE_GROUPS.map((mg) => (
+                                  <option key={mg} value={mg}>
+                                    {mg}
+                                  </option>
+                                ))}
+                              </select>
+                            );
+                          })()}
                           <div className="grid grid-cols-4 gap-1.5">
                             <label className="space-y-0.5">
                               <span className="block text-xs text-ash-500 text-center">Séries</span>

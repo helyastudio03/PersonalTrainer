@@ -55,7 +55,8 @@ export function SessionForm({
   const selectedProgram = data.programs.find((p) => p.id === draft.programId);
   const [showDays, setShowDays] = useState(() => !draft.exercises.some((e) => e.exerciseName.trim()));
   const [pendingDayId, setPendingDayId] = useState<string | null>(null);
-  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  // Exercice dont le menu « ⋯ » (séries, ressenti, dernière fois, retirer) est ouvert.
+  const [moreOpenId, setMoreOpenId] = useState<string | null>(null);
   const [nothingToSave, setNothingToSave] = useState(false);
   const [variantPromptId, setVariantPromptId] = useState<string | null>(null);
   const [variantSelectDraft, setVariantSelectDraft] = useState('');
@@ -195,30 +196,10 @@ export function SessionForm({
     <Card className="space-y-3">
       <div className="flex items-center justify-between gap-2 min-h-11">
         <h2 className="text-base font-semibold">Nouvelle séance</h2>
-        {confirmingCancel ? (
-          <div className="flex items-center gap-2">
-            <Button variant="danger" className="h-11 px-4" onClick={onCancel}>
-              Abandonner
-            </Button>
-            <Button variant="secondary" className="h-11 px-4" onClick={() => setConfirmingCancel(false)}>
-              Continuer
-            </Button>
-          </div>
-        ) : (
-          <Button
-            variant="secondary"
-            className="h-11 px-4"
-            onClick={() => (hasEnteredValues(draft) ? setConfirmingCancel(true) : onCancel())}
-          >
-            Annuler
-          </Button>
-        )}
+        <Button variant="secondary" className="h-11 px-4" onClick={onCancel}>
+          Annuler
+        </Button>
       </div>
-      {confirmingCancel && (
-        <p role="alert" className="text-sm text-red-700 bg-red-50 rounded-lg p-2">
-          Abandonner cette séance ? Les valeurs saisies seront perdues.
-        </p>
-      )}
 
       <div className="grid grid-cols-2 gap-2">
         <div>
@@ -353,6 +334,16 @@ export function SessionForm({
                 .map((other) => other.exerciseName),
             ),
           ];
+          const moreOpen = moreOpenId === ex.id;
+          const notesInput = (
+            <Input
+              aria-label="Ressenti"
+              className="h-11 text-base"
+              value={ex.notes ?? ''}
+              onChange={(e) => patchExercise(ex.id, { notes: e.target.value })}
+              placeholder="Ressenti (optionnel) : douleur, facile, dur..."
+            />
+          );
           const trimmedName = ex.exerciseName.trim();
           const normalizedName = normalizeExerciseName(ex.exerciseName);
           const isOffProgram =
@@ -376,11 +367,14 @@ export function SessionForm({
                 />
                 <button
                   type="button"
-                  aria-label="Retirer l'exercice"
-                  className="w-11 h-11 shrink-0 rounded-lg text-red-600 active:bg-red-50"
-                  onClick={() => removeExercise(ex.id)}
+                  aria-label="Plus d'options pour l'exercice"
+                  aria-expanded={moreOpen}
+                  className={`w-11 h-11 shrink-0 rounded-lg text-xl font-bold ${
+                    moreOpen ? 'bg-ash-200 text-ash-800' : 'text-ash-500 active:bg-ash-100'
+                  }`}
+                  onClick={() => setMoreOpenId(moreOpen ? null : ex.id)}
                 >
-                  ✕
+                  ⋯
                 </button>
               </div>
 
@@ -417,18 +411,36 @@ export function SessionForm({
                 </div>
               )}
 
-              {lastPerformance && (
-                <p className="text-xs text-ash-500">
-                  Dernière fois ({formatShortDate(lastPerformance.date)}) :{' '}
-                  {lastPerformance.sets.map((s) => `${formatWeight(s.weightKg)}×${s.reps}`).join(' · ')}
-                </p>
-              )}
-
-              {ex.sets.some((s) => isSuggested(draft, s.id)) && (
-                <p className="text-xs text-ash-500">
-                  Valeurs en gris : celles de la dernière fois. Elles comptent une fois la série cochée ou
-                  modifiée.
-                </p>
+              {moreOpen && (
+                <div className="rounded-lg bg-ash-50 border border-ash-200 p-2 space-y-2">
+                  {lastPerformance && (
+                    <p className="text-xs text-ash-500">
+                      Dernière fois ({formatShortDate(lastPerformance.date)}) :{' '}
+                      {lastPerformance.sets.map((s) => `${formatWeight(s.weightKg)}×${s.reps}`).join(' · ')}
+                    </p>
+                  )}
+                  <div className="flex gap-2">
+                    <Button variant="secondary" className="h-11 flex-1" onClick={() => addSet(ex.id)}>
+                      + Série
+                    </Button>
+                    {ex.sets.length > 0 && (
+                      <Button variant="secondary" className="h-11 flex-1" onClick={() => removeLastSet(ex.id)}>
+                        − Dernière série
+                      </Button>
+                    )}
+                  </div>
+                  {notesInput}
+                  <button
+                    type="button"
+                    className="w-full h-11 rounded-lg text-sm font-semibold text-red-700 active:bg-red-50"
+                    onClick={() => {
+                      setMoreOpenId(null);
+                      removeExercise(ex.id);
+                    }}
+                  >
+                    Retirer l'exercice
+                  </button>
+                </div>
               )}
 
               {ex.sets.length > 0 && (
@@ -483,16 +495,11 @@ export function SessionForm({
                 </div>
               )}
 
-              <div className="flex gap-2">
-                <Button variant="secondary" className="h-11 flex-1" onClick={() => addSet(ex.id)}>
+              {ex.sets.length === 0 && (
+                <Button variant="secondary" className="w-full h-11" onClick={() => addSet(ex.id)}>
                   + Série
                 </Button>
-                {ex.sets.length > 0 && (
-                  <Button variant="secondary" className="h-11 flex-1" onClick={() => removeLastSet(ex.id)}>
-                    − Dernière série
-                  </Button>
-                )}
-              </div>
+              )}
 
               {activeCurrentSetId ? (
                 <Button ref={doneButtonRef} className="w-full h-12 text-base" onClick={setDone}>
@@ -507,12 +514,8 @@ export function SessionForm({
                 )
               )}
 
-              <Input
-                className="h-11 text-base"
-                value={ex.notes ?? ''}
-                onChange={(e) => patchExercise(ex.id, { notes: e.target.value })}
-                placeholder="Ressenti (optionnel) : douleur, facile, dur..."
-              />
+              {/* Un ressenti déjà noté reste visible ; sinon il se note depuis « ⋯ ». */}
+              {!!ex.notes && !moreOpen && notesInput}
             </div>
           );
         })))}

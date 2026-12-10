@@ -4,7 +4,7 @@ import type { StrengthSession } from '../types';
 // Filtre exercice(s) + plage de dates partagé entre les pages Progression et
 // Records, pour que la sélection reste cohérente en naviguant de l'une à
 // l'autre. Tant que rien n'est choisi (null), chaque page a son point de
-// départ : les exercices de la dernière séance pour Progression, tous les
+// départ : le dernier exercice enregistré pour Progression, tous les
 // exercices pour Records.
 type SelectionUpdate = string[] | ((prev: string[]) => string[]);
 
@@ -18,10 +18,11 @@ export interface SharedExerciseFilters {
 }
 
 /** Exercices de la séance la plus récente, dans l'ordre de la séance. */
-export function lastSessionExercises(sessions: StrengthSession[]): string[] {
+/** Le dernier exercice enregistré (dernier de la séance la plus récente), seul. */
+export function lastLoggedExercise(sessions: StrengthSession[]): string[] {
   const last = sessions.reduce<StrengthSession | null>((best, s) => (!best || s.date >= best.date ? s : best), null);
-  if (!last) return [];
-  return [...new Set(last.exercises.map((e) => e.exerciseName).filter((name) => name.trim()))];
+  const name = last?.exercises.findLast((e) => e.exerciseName.trim())?.exerciseName;
+  return name ? [name] : [];
 }
 
 /** Sélection vue par une page, avec son point de départ tant que rien n'est choisi. */

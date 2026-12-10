@@ -15,7 +15,7 @@ import { SessionCard } from '../components/SessionCard';
 import { SessionForm } from '../components/SessionForm';
 import { TimelineWheels } from '../components/TimelineWheels';
 import { UndoToast } from '../components/UndoToast';
-import { buildSuggestedDraft, exercisesToSave, markAllSuggested, newDraft } from '../lib/sessionDraft';
+import { buildSuggestedDraft, exercisesToSave, hasEnteredValues, markAllSuggested, newDraft } from '../lib/sessionDraft';
 import type { SessionDraftStore } from '../lib/useSessionDraft';
 import {
   buildTimelineWheels,
@@ -42,7 +42,7 @@ export default function Strength({ appData, draftStore }: { appData: UseAppData;
     clearStrengthSessions,
   } = appData;
   // Dernière suppression, annulable quelques secondes.
-  const [undo, setUndo] = useState<{ message: string; before: StrengthSession; key: number } | null>(null);
+  const [undo, setUndo] = useState<{ message: string; restore: () => void; key: number } | null>(null);
   const closeUndo = useCallback(() => setUndo(null), []);
   // Séance en cours de saisie (null : formulaire fermé), reprise au rechargement.
   // « Démarrer la séance » depuis l'accueil ouvre directement la saisie.
@@ -246,7 +246,14 @@ export default function Strength({ appData, draftStore }: { appData: UseAppData;
           draft={draft}
           onChange={(updater) => setDraft((d) => (d ? updater(d) : d))}
           onSubmit={submit}
-          onCancel={() => setDraft(null)}
+          onCancel={() => {
+            const abandoned = draft;
+            setDraft(null);
+            // Pas de confirmation : la séance abandonnée peut être reprise quelques secondes.
+            if (hasEnteredValues(abandoned)) {
+              setUndo({ message: 'Séance abandonnée', restore: () => setDraft((d) => d ?? abandoned), key: Date.now() });
+            }
+          }}
         />
       ) : (
         <div className="space-y-2">
@@ -315,7 +322,9 @@ export default function Strength({ appData, draftStore }: { appData: UseAppData;
                       updateStrengthSession={updateStrengthSession}
                       deleteStrengthSession={deleteStrengthSession}
                       onDuplicate={duplicateSession}
-                      onRemoved={(message, before) => setUndo({ message, before, key: Date.now() })}
+                      onRemoved={(message, before: StrengthSession) =>
+                        setUndo({ message, restore: () => restoreStrengthSession(before), key: Date.now() })
+                      }
                     />
                   </div>
                 ))}
@@ -354,7 +363,7 @@ export default function Strength({ appData, draftStore }: { appData: UseAppData;
         <UndoToast
           key={undo.key}
           message={undo.message}
-          onUndo={() => restoreStrengthSession(undo.before)}
+          onUndo={undo.restore}
           onClose={closeUndo}
           offsetRem={draft?.restEndsAt ? 3.75 : 0}
         />

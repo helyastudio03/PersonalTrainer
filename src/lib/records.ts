@@ -229,7 +229,7 @@ export type ProgressionMetric = 'volume' | 'reps' | 'weight' | 'e1rm' | 'sets';
 export type ProgressionPeriod = 'session' | 'week';
 
 export const PROGRESSION_METRIC_LABELS: Record<ProgressionMetric, string> = {
-  volume: 'Poids x reps',
+  volume: 'Poids x Reps',
   weight: 'Poids',
   reps: 'Reps',
   e1rm: '1RM estimé',

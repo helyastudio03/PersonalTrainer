@@ -1,4 +1,10 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Card, RECORD_COLOR, RecordStar } from '../components/ui';
+import type { AppData } from '../types';
+import type { UseAppData } from '../lib/useAppData';
+import { BackupCard } from '../components/BackupCard';
+import { getSuggestions, isNewUser } from '../lib/suggestions';
 import { MUSCLE_GROUPS } from '../types';
 import { getMuscleGroupColor } from '../lib/muscleColors';
 
@@ -35,10 +41,43 @@ function Star({ n }: { n?: number }) {
   );
 }
 
-export default function Help() {
+/** Conseils du moment (ou premiers pas pour un nouvel utilisateur). */
+function Suggestions({ data }: { data: AppData }) {
+  const [suggestions] = useState(() => getSuggestions(data));
+  const newUser = isNewUser(data);
+  if (suggestions.length === 0) return null;
+  return (
+    <Card className="space-y-2 border-ember-300">
+      <h2 className="font-semibold text-ash-800">{newUser ? 'Pour commencer' : 'Conseils'}</h2>
+      <ul className="space-y-2 text-sm text-ash-700">
+        {suggestions.map((s, i) => (
+          <li key={s.id} className="flex items-start gap-2">
+            {newUser && <span className="font-semibold text-ash-500 shrink-0">{i + 1}.</span>}
+            <span className="flex-1">
+              {s.text}
+              {s.linkTo && (
+                <>
+                  {' '}
+                  <Link to={s.linkTo} className="text-ember-600 font-medium whitespace-nowrap">
+                    {s.linkLabel} →
+                  </Link>
+                </>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+export default function Help({ appData }: { appData: UseAppData }) {
+  const { data } = appData;
   return (
     <div className="space-y-3">
       <h1 className="text-xl font-bold">Aide</h1>
+
+      <Suggestions data={data} />
 
       <Section title="Avant de commencer">
         <p>
@@ -48,7 +87,7 @@ export default function Help() {
           que possible).
         </p>
         <p>
-          Pour garder une copie de côté, la carte <strong>Sauvegarde</strong> en bas de l'Accueil exporte
+          Pour garder une copie de côté, la partie <strong>Sauvegarde</strong> en bas de cette page exporte
           tes données dans un fichier, que tu peux réimporter au besoin.
         </p>
       </Section>
@@ -58,11 +97,9 @@ export default function Help() {
       <Section title="Accueil">
         <p>
           Le bouton <strong>▶ Démarrer la séance</strong> lance directement le prochain jour du programme
-          actif (ou reprend la séance en cours). Ensuite : <strong>volume hebdomadaire</strong>,{' '}
-          <strong>calendrier</strong> du mois, <strong>records récents</strong> et{' '}
-          <strong>dernières séances</strong> — une étoile <Star n={2} /> signale les records du jour.
-          Touche un jour coloré du calendrier pour ouvrir cette séance. En bas, la{' '}
-          <strong>Sauvegarde</strong>.
+          actif (ou reprend la séance en cours) ; <strong>Gérer</strong> ouvre les programmes. Ensuite : le{' '}
+          <strong>calendrier</strong> du mois (touche un jour coloré
+          pour ouvrir cette séance) et <strong>records récents</strong>.
         </p>
       </Section>
 
@@ -72,6 +109,9 @@ export default function Help() {
           <strong>▶ Démarrer la séance</strong> prépare le prochain jour du programme actif, exercices
           déjà remplis ; <strong>+ Séance vierge</strong> part de zéro. Un exercice à la fois est ouvert :
           règle poids et répétitions avec – / +, puis <strong>Série faite ✓</strong> passe à la suivante.
+          Le bouton <strong>⋯</strong> d'un exercice donne le reste : ajouter ou retirer une série, noter
+          un ressenti, voir le détail de la dernière fois, retirer l'exercice. <strong>Annuler</strong>{' '}
+          abandonne la séance, avec quelques secondes pour revenir en arrière.
           La saisie est gardée si tu quittes la page. Un exercice hors programme peut être noté comme
           variante d'un exercice prévu (badge 🔀 sur Programmes).
         </p>
@@ -105,6 +145,10 @@ export default function Help() {
       </Section>
 
       <Section title="Programmes">
+        <p>
+          On y accède depuis l'Accueil (<strong>Gérer</strong>), ou par les liens des conseils en haut de
+          cette page.
+        </p>
         <p>
           Un programme regroupe des <strong>jours</strong> (Upper, Lower…), chacun avec ses exercices
           cibles. <strong>★ Actif</strong> désigne le programme utilisé pour proposer la prochaine
@@ -142,7 +186,7 @@ export default function Help() {
             <strong>Poids</strong> : une courbe par nombre de répétitions, pour voir la charge progresser ;
           </li>
           <li>
-            <strong>Poids x reps</strong> et <strong>1RM estimé</strong> : une courbe par exercice, sur la
+            <strong>Poids x Reps</strong> et <strong>1RM estimé</strong> : une courbe par exercice, sur la
             meilleure série ;
           </li>
           <li>
@@ -151,7 +195,7 @@ export default function Help() {
           </li>
         </ul>
         <p>
-          Au départ, le graphique montre les exercices de ta dernière séance. Les{' '}
+          Au départ, le graphique montre le dernier exercice enregistré (depuis Records, toucher un exercice ouvre sa courbe). Les{' '}
           <strong>Filtres</strong> choisissent les exercices et les dates ; toucher un groupe musculaire
           sélectionne tous ses exercices. Une étoile sur la courbe marque un record ; touche un
           point pour son détail.
@@ -232,6 +276,9 @@ export default function Help() {
           filtre par programme (quand il y en a plusieurs) est indépendant.
         </p>
       </Section>
+
+      <GroupDivider label="Sauvegarde" />
+      <BackupCard appData={appData} />
     </div>
   );
 }

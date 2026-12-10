@@ -27,7 +27,7 @@ const RANDOM_TIPS: Suggestion[] = [
   },
   {
     id: 'tip-export',
-    text: "Pense à exporter tes données de temps en temps depuis la carte Sauvegarde de l'Accueil — tout est stocké uniquement dans ce navigateur.",
+    text: 'Pour garder une copie de côté, exporte tes données de temps en temps (Sauvegarde, en bas de cette page).',
   },
   {
     id: 'tip-records-arrow',
@@ -35,7 +35,7 @@ const RANDOM_TIPS: Suggestion[] = [
   },
   {
     id: 'tip-progression-metrics',
-    text: 'Sur Progression, trois métriques (Reps, Poids, Poids x reps) donnent des angles différents sur le même exercice.',
+    text: 'Sur Progression, trois métriques (Reps, Poids, Poids x Reps) donnent des angles différents sur le même exercice.',
   },
 ];
 

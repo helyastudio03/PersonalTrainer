@@ -1,74 +1,18 @@
-import { parseAppData } from '../lib/storage';
 import { formatShortDate, toLocalDateString } from '../lib/dates';
 import { loadDraft } from '../lib/sessionDraft';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { UseAppData } from '../lib/useAppData';
-import type { AppData, StrengthSession } from '../types';
-import { Button, Card, EmptyState, RECORD_COLOR, RecordStar } from '../components/ui';
+import type { StrengthSession } from '../types';
+import { Card, EmptyState } from '../components/ui';
 import {
-  getActualWeeklySetsByMuscleGroup,
-  getExerciseMuscleGroups,
   getRecentPRImprovements,
-  getRecordsByDate,
-  getWeeklySetsByMuscleGroup,
   suggestNextProgramDay,
 } from '../lib/records';
 
 export default function Dashboard({ appData }: { appData: UseAppData }) {
-  const { data, replaceData } = appData;
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [pendingImport, setPendingImport] = useState<AppData | null>(null);
-  const [importError, setImportError] = useState('');
+  const { data } = appData;
   const [monthOffset, setMonthOffset] = useState(0);
-  const [exportJson, setExportJson] = useState<string | null>(null);
-  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
-
-  // Le téléchargement direct (lien <a download>) est bloqué dans certains
-  // contextes restreints (ex: iframe sandboxée d'un artefact publié), sans
-  // erreur visible : on affiche donc le JSON dans une popup copiable plutôt
-  // que de dépendre du téléchargement.
-  function handleExport() {
-    setExportJson(JSON.stringify(data, null, 2));
-    setCopyStatus('idle');
-  }
-
-  async function copyExportJson() {
-    if (!exportJson) return;
-    try {
-      await navigator.clipboard.writeText(exportJson);
-      setCopyStatus('copied');
-    } catch {
-      setCopyStatus('error');
-    }
-  }
-
-  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    setImportError('');
-    try {
-      const raw = JSON.parse(await file.text());
-      const parsed = parseAppData(raw);
-      // Un export contient toujours les deux listes : on refuse un fichier qui n'en a pas.
-      if (!parsed || !Array.isArray(raw.programs) || !Array.isArray(raw.strengthSessions)) {
-        throw new Error('Format invalide');
-      }
-      setPendingImport(parsed);
-    } catch {
-      setImportError("Fichier invalide : impossible d'importer ces données.");
-    }
-  }
-
-  function confirmImport() {
-    if (pendingImport) replaceData(pendingImport);
-    setPendingImport(null);
-  }
-
-  const recentStrength = [...data.strengthSessions]
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, 5);
 
   const activeProgram = data.programs.find((p) => p.id === data.activeProgramId);
   const [hasDraft] = useState(() => loadDraft() !== null);
@@ -76,14 +20,8 @@ export default function Dashboard({ appData }: { appData: UseAppData }) {
     ? suggestNextProgramDay(activeProgram, data.strengthSessions)
     : null;
 
-  const exerciseMuscleGroups = getExerciseMuscleGroups(data);
-  const targetVolume = activeProgram ? getWeeklySetsByMuscleGroup(activeProgram.strengthTargets) : [];
-  const actualVolume = getActualWeeklySetsByMuscleGroup(data.strengthSessions, exerciseMuscleGroups);
-  const actualByGroup = new Map(actualVolume.map((v) => [v.muscleGroup, v.weeklySets]));
 
   const recentPRs = getRecentPRImprovements(data.strengthSessions, 14).slice(0, 5);
-
-  const recordsByDate = getRecordsByDate(data.strengthSessions);
 
   const sessionsByDate = new Map<string, StrengthSession[]>();
   for (const s of data.strengthSessions) {
@@ -126,7 +64,7 @@ export default function Dashboard({ appData }: { appData: UseAppData }) {
           <Link
             to="/musculation"
             state={{ startSession: true }}
-            className="flex items-center justify-center min-h-14 px-4 rounded-xl bg-ember-600 text-ash-100 text-base font-semibold shadow-[0_0_14px_rgba(242,84,31,0.35)] active:bg-ember-700 text-center"
+            className="flex items-center justify-center min-h-14 px-4 rounded-xl bg-ember-600 text-ash-100 text-base font-semibold active:bg-ember-700 text-center"
           >
             {hasDraft
               ? '▶ Reprendre la séance en cours'
@@ -152,30 +90,6 @@ export default function Dashboard({ appData }: { appData: UseAppData }) {
         </Card>
       )}
 
-      {activeProgram && targetVolume.length > 0 && (
-        <Card>
-          <h2 className="font-semibold mb-2">Volume hebdomadaire</h2>
-          <div className="flex flex-wrap gap-1.5">
-            {targetVolume.map((t) => {
-              const actual = actualByGroup.get(t.muscleGroup) ?? 0;
-              const met = actual >= t.weeklySets;
-              return (
-                <span
-                  key={t.muscleGroup}
-                  className={`text-xs rounded-full px-2 py-1 ${
-                    met
-                      ? 'bg-amber-100 text-amber-700'
-                      : 'bg-ash-200 text-ash-700'
-                  }`}
-                >
-                  {t.muscleGroup} <span className="font-semibold">{actual}/{t.weeklySets}</span>
-                </span>
-              );
-            })}
-          </div>
-        </Card>
-      )}
-
       <div className="grid md:grid-cols-3 gap-3">
         <Card>
           <div className="flex items-center justify-between mb-2">
@@ -189,7 +103,7 @@ export default function Dashboard({ appData }: { appData: UseAppData }) {
               ‹
             </button>
             <h2 className="font-semibold capitalize text-sm flex items-center gap-1.5">
-              Calendrier — {calendarMonthLabel}
+              {calendarMonthLabel}
               {monthOffset !== 0 && (
                 <button
                   type="button"
@@ -285,139 +199,8 @@ export default function Dashboard({ appData }: { appData: UseAppData }) {
           )}
         </Card>
 
-        <Card>
-          <div className="flex justify-between items-center mb-2">
-            <h2 className="font-semibold">Dernières séances</h2>
-            <Link to="/musculation" className="text-xs text-ember-600 hover:underline">
-              Voir tout
-            </Link>
-          </div>
-          {recentStrength.length === 0 ? (
-            <EmptyState>Aucune séance enregistrée pour le moment.</EmptyState>
-          ) : (
-            <ul className="space-y-1">
-              {recentStrength.map((s) => {
-                const records = recordsByDate.get(s.date) ?? [];
-                const setCount = s.exercises.reduce((sum, e) => sum + e.sets.length, 0);
-                const recordsTooltip = records
-                  .map((r) => `${r.exerciseName} ${r.weightKg}kg : ${r.previousMaxReps}→${r.maxReps} reps`)
-                  .join('\n');
-                return (
-                  <li
-                    key={s.id}
-                    className="text-sm flex items-center justify-between gap-2 border-b border-ash-200 py-1"
-                  >
-                    <span className="flex items-center min-w-0">
-                      {s.name?.trim() && <span className="truncate">{s.name.trim()}&nbsp;·&nbsp;</span>}
-                      <span className="shrink-0 whitespace-nowrap">{formatShortDate(s.date)}</span>
-                      {records.length > 0 && (
-                        <span
-                          className="shrink-0 ml-1.5 text-xs inline-flex items-center gap-0.5 p-1.5 -m-1.5 cursor-help whitespace-nowrap"
-                          style={{ color: RECORD_COLOR }}
-                          title={recordsTooltip}
-                        >
-                          {records.length > 1 ? records.length : ''}
-                          <RecordStar />
-                        </span>
-                      )}
-                    </span>
-                    <span className="shrink-0 whitespace-nowrap text-ash-600">
-                      {s.exercises.length} exo{s.exercises.length > 1 ? 's' : ''} · {setCount} set
-                      {setCount > 1 ? 's' : ''}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Card>
       </div>
 
-      <Card>
-        <h2 className="font-semibold mb-2">Sauvegarde</h2>
-        <p className="text-xs text-ash-600 mb-2">
-          Exporte tes données (programmes, séances) dans un fichier pour les sauvegarder ailleurs,
-          ou importe un fichier exporté précédemment.
-        </p>
-        <div className="flex flex-wrap gap-2 items-center">
-          <Button variant="secondary" onClick={handleExport}>
-            ⬇️ Exporter
-          </Button>
-          <Button variant="secondary" onClick={() => fileInputRef.current?.click()}>
-            ⬆️ Importer
-          </Button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/json"
-            className="hidden"
-            onChange={handleFileChange}
-          />
-        </div>
-        {importError && <p className="text-xs text-red-600 mt-2">{importError}</p>}
-        {pendingImport && (
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <span className="text-xs text-ash-600">
-              Remplacer toutes les données actuelles par ce fichier ({pendingImport.programs.length}{' '}
-              programme{pendingImport.programs.length > 1 ? 's' : ''},{' '}
-              {pendingImport.strengthSessions.length} séance
-              {pendingImport.strengthSessions.length > 1 ? 's' : ''}) ?
-            </span>
-            <Button variant="danger" onClick={confirmImport}>
-              Confirmer
-            </Button>
-            <Button variant="secondary" onClick={() => setPendingImport(null)}>
-              Annuler
-            </Button>
-          </div>
-        )}
-      </Card>
-
-      {exportJson !== null && (
-        <div
-          className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4"
-          onClick={() => setExportJson(null)}
-        >
-          <div
-            className="bg-white rounded-lg p-4 max-w-lg w-full shadow-lg space-y-3"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-between items-center">
-              <h3 className="font-semibold text-sm">Exporter les données</h3>
-              <button
-                type="button"
-                onClick={() => setExportJson(null)}
-                className="text-ash-500 hover:text-ash-700 text-sm"
-                aria-label="Fermer"
-              >
-                ✕
-              </button>
-            </div>
-            <p className="text-xs text-ash-600">
-              Copie ce texte (bouton ou sélection manuelle), colle-le dans un nouveau fichier texte, et
-              enregistre-le avec l'extension .json pour le conserver.
-            </p>
-            <textarea
-              readOnly
-              value={exportJson}
-              onFocus={(e) => e.target.select()}
-              className="w-full h-48 text-xs font-mono border border-ash-300 rounded p-2 bg-ash-50 resize-none"
-            />
-            <div className="flex flex-wrap gap-2">
-              <Button onClick={copyExportJson}>
-                {copyStatus === 'copied'
-                  ? '✓ Copié'
-                  : copyStatus === 'error'
-                    ? 'Échec — sélectionne le texte et copie-le manuellement'
-                    : '📋 Copier'}
-              </Button>
-              <Button variant="secondary" onClick={() => setExportJson(null)}>
-                Fermer
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import HelpPanel from './HelpPanel';
 import Assistant from './Assistant';
 import type { SessionDraftStore } from '../lib/useSessionDraft';
 import type { AppData } from '../types';
@@ -19,24 +18,14 @@ const icon = (d: string) => (
   </svg>
 );
 
-// Barre d'onglets en bas de l'écran (usage au téléphone, à portée de pouce),
-// découpée en sections : saisie des données d'un côté, analyse de l'autre.
-const navSections: { title?: string; items: NavItem[] }[] = [
-  { items: [{ to: '/', label: 'Accueil', end: true, icon: icon('M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5') }] },
-  {
-    title: 'Saisie',
-    items: [
-      { to: '/programmes', label: 'Programmes', icon: icon('M9 4h6v3H9zM7 5.5H5V21h14V5.5h-2M8.5 12h7M8.5 16h5') },
-      { to: '/musculation', label: 'Séances', icon: icon('M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10') },
-    ],
-  },
-  {
-    title: 'Analyse',
-    items: [
-      { to: '/progression', label: 'Progression', icon: icon('M4 19h16M5 15l4-4 3 3 6-7M14 7h4v4') },
-      { to: '/records', label: 'Records', icon: icon('M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6') },
-    ],
-  },
+// Barre d'onglets en bas de l'écran (usage au téléphone, à portée de pouce).
+// Programmes, peu visité une fois le programme fait, s'ouvre depuis l'accueil
+// (« Gérer »).
+const navItems: NavItem[] = [
+  { to: '/', label: 'Accueil', end: true, icon: icon('M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5') },
+  { to: '/musculation', label: 'Séances', icon: icon('M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10') },
+  { to: '/progression', label: 'Progression', icon: icon('M4 19h16M5 15l4-4 3 3 6-7M14 7h4v4') },
+  { to: '/records', label: 'Records', icon: icon('M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6') },
 ];
 
 function TabLink({ item }: { item: NavItem }) {
@@ -45,7 +34,7 @@ function TabLink({ item }: { item: NavItem }) {
       to={item.to}
       end={item.end}
       className={({ isActive }) =>
-        `flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-semibold transition-colors ${
+        `flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
           isActive ? 'text-ember-600 bg-ember-50' : 'text-ash-500 active:bg-ash-100'
         }`
       }
@@ -63,30 +52,10 @@ function BottomNav() {
       className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-ash-200"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
-      <div className="max-w-xl mx-auto flex items-stretch gap-1 px-1.5 pt-2.5 pb-1.5">
-        {navSections.map((section, i) =>
-          section.title ? (
-            <div
-              key={section.title}
-              role="group"
-              aria-label={section.title}
-              className="relative flex-[2] flex gap-0.5 rounded-2xl border border-ash-200 p-0.5"
-            >
-              <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-1 bg-white text-[9px] leading-none font-semibold uppercase tracking-wide text-ash-400">
-                {section.title}
-              </span>
-              {section.items.map((item) => (
-                <TabLink key={item.to} item={item} />
-              ))}
-            </div>
-          ) : (
-            <div key={i} className="flex-1 flex p-0.5">
-              {section.items.map((item) => (
-                <TabLink key={item.to} item={item} />
-              ))}
-            </div>
-          ),
-        )}
+      <div className="max-w-xl mx-auto flex items-stretch gap-1 px-1.5 pt-1.5 pb-1.5">
+        {navItems.map((item) => (
+          <TabLink key={item.to} item={item} />
+        ))}
       </div>
     </nav>
   );
@@ -174,13 +143,15 @@ export default function Layout({
             {draftStore && <Assistant data={data} draftStore={draftStore} />}
             <NavLink
               to="/aide"
+              aria-label="Aide"
               className={({ isActive }) =>
-                `h-9 px-2 rounded-full flex items-center text-xs font-semibold ${isActive ? 'text-ember-600' : 'text-ash-500'}`
+                `h-9 w-9 rounded-full flex items-center justify-center text-sm font-bold ${
+                  isActive ? 'text-ember-600 bg-ember-50' : 'text-ash-500 active:bg-ash-100'
+                }`
               }
             >
-              Aide
+              ?
             </NavLink>
-            <HelpPanel data={data} />
           </div>
         </div>
       </header>

@@ -47,7 +47,7 @@ function App() {
             }
           />
           <Route path="/records" element={<Records appData={appData} filters={exerciseFilters} />} />
-          <Route path="/aide" element={<Help />} />
+          <Route path="/aide" element={<Help appData={appData} />} />
         </Route>
       </Routes>
     </HashRouter>
