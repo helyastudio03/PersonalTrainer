@@ -22,6 +22,7 @@ export function SessionCard({
   updateStrengthSession,
   deleteStrengthSession,
   onDuplicate,
+  onRemoved,
 }: {
   session: StrengthSession;
   programs: Program[];
@@ -30,6 +31,8 @@ export function SessionCard({
   updateStrengthSession: UseAppData['updateStrengthSession'];
   deleteStrengthSession: UseAppData['deleteStrengthSession'];
   onDuplicate: (session: StrengthSession) => void;
+  // Après une suppression : la séance telle qu'elle était, pour « Annuler ».
+  onRemoved: (message: string, before: StrengthSession) => void;
 }) {
   const [editingMeta, setEditingMeta] = useState(false);
   const [metaDate, setMetaDate] = useState(session.date);
@@ -40,9 +43,7 @@ export function SessionCard({
   const [editingExerciseId, setEditingExerciseId] = useState<string | null>(null);
   const [exerciseDraft, setExerciseDraft] = useState<StrengthSet[]>([]);
   const [exerciseNotesDraft, setExerciseNotesDraft] = useState('');
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [showActions, setShowActions] = useState(false);
-  const [confirmingRemoveExercise, setConfirmingRemoveExercise] = useState(false);
 
   function startEditMeta() {
     setMetaDate(session.date);
@@ -68,7 +69,6 @@ export function SessionCard({
     setEditingExerciseId(entry.id);
     setExerciseDraft(entry.sets.map((s) => ({ ...s })));
     setExerciseNotesDraft(entry.notes ?? '');
-    setConfirmingRemoveExercise(false);
   }
 
   function updateDraftSet(setId: string, patch: Partial<StrengthSet>) {
@@ -97,16 +97,23 @@ export function SessionCard({
     setEditingExerciseId(null);
   }
 
+  function deleteSession() {
+    deleteStrengthSession(session.id);
+    onRemoved('Séance supprimée', session);
+  }
+
   function removeExerciseFromSession(entryId: string) {
     if (session.exercises.length <= 1) {
-      deleteStrengthSession(session.id);
+      deleteSession();
       return;
     }
+    const removed = session.exercises.find((e) => e.id === entryId);
     updateStrengthSession({
       ...session,
       exercises: session.exercises.filter((e) => e.id !== entryId),
     });
     setEditingExerciseId(null);
+    onRemoved(`${removed?.exerciseName.trim() || 'Exercice'} retiré`, session);
   }
 
   return (
@@ -178,7 +185,6 @@ export function SessionCard({
                   aria-label="Actions de la séance"
                   onClick={() => {
                     setShowActions((v) => !v);
-                    setConfirmingDelete(false);
                   }}
                   className="w-11 h-11 -mt-2 -mr-2 shrink-0 rounded-lg text-xl text-ash-600 active:bg-ash-100"
                 >
@@ -186,39 +192,26 @@ export function SessionCard({
                 </button>
               </div>
               {session.notes && <p className="text-xs text-ash-600 italic mt-0.5">{session.notes}</p>}
-              {showActions &&
-                (confirmingDelete ? (
-                  <div role="alert" className="mt-2 bg-red-50 border border-red-200 rounded-lg p-2 space-y-2">
-                    <p className="text-sm font-semibold text-red-700">Supprimer cette séance ?</p>
-                    <div className="flex gap-2">
-                      <Button variant="danger" className="h-11 flex-1" onClick={() => deleteStrengthSession(session.id)}>
-                        Supprimer
-                      </Button>
-                      <Button variant="secondary" className="h-11 flex-1" onClick={() => setConfirmingDelete(false)}>
-                        Annuler
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="mt-2 grid grid-cols-3 gap-1.5">
-                    <Button
-                      variant="secondary"
-                      className="h-11"
-                      onClick={() => {
-                        setShowActions(false);
-                        onDuplicate(session);
-                      }}
-                    >
-                      ⧉ Refaire
-                    </Button>
-                    <Button variant="secondary" className="h-11" onClick={startEditMeta}>
-                      ✏️ Modifier
-                    </Button>
-                    <Button variant="danger" className="h-11" onClick={() => setConfirmingDelete(true)}>
-                      ✕ Supprimer
-                    </Button>
-                  </div>
-                ))}
+              {showActions && (
+                <div className="mt-2 grid grid-cols-3 gap-1.5">
+                  <Button
+                    variant="secondary"
+                    className="h-11"
+                    onClick={() => {
+                      setShowActions(false);
+                      onDuplicate(session);
+                    }}
+                  >
+                    ⧉ Refaire
+                  </Button>
+                  <Button variant="secondary" className="h-11" onClick={startEditMeta}>
+                    ✏️ Modifier
+                  </Button>
+                  <Button variant="danger" className="h-11" onClick={deleteSession}>
+                    ✕ Supprimer
+                  </Button>
+                </div>
+              )}
             </div>
           );
         })()
@@ -284,35 +277,13 @@ export function SessionCard({
                     Annuler
                   </Button>
                 </div>
-                {confirmingRemoveExercise ? (
-                  <div role="alert" className="bg-red-50 border border-red-200 rounded-lg p-2 space-y-2">
-                    <p className="text-sm font-semibold text-red-700">
-                      {session.exercises.length <= 1
-                        ? "C'est le seul exercice : la séance entière sera supprimée."
-                        : `Retirer ${e.exerciseName} de cette séance ?`}
-                    </p>
-                    <div className="flex gap-2">
-                      <Button variant="danger" className="h-11 flex-1" onClick={() => removeExerciseFromSession(e.id)}>
-                        Retirer
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        className="h-11 flex-1"
-                        onClick={() => setConfirmingRemoveExercise(false)}
-                      >
-                        Garder
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    className="w-full min-h-11 text-sm text-red-700"
-                    onClick={() => setConfirmingRemoveExercise(true)}
-                  >
-                    Retirer l'exercice de la séance
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className="w-full min-h-11 text-sm text-red-700"
+                  onClick={() => removeExerciseFromSession(e.id)}
+                >
+                  {session.exercises.length <= 1 ? 'Supprimer la séance (seul exercice)' : "Retirer l'exercice de la séance"}
+                </button>
               </div>
             );
           }

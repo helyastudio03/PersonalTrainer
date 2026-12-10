@@ -14,6 +14,7 @@ import {
 import { SessionCard } from '../components/SessionCard';
 import { SessionForm } from '../components/SessionForm';
 import { TimelineWheels } from '../components/TimelineWheels';
+import { UndoToast } from '../components/UndoToast';
 import {
   exerciseFromTarget,
   exercisesToSave,
@@ -58,8 +59,17 @@ function buildSuggestedDraft(data: AppData): SessionDraft {
 }
 
 export default function Strength({ appData }: { appData: UseAppData }) {
-  const { data, addStrengthSession, updateStrengthSession, deleteStrengthSession, clearStrengthSessions } =
-    appData;
+  const {
+    data,
+    addStrengthSession,
+    updateStrengthSession,
+    deleteStrengthSession,
+    restoreStrengthSession,
+    clearStrengthSessions,
+  } = appData;
+  // Dernière suppression, annulable quelques secondes.
+  const [undo, setUndo] = useState<{ message: string; before: StrengthSession; key: number } | null>(null);
+  const closeUndo = useCallback(() => setUndo(null), []);
   // Séance en cours de saisie (null : formulaire fermé), reprise au rechargement.
   // « Démarrer la séance » depuis l'accueil ouvre directement la saisie.
   const location = useLocation();
@@ -330,6 +340,7 @@ export default function Strength({ appData }: { appData: UseAppData }) {
                       updateStrengthSession={updateStrengthSession}
                       deleteStrengthSession={deleteStrengthSession}
                       onDuplicate={duplicateSession}
+                      onRemoved={(message, before) => setUndo({ message, before, key: Date.now() })}
                     />
                   </div>
                 ))}
@@ -364,6 +375,15 @@ export default function Strength({ appData }: { appData: UseAppData }) {
         </div>
       )}
       <div ref={spacerRef} aria-hidden />
+      {undo && (
+        <UndoToast
+          key={undo.key}
+          message={undo.message}
+          onUndo={() => restoreStrengthSession(undo.before)}
+          onClose={closeUndo}
+          offsetRem={draft?.restEndsAt ? 3.75 : 0}
+        />
+      )}
     </div>
   );
 }

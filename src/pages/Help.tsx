@@ -60,8 +60,9 @@ export default function Help() {
           Le bouton <strong>▶ Démarrer la séance</strong> lance directement le prochain jour du programme
           actif (ou reprend la séance en cours). Ensuite : <strong>volume hebdomadaire</strong>,{' '}
           <strong>calendrier</strong> du mois, <strong>records récents</strong> et{' '}
-          <strong>dernières séances</strong> — une étoile <Star n={2} /> signale les records du jour. En
-          bas, la <strong>Sauvegarde</strong>.
+          <strong>dernières séances</strong> — une étoile <Star n={2} /> signale les records du jour.
+          Touche un jour coloré du calendrier pour ouvrir cette séance. En bas, la{' '}
+          <strong>Sauvegarde</strong>.
         </p>
       </Section>
 
@@ -71,9 +72,18 @@ export default function Help() {
           <strong>▶ Démarrer la séance</strong> prépare le prochain jour du programme actif, exercices
           déjà remplis ; <strong>+ Séance vierge</strong> part de zéro. Un exercice à la fois est ouvert :
           règle poids et répétitions avec – / +, puis <strong>Série faite ✓</strong> passe à la suivante.
-          « Dernière fois » rappelle ce que tu as fait la séance précédente. La saisie est gardée si tu
-          quittes la page. Un exercice hors programme peut être noté comme variante d'un exercice prévu
-          (badge 🔀 sur Programmes).
+          La saisie est gardée si tu quittes la page. Un exercice hors programme peut être noté comme
+          variante d'un exercice prévu (badge 🔀 sur Programmes).
+        </p>
+        <p>
+          Les séries sont <strong>pré-remplies en gris</strong> avec ce que tu as fait la dernière fois.
+          Une valeur grise ne compte qu'une fois la série cochée ✓ ou modifiée : une série sautée n'est
+          jamais enregistrée. Même règle pour <strong>⧉ Refaire</strong>.
+        </p>
+        <p>
+          Chaque série cochée lance le <strong>minuteur de repos</strong> (−15 s / +15 s pour l'ajuster,
+          la durée est retenue ; ✕ pour l'arrêter). À la fin : un son, et une vibration si le téléphone le
+          permet. Pendant la saisie, l'écran reste allumé quand l'appareil l'autorise.
         </p>
         <SubHeading>Historique</SubHeading>
         <p>
@@ -89,7 +99,8 @@ export default function Help() {
         <p>
           Touche un exercice pour le corriger ou le retirer. Le bouton ⋯ d'une séance donne{' '}
           <strong>⧉ Refaire</strong> (la recommencer aujourd'hui), <strong>✏️ Modifier</strong> (date,
-          nom, programme, notes) et <strong>✕ Supprimer</strong>.
+          nom, programme, notes) et <strong>✕ Supprimer</strong>. Après une suppression, un bandeau{' '}
+          <strong>Annuler</strong> permet de revenir en arrière pendant quelques secondes.
         </p>
       </Section>
 
@@ -133,8 +144,9 @@ export default function Help() {
           </li>
         </ul>
         <p>
-          Les <strong>Filtres</strong> choisissent les exercices et les dates ; toucher un groupe
-          musculaire sélectionne tous ses exercices. Une étoile sur la courbe marque un record ; touche un
+          Au départ, le graphique montre les exercices de ta dernière séance. Les{' '}
+          <strong>Filtres</strong> choisissent les exercices et les dates ; toucher un groupe musculaire
+          sélectionne tous ses exercices. Une étoile sur la courbe marque un record ; touche un
           point pour son détail.
         </p>
       </Section>
@@ -146,7 +158,8 @@ export default function Help() {
         </p>
         <p>
           Quand la dernière tentative n'a pas retrouvé le niveau du record, une ligne l'indique : par
-          exemple « ↘ 52.5kg le 29/11/26 ».
+          exemple « ↘ 52.5kg le 29/11/26 ». <strong>Records récents</strong> place en premier les
+          exercices où tu as battu un record dernièrement.
         </p>
       </Section>
 

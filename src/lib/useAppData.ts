@@ -67,6 +67,16 @@ export function useAppData() {
     }));
   }, []);
 
+  /** Remet une séance telle qu'elle était (même identifiant) : « Annuler » après une suppression. */
+  const restoreStrengthSession = useCallback((session: StrengthSession) => {
+    setData((d) => ({
+      ...d,
+      strengthSessions: d.strengthSessions.some((s) => s.id === session.id)
+        ? d.strengthSessions.map((s) => (s.id === session.id ? session : s))
+        : [...d.strengthSessions, session],
+    }));
+  }, []);
+
   const clearStrengthSessions = useCallback(() => {
     setData((d) => ({ ...d, strengthSessions: [] }));
   }, []);
@@ -103,6 +113,7 @@ export function useAppData() {
     addStrengthSession,
     updateStrengthSession,
     deleteStrengthSession,
+    restoreStrengthSession,
     clearStrengthSessions,
     setExerciseMuscleGroup,
     renameExercise,
