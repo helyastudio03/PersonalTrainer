@@ -1,13 +1,13 @@
 import { addDays, todayLocal, toLocalDateString } from './dates';
 import type { AppData, MuscleGroup, Program, ProgramDay, StrengthSession, StrengthSet } from '../types';
-import { formatDecimal } from './format';
+import { formatDecimal, formatWeightReps } from './format';
 
 export function formatRepRange(min: number, max: number): string {
   return min === max ? `${min}` : `${min}-${max}`;
 }
 
 // Liste les séries d'une entrée, poids d'abord, en regroupant les séries
-// consécutives au même poids (ex: "67,5kg · 8-8-6   70kg · 5"), puisque c'est
+// consécutives au même poids (ex: "67,5kg × 8-8-6   70kg × 5"), puisque c'est
 // le cas la plupart du temps.
 export function formatSetsSummary(sets: StrengthSet[]): string {
   if (sets.length === 0) return '';
@@ -20,7 +20,7 @@ export function formatSetsSummary(sets: StrengthSet[]): string {
       groups.push({ weightKg: s.weightKg, reps: [s.reps] });
     }
   }
-  return groups.map((g) => `${formatDecimal(g.weightKg)}kg\u202f·\u202f${g.reps.join('-')}`).join('   ');
+  return groups.map((g) => formatWeightReps(g.weightKg, g.reps)).join('   ');
 }
 
 // Records personnels par couple (répétitions, poids): pour chaque exercice

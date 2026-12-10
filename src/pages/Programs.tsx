@@ -28,6 +28,7 @@ import {
   supersetBlocks,
   unlinkFromNext,
 } from '../lib/supersets';
+import { TIMES } from '../lib/format';
 
 const EXERCISE_DATALIST_ID = 'known-exercise-names';
 
@@ -191,7 +192,7 @@ function ProgramCard({
                       <span
                         className={`whitespace-nowrap transition-opacity ${dimmed ? 'opacity-40' : ''}`}
                       >
-                        {t.targetSets}×{formatRepRange(t.targetRepsMin, t.targetRepsMax)}
+                        {t.targetSets}{TIMES}{formatRepRange(t.targetRepsMin, t.targetRepsMax)}
                         {t.targetRIR !== undefined ? ` @ RIR ${t.targetRIR}` : ''}
                       </span>
                     </li>
@@ -834,7 +835,7 @@ export default function Programs({
                 >
                   <span className="text-ash-700">{v.variantName}</span>
                   <span className="text-ash-500 text-xs text-right">
-                    {formatSetsSummary(v.sets)} — {v.date}
+                    {formatSetsSummary(v.sets)} · {v.date}
                   </span>
                 </li>
               ))}

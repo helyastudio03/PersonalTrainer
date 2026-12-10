@@ -22,7 +22,7 @@ import {
 } from './sessionDraft';
 import { supersetBlocks, supersetOf } from './supersets';
 import { v4 as uuid } from 'uuid';
-import { formatDecimal } from './format';
+import { TIMES, formatWeightReps } from './format';
 
 export interface AssistantContext {
   data: AppData;
@@ -93,7 +93,7 @@ export function overview(ctx: AssistantContext) {
               const text = block
                 .map(
                   (t) =>
-                    `${t.exerciseName.trim()} ${t.targetSets}×${t.targetRepsMin}-${t.targetRepsMax}` +
+                    `${t.exerciseName.trim()} ${t.targetSets}${TIMES}${t.targetRepsMin}-${t.targetRepsMax}` +
                     (t.targetRIR !== undefined ? ` RIR ${t.targetRIR}` : ''),
                 )
                 .join(' + ');
@@ -226,10 +226,6 @@ export type AssistantProposal =
   | { id: string; kind: 'log_set'; exerciseName: string; reps: number; weightKg: number; label: string }
   | { id: string; kind: 'complete_current_set'; label: string };
 
-function formatKg(kg: number): string {
-  return `${formatDecimal(kg)} kg`;
-}
-
 /** Position de la prochaine série à remplir pour cet exercice (1 = première). */
 function nextSetNumber(draft: SessionDraft | null, exerciseName: string): number {
   const exercise = draft?.exercises.find(
@@ -265,7 +261,7 @@ export function proposeLogSet(
     exerciseName,
     reps,
     weightKg,
-    label: `${exerciseName} — set ${n} : ${formatKg(weightKg)} × ${reps}${ctx.draft ? '' : ' (nouvelle séance)'}`,
+    label: `${exerciseName} — set ${n} : ${formatWeightReps(weightKg, reps)}${ctx.draft ? '' : ' (nouvelle séance)'}`,
   };
 }
 
@@ -282,7 +278,7 @@ export function proposeCompleteCurrentSet(ctx: AssistantContext): AssistantPropo
   return {
     id: uuid(),
     kind: 'complete_current_set',
-    label: `${active.exerciseName.trim()} — set ${index + 1} fait : ${formatKg(set.weightKg)} × ${set.reps}`,
+    label: `${active.exerciseName.trim()} — set ${index + 1} fait : ${formatWeightReps(set.weightKg, set.reps)}`,
   };
 }
 

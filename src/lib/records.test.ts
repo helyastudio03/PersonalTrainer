@@ -48,7 +48,7 @@ describe('formatage', () => {
 
   it('formatSetsSummary regroupe les séries consécutives au même poids', () => {
     const e = entry('X', [[8, 67.5], [8, 67.5], [6, 67.5], [5, 70]]);
-    expect(formatSetsSummary(e.sets)).toBe('67,5kg\u202f·\u202f8-8-6   70kg\u202f·\u202f5');
+    expect(formatSetsSummary(e.sets)).toBe('67,5kg\u202f×\u202f8-8-6   70kg\u202f×\u202f5');
     expect(formatSetsSummary([])).toBe('');
   });
 

@@ -68,7 +68,7 @@ describe('noms d’exercices dits à voix haute', () => {
 describe('lectures', () => {
   it('résume le programme, la prochaine séance et les dernières séances', () => {
     const o = overview(ctx());
-    expect(o.programme_actif?.jours[0].exercices).toEqual(['Développé couché 2×6-8', 'Rowing 1×8-10']);
+    expect(o.programme_actif?.jours[0].exercices).toEqual(['Développé couché 2\u202f×\u202f6-8', 'Rowing 1\u202f×\u202f8-10']);
     expect(o.prochaine_seance_suggeree).toBe('Upper 1');
     expect(o.dernieres_seances[0]).toMatchObject({ date: '2026-12-08', nom: 'Lower 1' });
     expect(o.seance_en_cours).toBeNull();
@@ -79,7 +79,7 @@ describe('lectures', () => {
     expect(r).toMatchObject({ exercice: 'Squat', nombre_de_seances: 2 });
     if (!r.records_par_reps || !r.dernieres_fois) throw new Error('attendu un rapport');
     expect(r.records_par_reps.map((x) => [x.reps, x.poids_max_kg])).toEqual([[5, 102.5], [6, 100]]);
-    expect(r.dernieres_fois[0].series).toBe('100kg · 6, 102,5kg · 5');
+    expect(r.dernieres_fois[0].series).toBe('100kg × 6, 102,5kg × 5');
   });
 
   it('indique les exercices connus si le nom est introuvable', () => {
@@ -101,7 +101,7 @@ describe('propositions puis application après confirmation', () => {
   it('note une série dans la séance en cours : remplit la série à faire, la coche, lance le repos', () => {
     const draft = prefillFromHistory(applyProposal(null, asProposal(proposeStartSession(ctx())), data, 0, 120)!, data.strengthSessions);
     const p = asProposal(proposeLogSet(ctx(draft), { exercice: 'developpe couche', repetitions: 8, poids_kg: 80 }));
-    expect(p.label).toBe('Développé couché — set 1 : 80 kg × 8');
+    expect(p.label).toBe('Développé couché — set 1 : 80kg\u202f×\u202f8');
     const d = applyProposal(draft, p, data, 1_000, 90)!;
     const bench = d.exercises[0];
     expect(bench.sets[0]).toMatchObject({ reps: 8, weightKg: 80 });
@@ -120,7 +120,7 @@ describe('propositions puis application après confirmation', () => {
 
   it('ajoute un exercice hors séance, et crée la séance si besoin', () => {
     const p = asProposal(proposeLogSet(ctx(), { exercice: 'Dips', repetitions: 10, poids_kg: 0 }));
-    expect(p.label).toBe('Dips — set 1 : 0 kg × 10 (nouvelle séance)');
+    expect(p.label).toBe('Dips — set 1 : 0kg\u202f×\u202f10 (nouvelle séance)');
     const d = applyProposal(null, p, data, 0, 120)!;
     expect(d.exercises.map((e) => e.exerciseName)).toEqual(['Développé couché', 'Rowing', 'Dips']);
     expect(d.exercises[2].sets).toEqual([expect.objectContaining({ reps: 10, weightKg: 0 })]);
@@ -142,7 +142,7 @@ describe('propositions puis application après confirmation', () => {
       data.strengthSessions,
     );
     const p = asProposal(proposeCompleteCurrentSet(ctx(draft)));
-    expect(p.label).toBe('Squat — set 1 fait : 100 kg × 6');
+    expect(p.label).toBe('Squat — set 1 fait : 100kg\u202f×\u202f6');
     const d = applyProposal(draft, p, data, 0, 60)!;
     expect(exercisesToSave(d)[0].sets).toEqual([expect.objectContaining({ reps: 6, weightKg: 100 })]);
     expect(proposeCompleteCurrentSet(ctx(null))).toHaveProperty('erreur');
@@ -171,7 +171,7 @@ describe('supersets', () => {
   it('le programme annonce le superset', () => {
     const o = overview(c());
     expect(o.programme_actif?.jours[0].exercices).toEqual([
-      'Superset (en alternance) : Développé couché 2×6-8 + Rowing 1×8-10',
+      'Superset (en alternance) : Développé couché 2\u202f×\u202f6-8 + Rowing 1\u202f×\u202f8-10',
     ]);
   });
 
