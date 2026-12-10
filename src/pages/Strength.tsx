@@ -217,14 +217,17 @@ export default function Strength({ appData }: { appData: UseAppData }) {
                 </h2>
                 <div className="space-y-2">
                   {group.rows.map((row) => (
-                    <div key={row[0].id} className="overflow-x-auto pb-1">
+                    <div key={row[0].id} className="overflow-x-auto snap-x snap-mandatory -mx-3 px-3 pb-1 scroll-px-3">
                       <div
                         className="grid gap-2 items-start"
-                        style={{ gridTemplateColumns: `repeat(${row.length}, minmax(240px, 1fr))` }}
+                        style={{
+                          gridTemplateColumns:
+                            row.length === 1 ? '1fr' : `repeat(${row.length}, min(82vw, 30rem))`,
+                        }}
                       >
                         {row.map((s) => (
+                          <div key={s.id} className="snap-start">
                           <SessionCard
-                            key={s.id}
                             session={s}
                             programs={data.programs}
                             exerciseMuscleGroups={exerciseMuscleGroups}
@@ -233,6 +236,7 @@ export default function Strength({ appData }: { appData: UseAppData }) {
                             deleteStrengthSession={deleteStrengthSession}
                             onDuplicate={duplicateSession}
                           />
+                          </div>
                         ))}
                       </div>
                     </div>

@@ -2,13 +2,15 @@ import { useState } from 'react';
 import { v4 as uuid } from 'uuid';
 import type { UseAppData } from '../lib/useAppData';
 import type { MuscleGroup, Program, StrengthExerciseEntry, StrengthSession, StrengthSet } from '../types';
-import { Button, Card, IconButton, Input, NumberInput, RECORD_COLOR, RecordStar } from './ui';
+import { Button, Card, Input, RECORD_COLOR, RecordStar } from './ui';
+import { StepperInput } from './StepperInput';
+import { formatShortDate } from '../lib/dates';
 import { formatSetsSummary } from '../lib/records';
 import type { WeightRepsRecord } from '../lib/records';
 import { getMuscleGroupColor } from '../lib/muscleColors';
 
 const selectClassName =
-  'px-3 py-1.5 rounded-lg border border-ash-300 bg-white text-sm';
+  'w-full h-11 px-3 rounded-lg border border-ash-300 bg-white text-base';
 
 // Carte d'une séance enregistrée (page Séances) : affichage, édition des
 // métadonnées et d'un exercice à la fois, duplication, suppression.
@@ -39,6 +41,8 @@ export function SessionCard({
   const [exerciseDraft, setExerciseDraft] = useState<StrengthSet[]>([]);
   const [exerciseNotesDraft, setExerciseNotesDraft] = useState('');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [showActions, setShowActions] = useState(false);
+  const [confirmingRemoveExercise, setConfirmingRemoveExercise] = useState(false);
 
   function startEditMeta() {
     setMetaDate(session.date);
@@ -46,6 +50,7 @@ export function SessionCard({
     setMetaProgramId(session.programId ?? '');
     setMetaNotes(session.notes ?? '');
     setEditingMeta(true);
+    setShowActions(false);
   }
 
   function saveMeta() {
@@ -63,6 +68,7 @@ export function SessionCard({
     setEditingExerciseId(entry.id);
     setExerciseDraft(entry.sets.map((s) => ({ ...s })));
     setExerciseNotesDraft(entry.notes ?? '');
+    setConfirmingRemoveExercise(false);
   }
 
   function updateDraftSet(setId: string, patch: Partial<StrengthSet>) {
@@ -100,70 +106,53 @@ export function SessionCard({
       ...session,
       exercises: session.exercises.filter((e) => e.id !== entryId),
     });
+    setEditingExerciseId(null);
   }
 
   return (
     <Card>
       {editingMeta ? (
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap gap-1.5 items-center">
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2">
             <Input
               value={metaName}
               onChange={(e) => setMetaName(e.target.value)}
               placeholder="Nom (ex: Upper 1)"
-              className="w-32"
+              aria-label="Nom de la séance"
+              className="h-11 text-base"
             />
             <Input
               type="date"
               value={metaDate}
               onChange={(e) => setMetaDate(e.target.value)}
-              className="w-36"
+              aria-label="Date de la séance"
+              className="h-11 text-base"
             />
-            <select
-              className={selectClassName}
-              value={metaProgramId}
-              onChange={(e) => setMetaProgramId(e.target.value)}
-            >
-              <option value="">Aucun programme</option>
-              {programs.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-            <IconButton
-              variant="secondary"
-              hoverOnly={false}
-              onClick={saveMeta}
-              title="Valider"
-              aria-label="Valider"
-            >
-              ✓
-            </IconButton>
-            <IconButton
-              variant="secondary"
-              hoverOnly={false}
-              onClick={() => setEditingMeta(false)}
-              title="Annuler"
-              aria-label="Annuler"
-            >
-              ✕
-            </IconButton>
           </div>
+          <select
+            className={selectClassName}
+            aria-label="Programme"
+            value={metaProgramId}
+            onChange={(e) => setMetaProgramId(e.target.value)}
+          >
+            <option value="">Aucun programme</option>
+            {programs.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
           <Input
             value={metaNotes}
             onChange={(e) => setMetaNotes(e.target.value)}
             placeholder="Notes (optionnel): fatigue, douleur, ressenti..."
+            className="h-11 text-base"
           />
-        </div>
-      ) : confirmingDelete ? (
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-sm text-ash-600">Supprimer cette séance ?</span>
-          <div className="flex gap-1.5 shrink-0">
-            <Button variant="danger" onClick={() => deleteStrengthSession(session.id)}>
-              Confirmer
+          <div className="flex gap-2">
+            <Button className="h-11 flex-1" onClick={saveMeta}>
+              Valider
             </Button>
-            <Button variant="secondary" onClick={() => setConfirmingDelete(false)}>
+            <Button variant="secondary" className="h-11 flex-1" onClick={() => setEditingMeta(false)}>
               Annuler
             </Button>
           </div>
@@ -173,161 +162,195 @@ export function SessionCard({
           const programName = session.programId
             ? (programs.find((p) => p.id === session.programId)?.name ?? 'programme supprimé')
             : undefined;
-          const title = [programName, session.name, session.date]
-            .filter((part): part is string => !!part)
-            .join(' · ');
           return (
-            <div className="group relative">
-              <h3 className="font-semibold" title={title}>
-                {title}
-              </h3>
-              {session.notes && <p className="text-xs text-ash-600 italic mt-0.5">{session.notes}</p>}
-              <div className="absolute top-0 right-0 flex gap-1.5 items-center opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                <IconButton
-                  variant="secondary"
-                  hoverOnly={false}
-                  onClick={() => onDuplicate(session)}
-                  title="Dupliquer la séance"
-                  aria-label="Dupliquer la séance"
+            <div>
+              <div className="flex items-start gap-2">
+                <div className="flex-1 min-w-0">
+                  <h3 className="font-semibold leading-snug">
+                    {session.name?.trim() || 'Séance'}{' '}
+                    <span className="font-normal text-ash-500 whitespace-nowrap">· {formatShortDate(session.date)}</span>
+                  </h3>
+                  {programName && <p className="text-xs text-ash-500">{programName}</p>}
+                </div>
+                <button
+                  type="button"
+                  aria-expanded={showActions}
+                  aria-label="Actions de la séance"
+                  onClick={() => {
+                    setShowActions((v) => !v);
+                    setConfirmingDelete(false);
+                  }}
+                  className="w-11 h-11 -mt-2 -mr-2 shrink-0 rounded-lg text-xl text-ash-600 active:bg-ash-100"
                 >
-                  ⧉
-                </IconButton>
-                <IconButton
-                  variant="secondary"
-                  hoverOnly={false}
-                  onClick={startEditMeta}
-                  title="Modifier la date / le programme / les notes"
-                  aria-label="Modifier la date, le programme ou les notes"
-                >
-                  ✏️
-                </IconButton>
-                <IconButton
-                  variant="danger"
-                  hoverOnly={false}
-                  onClick={() => setConfirmingDelete(true)}
-                  title="Supprimer la séance"
-                  aria-label="Supprimer la séance"
-                >
-                  ✕
-                </IconButton>
+                  ⋯
+                </button>
               </div>
+              {session.notes && <p className="text-xs text-ash-600 italic mt-0.5">{session.notes}</p>}
+              {showActions &&
+                (confirmingDelete ? (
+                  <div role="alert" className="mt-2 bg-red-50 border border-red-200 rounded-lg p-2 space-y-2">
+                    <p className="text-sm font-semibold text-red-700">Supprimer cette séance ?</p>
+                    <div className="flex gap-2">
+                      <Button variant="danger" className="h-11 flex-1" onClick={() => deleteStrengthSession(session.id)}>
+                        Supprimer
+                      </Button>
+                      <Button variant="secondary" className="h-11 flex-1" onClick={() => setConfirmingDelete(false)}>
+                        Annuler
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-2 grid grid-cols-3 gap-1.5">
+                    <Button
+                      variant="secondary"
+                      className="h-11"
+                      onClick={() => {
+                        setShowActions(false);
+                        onDuplicate(session);
+                      }}
+                    >
+                      ⧉ Refaire
+                    </Button>
+                    <Button variant="secondary" className="h-11" onClick={startEditMeta}>
+                      ✏️ Modifier
+                    </Button>
+                    <Button variant="danger" className="h-11" onClick={() => setConfirmingDelete(true)}>
+                      ✕ Supprimer
+                    </Button>
+                  </div>
+                ))}
             </div>
           );
         })()
       )}
 
-      <div className="mt-1.5 grid grid-cols-[auto_minmax(4rem,auto)_1fr_auto] gap-x-2 gap-y-0.5">
-        {session.exercises.map((e) =>
-          editingExerciseId === e.id ? (
-            <div
-              key={e.id}
-              className="col-span-4 border border-ember-300 rounded-lg p-2 space-y-1"
-            >
-              <p className="text-sm font-medium">{e.exerciseName}</p>
-              {exerciseDraft.map((s, i) => (
-                <div key={s.id} className="flex items-center gap-2">
-                  <span className="w-5 shrink-0 text-xs text-ash-500">#{i + 1}</span>
-                  <NumberInput
-                    min={0}
-                    placeholder="Reps"
-                    value={s.reps}
-                    onValueChange={(n) => updateDraftSet(s.id, { reps: n })}
-                  />
-                  <Input
-                    type="number"
-                    min={0}
-                    step={0.5}
-                    placeholder="Poids kg"
-                    value={s.weightKg === 0 ? '' : s.weightKg}
-                    onChange={(ev) =>
-                      updateDraftSet(s.id, {
-                        weightKg: ev.target.value ? Number(ev.target.value) : 0,
-                      })
-                    }
-                  />
-                  <button
-                    className="shrink-0 text-red-600 text-sm"
-                    onClick={() => removeDraftSet(s.id)}
-                  >
-                    ✕
-                  </button>
+      <div className="mt-2 space-y-1">
+        {session.exercises.map((e) => {
+          const records = recordsByExerciseDate.get(`${e.exerciseName}__${session.date}`) ?? [];
+          if (editingExerciseId === e.id) {
+            return (
+              <div key={e.id} className="border-2 border-ember-400 rounded-lg p-2 space-y-2">
+                <p className="font-semibold">{e.exerciseName}</p>
+                <div className="grid grid-cols-[1.75rem_1fr_1fr] gap-1.5 items-center">
+                  <span />
+                  <span className="text-xs font-semibold text-ash-500 text-center">Reps</span>
+                  <span className="text-xs font-semibold text-ash-500 text-center">Poids (kg)</span>
+                  {exerciseDraft.map((s, i) => (
+                    <div key={s.id} className="contents">
+                      <span className="text-xs text-ash-500 text-center">#{i + 1}</span>
+                      <StepperInput
+                        label={`Répétitions série ${i + 1}`}
+                        value={s.reps}
+                        step={1}
+                        placeholder="reps"
+                        onChange={(reps) => updateDraftSet(s.id, { reps })}
+                      />
+                      <StepperInput
+                        label={`Poids série ${i + 1}`}
+                        value={s.weightKg}
+                        step={2.5}
+                        decimal
+                        placeholder="kg"
+                        onChange={(weightKg) => updateDraftSet(s.id, { weightKg })}
+                      />
+                    </div>
+                  ))}
                 </div>
-              ))}
-              <Input
-                value={exerciseNotesDraft}
-                onChange={(ev) => setExerciseNotesDraft(ev.target.value)}
-                placeholder="Ressenti (optionnel): douleur, facile, dur..."
-              />
-              <div className="flex gap-1.5 pt-1">
-                <Button variant="secondary" onClick={addDraftSet}>
-                  + Série
-                </Button>
-                <Button onClick={saveExercise}>Valider</Button>
-                <Button variant="secondary" onClick={() => setEditingExerciseId(null)}>
-                  Annuler
-                </Button>
+                <div className="flex gap-2">
+                  <Button variant="secondary" className="h-11 flex-1" onClick={addDraftSet}>
+                    + Série
+                  </Button>
+                  {exerciseDraft.length > 0 && (
+                    <Button
+                      variant="secondary"
+                      className="h-11 flex-1"
+                      onClick={() => removeDraftSet(exerciseDraft[exerciseDraft.length - 1].id)}
+                    >
+                      − Dernière série
+                    </Button>
+                  )}
+                </div>
+                <Input
+                  value={exerciseNotesDraft}
+                  onChange={(ev) => setExerciseNotesDraft(ev.target.value)}
+                  placeholder="Ressenti (optionnel): douleur, facile, dur..."
+                  className="h-11 text-base"
+                />
+                <div className="flex gap-2">
+                  <Button className="h-11 flex-1" onClick={saveExercise}>
+                    Valider
+                  </Button>
+                  <Button variant="secondary" className="h-11 flex-1" onClick={() => setEditingExerciseId(null)}>
+                    Annuler
+                  </Button>
+                </div>
+                {confirmingRemoveExercise ? (
+                  <div role="alert" className="bg-red-50 border border-red-200 rounded-lg p-2 space-y-2">
+                    <p className="text-sm font-semibold text-red-700">
+                      {session.exercises.length <= 1
+                        ? "C'est le seul exercice : la séance entière sera supprimée."
+                        : `Retirer ${e.exerciseName} de cette séance ?`}
+                    </p>
+                    <div className="flex gap-2">
+                      <Button variant="danger" className="h-11 flex-1" onClick={() => removeExerciseFromSession(e.id)}>
+                        Retirer
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        className="h-11 flex-1"
+                        onClick={() => setConfirmingRemoveExercise(false)}
+                      >
+                        Garder
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="w-full min-h-11 text-sm text-red-700"
+                    onClick={() => setConfirmingRemoveExercise(true)}
+                  >
+                    Retirer l'exercice de la séance
+                  </button>
+                )}
               </div>
-            </div>
-          ) : (
-            <div key={e.id} className="contents group">
+            );
+          }
+          return (
+            <button
+              key={e.id}
+              type="button"
+              onClick={() => startEditExercise(e)}
+              aria-label={`Modifier ${e.exerciseName}`}
+              className="w-full flex items-stretch gap-2 text-left rounded-lg px-1 py-1 active:bg-ash-100"
+            >
               <span
-                className="w-1 rounded-full self-stretch shrink-0"
+                className="w-1 rounded-full shrink-0"
                 style={{ backgroundColor: getMuscleGroupColor(exerciseMuscleGroups[e.exerciseName]) }}
-                title={exerciseMuscleGroups[e.exerciseName]}
               />
-              <span className="text-sm text-ash-500 truncate">
-                {e.exerciseName}
-                {e.variantOf && (
-                  <span className="text-ash-400 italic"> (var. de {e.variantOf})</span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-sm text-ash-600">
+                  {e.exerciseName}
+                  {e.variantOf && <span className="text-ash-400 italic"> (var. de {e.variantOf})</span>}
+                </span>
+                <span className="block text-sm font-medium">
+                  {formatSetsSummary(e.sets)}
+                  {e.notes && <span className="font-normal text-ash-500 italic"> — {e.notes}</span>}
+                </span>
+                {records.length > 0 && (
+                  <span className="block text-xs" style={{ color: RECORD_COLOR }}>
+                    {records.map((r) => `${r.weightKg} kg : ${r.previousMaxReps}→${r.maxReps} reps`).join(' · ')}
+                  </span>
                 )}
               </span>
-              <div className="relative text-sm">
-                <div
-                  className="whitespace-nowrap overflow-hidden text-ellipsis pr-14"
-                  title={`${e.exerciseName}: ${formatSetsSummary(e.sets)}${e.notes ? ` — ${e.notes}` : ''}`}
-                >
-                  {formatSetsSummary(e.sets)}
-                  {e.notes && <span className="text-ash-500 italic"> — {e.notes}</span>}
-                </div>
-                <div className="absolute right-0 top-0 flex gap-1">
-                  <IconButton
-                    variant="secondary"
-                    onClick={() => startEditExercise(e)}
-                    title={`Modifier ${e.exerciseName}`}
-                    aria-label={`Modifier ${e.exerciseName}`}
-                  >
-                    ✏️
-                  </IconButton>
-                  <IconButton
-                    variant="danger"
-                    onClick={() => removeExerciseFromSession(e.id)}
-                    title={`Retirer ${e.exerciseName}`}
-                    aria-label={`Retirer ${e.exerciseName}`}
-                  >
-                    ✕
-                  </IconButton>
-                </div>
-              </div>
-              {(() => {
-                const records = recordsByExerciseDate.get(`${e.exerciseName}__${session.date}`) ?? [];
-                if (records.length === 0) return <span />;
-                const tooltip = records
-                  .map((r) => `${r.weightKg}kg : ${r.previousMaxReps}→${r.maxReps} reps`)
-                  .join('\n');
-                return (
-                  <span
-                    className="text-xs shrink-0 flex items-center gap-0.5 p-1.5 -m-1.5 cursor-help"
-                    style={{ color: RECORD_COLOR }}
-                    title={tooltip}
-                  >
-                    {records.length > 1 ? records.length : ''}
-                    <RecordStar />
-                  </span>
-                );
-              })()}
-            </div>
-          ),
-        )}
+              {records.length > 0 && (
+                <span className="shrink-0 self-center" style={{ color: RECORD_COLOR }} aria-label="Record">
+                  <RecordStar />
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
     </Card>
   );

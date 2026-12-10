@@ -4,7 +4,7 @@ import { v4 as uuid } from 'uuid';
 import type { UseAppData } from '../lib/useAppData';
 import type { MuscleGroup, Program, ProgramDay, ProgramExerciseTarget } from '../types';
 import { MUSCLE_GROUPS } from '../types';
-import { Button, Card, EmptyState, IconButton, Input, Label, NumberInput } from '../components/ui';
+import { Button, Card, EmptyState, Input, Label, NumberInput } from '../components/ui';
 import {
   formatRepRange,
   formatSetsSummary,
@@ -93,56 +93,47 @@ function ProgramCard({
 
   return (
     <Card className="group space-y-2">
-      <div className="flex justify-between items-start">
-        <div>
-          <h3 className="font-semibold">{program.name}</h3>
-          {program.description && <p className="text-sm text-ash-600">{program.description}</p>}
-        </div>
-        <div className="flex gap-1.5 shrink-0 items-center">
-          {confirmingDelete ? (
-            <>
-              <span className="text-xs text-ash-600">Supprimer ?</span>
-              <Button variant="danger" onClick={onDelete}>
-                Confirmer
-              </Button>
-              <Button variant="secondary" onClick={() => setConfirmingDelete(false)}>
-                Annuler
-              </Button>
-            </>
-          ) : (
-            <>
-              <IconButton
-                variant="secondary"
-                onClick={onToggleActive}
-                hoverOnly={false}
-                title={isActive ? 'Retirer comme programme actif' : 'Définir comme programme actif'}
-                aria-label={isActive ? 'Retirer comme programme actif' : 'Définir comme programme actif'}
-              >
-                {isActive ? '⭐' : '☆'}
-              </IconButton>
-              <IconButton
-                variant="secondary"
-                onClick={onDuplicate}
-                title="Dupliquer le programme"
-                aria-label="Dupliquer le programme"
-              >
-                ⧉
-              </IconButton>
-              <IconButton variant="secondary" onClick={onEdit} title="Modifier" aria-label="Modifier">
-                ✏️
-              </IconButton>
-              <IconButton
-                variant="danger"
-                onClick={() => setConfirmingDelete(true)}
-                title="Supprimer"
-                aria-label="Supprimer"
-              >
-                ✕
-              </IconButton>
-            </>
-          )}
-        </div>
+      <div>
+        <h3 className="font-semibold flex items-center gap-1.5">
+          {program.name}
+          {isActive && <span className="text-xs font-medium text-ember-700 bg-ember-100 rounded-full px-2 py-0.5">actif</span>}
+        </h3>
+        {program.description && <p className="text-sm text-ash-600">{program.description}</p>}
       </div>
+      {confirmingDelete ? (
+        <div role="alert" className="bg-red-50 border border-red-200 rounded-lg p-2 space-y-2">
+          <p className="text-sm font-semibold text-red-700">Supprimer le programme « {program.name} » ?</p>
+          <div className="flex gap-2">
+            <Button variant="danger" className="h-11 flex-1" onClick={onDelete}>
+              Supprimer
+            </Button>
+            <Button variant="secondary" className="h-11 flex-1" onClick={() => setConfirmingDelete(false)}>
+              Annuler
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-4 gap-1.5">
+          <Button
+            variant="secondary"
+            className="h-11 px-1 text-xs"
+            onClick={onToggleActive}
+            aria-pressed={isActive}
+            title={isActive ? 'Retirer comme programme actif' : 'Définir comme programme actif'}
+          >
+            {isActive ? '★ Actif' : '☆ Activer'}
+          </Button>
+          <Button variant="secondary" className="h-11 px-1 text-xs" onClick={onEdit}>
+            Modifier
+          </Button>
+          <Button variant="secondary" className="h-11 px-1 text-xs" onClick={onDuplicate}>
+            Copier
+          </Button>
+          <Button variant="danger" className="h-11 px-1 text-xs" onClick={() => setConfirmingDelete(true)}>
+            Supprimer
+          </Button>
+        </div>
+      )}
 
       {program.strengthTargets.length > 0 && (
         <button
@@ -154,7 +145,7 @@ function ProgramCard({
         </button>
       )}
 
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 items-start">
+      <div className="space-y-2">
         {program.days.map((day) => {
           const dayTargets = program.strengthTargets.filter((t) => t.dayId === day.id);
           if (dayTargets.length === 0) return null;
@@ -180,7 +171,7 @@ function ProgramCard({
                           dimmed ? 'opacity-40' : ''
                         } text-ash-500`}
                       >
-                        <span className="truncate">{t.exerciseName}</span>
+                        <span>{t.exerciseName}</span>
                         {variants && variants.length > 0 && (
                           <button
                             type="button"
@@ -229,6 +220,7 @@ export default function Programs({
   const [editingProgram, setEditingProgram] = useState<Program | null>(null);
   const [variantsPopup, setVariantsPopup] = useState<string | null>(null);
   const [showRename, setShowRename] = useState(false);
+  const [confirmingDayId, setConfirmingDayId] = useState<string | null>(null);
   const [drag, setDrag] = useState<{ id: string; dayId: string } | null>(null);
   const draggingTargetId = drag?.id ?? null;
 
@@ -282,6 +274,7 @@ export default function Programs({
       strengthTargets: program.strengthTargets,
     });
     setShowForm(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function cancelForm() {
@@ -409,17 +402,17 @@ export default function Programs({
         ))}
       </datalist>
 
-      <div className="flex justify-between items-center">
-        <h1 className="text-xl font-bold">Programmes</h1>
-        <div className="flex flex-wrap gap-2 justify-end">
-          <Button variant="secondary" onClick={() => setShowRename(true)}>
+      <h1 className="text-xl font-bold">Programmes</h1>
+      {!showForm && (
+        <div className="grid grid-cols-2 gap-2">
+          <Button className="h-11" onClick={startCreate}>
+            + Nouveau programme
+          </Button>
+          <Button variant="secondary" className="min-h-11 leading-tight" onClick={() => setShowRename(true)}>
             ✎ Renommer un exercice
           </Button>
-          <Button onClick={() => (showForm ? cancelForm() : startCreate())}>
-            {showForm ? 'Annuler' : '+ Nouveau programme'}
-          </Button>
         </div>
-      </div>
+      )}
 
       {showForm && (
         <Card className="space-y-3">
@@ -430,6 +423,7 @@ export default function Programs({
             <Label>Nom du programme</Label>
             <Input
               value={draft.name}
+              className="h-11 text-base"
               onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
               placeholder="ex: Push/Pull/Legs, Full Body..."
             />
@@ -438,6 +432,7 @@ export default function Programs({
             <Label>Description</Label>
             <Input
               value={draft.description}
+              className="h-11 text-base"
               onChange={(e) => setDraft((d) => ({ ...d, description: e.target.value }))}
               placeholder="optionnel"
             />
@@ -446,7 +441,7 @@ export default function Programs({
           <div className="space-y-2">
             <div className="flex justify-between items-center">
               <h3 className="text-sm font-semibold">Jours</h3>
-              <Button variant="secondary" onClick={addDay}>
+              <Button variant="secondary" className="h-11 px-4" onClick={addDay}>
                 + Jour
               </Button>
             </div>
@@ -460,53 +455,91 @@ export default function Programs({
                   <div key={day.id} className="border border-ash-200 rounded-lg p-2 space-y-2">
                     <div className="flex gap-2 items-center">
                       <Input
+                        className="h-11 text-base font-semibold"
                         value={day.name}
                         onChange={(e) => updateDayName(day.id, e.target.value)}
                         placeholder="Nom du jour (ex: Jour 1 - Push)"
+                        aria-label="Nom du jour"
                       />
-                      <IconButton
-                        variant="danger"
-                        hoverOnly={false}
-                        onClick={() => removeDay(day.id)}
+                      <button
+                        type="button"
+                        className="shrink-0 w-11 h-11 rounded-lg text-red-600 active:bg-red-50"
+                        onClick={() => (dayTargets.length > 0 ? setConfirmingDayId(day.id) : removeDay(day.id))}
                         title="Supprimer le jour"
                         aria-label="Supprimer le jour"
                       >
                         ✕
-                      </IconButton>
+                      </button>
                     </div>
+                    {confirmingDayId === day.id && (
+                      <div role="alert" className="bg-red-50 border border-red-200 rounded-lg p-2 space-y-2">
+                        <p className="text-sm font-semibold text-red-700">
+                          Supprimer « {day.name || 'ce jour'} » et ses {dayTargets.length} exercice
+                          {dayTargets.length > 1 ? 's' : ''} ?
+                        </p>
+                        <div className="flex gap-2">
+                          <Button
+                            variant="danger"
+                            className="h-11 flex-1"
+                            onClick={() => {
+                              removeDay(day.id);
+                              setConfirmingDayId(null);
+                            }}
+                          >
+                            Supprimer
+                          </Button>
+                          <Button variant="secondary" className="h-11 flex-1" onClick={() => setConfirmingDayId(null)}>
+                            Garder
+                          </Button>
+                        </div>
+                      </div>
+                    )}
 
-                    <div className="space-y-1.5">
+                    <div className="space-y-2">
                       {dayTargets.map((t, index) => (
                         <div
                           key={t.id}
                           data-target-row={t.id}
                           data-day-id={day.id}
-                          className={`flex gap-1 items-center rounded-lg transition-shadow ${
-                            draggingTargetId === t.id ? 'bg-ember-50 shadow-md ring-1 ring-ember-300' : ''
+                          className={`rounded-lg border p-2 space-y-2 transition-shadow ${
+                            draggingTargetId === t.id
+                              ? 'bg-ember-50 shadow-md border-ember-300'
+                              : 'bg-white border-ash-200'
                           }`}
                         >
-                          <button
-                            type="button"
-                            className={`shrink-0 w-7 h-8 flex items-center justify-center rounded text-ash-400 hover:text-ash-700 hover:bg-ash-100 select-none touch-none focus-visible:outline-2 focus-visible:outline-ember-500 ${
-                              draggingTargetId === t.id ? 'cursor-grabbing' : 'cursor-grab'
-                            }`}
-                            title="Glisser pour réordonner (ou flèches haut/bas)"
-                            aria-label={`Déplacer ${t.exerciseName || 'l’exercice'} (flèches haut/bas)`}
-                            onPointerDown={(e) => startDrag(e, t.id, day.id)}
-                            onKeyDown={(e) => onHandleKeyDown(e, dayTargets, index)}
-                          >
-                            ⠿
-                          </button>
-                          <div className="flex-1 min-w-0 grid grid-cols-12 gap-2 items-center">
-                          <Input
-                            className="col-span-3"
-                            placeholder="Exercice (ex: Développé couché)"
-                            list={EXERCISE_DATALIST_ID}
-                            value={t.exerciseName}
-                            onChange={(e) => updateStrengthTarget(t.id, { exerciseName: e.target.value })}
-                          />
+                          <div className="flex gap-1.5 items-center">
+                            <button
+                              type="button"
+                              className={`shrink-0 w-11 h-11 flex items-center justify-center rounded-lg text-lg text-ash-400 bg-ash-100 select-none touch-none focus-visible:outline-2 focus-visible:outline-ember-500 ${
+                                draggingTargetId === t.id ? 'cursor-grabbing' : 'cursor-grab'
+                              }`}
+                              title="Glisser pour réordonner (ou flèches haut/bas)"
+                              aria-label={`Déplacer ${t.exerciseName || 'l’exercice'} (flèches haut/bas)`}
+                              onPointerDown={(e) => startDrag(e, t.id, day.id)}
+                              onKeyDown={(e) => onHandleKeyDown(e, dayTargets, index)}
+                            >
+                              ⠿
+                            </button>
+                            <Input
+                              className="h-11 text-base font-medium"
+                              placeholder="Exercice (ex: Développé couché)"
+                              aria-label="Exercice"
+                              list={EXERCISE_DATALIST_ID}
+                              value={t.exerciseName}
+                              onChange={(e) => updateStrengthTarget(t.id, { exerciseName: e.target.value })}
+                            />
+                            <button
+                              type="button"
+                              className="shrink-0 w-11 h-11 rounded-lg text-red-600 active:bg-red-50"
+                              aria-label={`Retirer ${t.exerciseName || 'l’exercice'}`}
+                              onClick={() => removeStrengthTarget(t.id)}
+                            >
+                              ✕
+                            </button>
+                          </div>
                           <select
-                            className="col-span-2 px-3 py-1.5 rounded-lg border border-ash-300 bg-white text-sm"
+                            aria-label="Groupe musculaire"
+                            className="w-full h-11 px-3 rounded-lg border border-ash-300 bg-white text-base"
                             value={t.muscleGroup}
                             onChange={(e) =>
                               updateStrengthTarget(t.id, { muscleGroup: e.target.value as MuscleGroup })
@@ -518,56 +551,59 @@ export default function Programs({
                               </option>
                             ))}
                           </select>
-                          <NumberInput
-                            className="col-span-2"
-                            min={1}
-                            placeholder="Séries"
-                            value={t.targetSets}
-                            onValueChange={(n) => updateStrengthTarget(t.id, { targetSets: n })}
-                          />
-                          <NumberInput
-                            className={`col-span-1 ${invalidRepRangeIds.has(t.id) ? 'ring-2 ring-red-500' : ''}`}
-                            aria-invalid={invalidRepRangeIds.has(t.id)}
-                            min={1}
-                            placeholder="Reps min"
-                            title="Répétitions min"
-                            value={t.targetRepsMin}
-                            onValueChange={(n) => updateStrengthTarget(t.id, { targetRepsMin: n })}
-                          />
-                          <NumberInput
-                            className={`col-span-1 ${invalidRepRangeIds.has(t.id) ? 'ring-2 ring-red-500' : ''}`}
-                            aria-invalid={invalidRepRangeIds.has(t.id)}
-                            min={1}
-                            placeholder="Reps max"
-                            title="Répétitions max"
-                            value={t.targetRepsMax}
-                            onValueChange={(n) => updateStrengthTarget(t.id, { targetRepsMax: n })}
-                          />
-                          <Input
-                            className="col-span-2"
-                            type="number"
-                            min={0}
-                            placeholder="RIR (optionnel)"
-                            title="Reps in reserve"
-                            value={t.targetRIR ?? ''}
-                            onChange={(e) =>
-                              updateStrengthTarget(t.id, {
-                                targetRIR: e.target.value ? Number(e.target.value) : undefined,
-                              })
-                            }
-                          />
-                          <button
-                            className="col-span-1 text-red-600 text-sm"
-                            onClick={() => removeStrengthTarget(t.id)}
-                          >
-                            ✕
-                          </button>
+                          <div className="grid grid-cols-4 gap-1.5">
+                            <label className="space-y-0.5">
+                              <span className="block text-xs text-ash-500 text-center">Séries</span>
+                              <NumberInput
+                                className="h-11 text-base text-center px-1"
+                                min={1}
+                                value={t.targetSets}
+                                onValueChange={(n) => updateStrengthTarget(t.id, { targetSets: n })}
+                              />
+                            </label>
+                            <label className="space-y-0.5">
+                              <span className="block text-xs text-ash-500 text-center">Reps min</span>
+                              <NumberInput
+                                className={`h-11 text-base text-center px-1 ${invalidRepRangeIds.has(t.id) ? 'ring-2 ring-red-500' : ''}`}
+                                aria-invalid={invalidRepRangeIds.has(t.id)}
+                                min={1}
+                                value={t.targetRepsMin}
+                                onValueChange={(n) => updateStrengthTarget(t.id, { targetRepsMin: n })}
+                              />
+                            </label>
+                            <label className="space-y-0.5">
+                              <span className="block text-xs text-ash-500 text-center">Reps max</span>
+                              <NumberInput
+                                className={`h-11 text-base text-center px-1 ${invalidRepRangeIds.has(t.id) ? 'ring-2 ring-red-500' : ''}`}
+                                aria-invalid={invalidRepRangeIds.has(t.id)}
+                                min={1}
+                                value={t.targetRepsMax}
+                                onValueChange={(n) => updateStrengthTarget(t.id, { targetRepsMax: n })}
+                              />
+                            </label>
+                            <label className="space-y-0.5">
+                              <span className="block text-xs text-ash-500 text-center">RIR</span>
+                              <Input
+                                className="h-11 text-base text-center px-1"
+                                type="number"
+                                inputMode="numeric"
+                                min={0}
+                                placeholder="—"
+                                title="Reps in reserve (optionnel)"
+                                value={t.targetRIR ?? ''}
+                                onChange={(e) =>
+                                  updateStrengthTarget(t.id, {
+                                    targetRIR: e.target.value ? Number(e.target.value) : undefined,
+                                  })
+                                }
+                              />
+                            </label>
                           </div>
                         </div>
                       ))}
                     </div>
 
-                    <Button variant="secondary" onClick={() => addStrengthTarget(day.id)}>
+                    <Button variant="secondary" className="w-full h-11" onClick={() => addStrengthTarget(day.id)}>
                       + Exercice
                     </Button>
                   </div>
@@ -589,11 +625,11 @@ export default function Programs({
             </p>
           )}
 
-          <div className="flex gap-2">
-            <Button onClick={submit} disabled={!canSubmit}>
+          <div className="space-y-2">
+            <Button className="w-full h-12 text-base" onClick={submit} disabled={!canSubmit}>
               {editingProgram ? 'Enregistrer les modifications' : 'Enregistrer le programme'}
             </Button>
-            <Button variant="secondary" onClick={cancelForm}>
+            <Button variant="secondary" className="w-full h-11" onClick={cancelForm}>
               Annuler
             </Button>
           </div>
