@@ -31,7 +31,7 @@ import {
 import type { ProgressionMetric } from '../lib/records';
 import { formatDecimal } from '../lib/format';
 
-const METRICS: ProgressionMetric[] = ['reps', 'weight', 'volume', 'e1rm', 'sets'];
+const METRICS: ProgressionMetric[] = ['reps', 'weight', 'volume', 'e1rm'];
 
 // Teintes du thème (olive, ocre, brun), bien distinctes entre elles.
 const LINE_COLORS = ['#4b5320', '#b7791f', '#7c4a2a', '#87914a', '#25281c', '#a16207', '#5f6b8a', '#aea485'];
@@ -66,7 +66,7 @@ function renderRecordDot(color: string, lineKey: string) {
 
 function renderTooltipContent(metric: ProgressionMetric) {
   const unit =
-    metric === 'reps' ? ' reps' : metric === 'weight' || metric === 'e1rm' ? ' kg' : metric === 'sets' ? ' sets' : '';
+    metric === 'reps' ? ' reps' : metric === 'weight' || metric === 'e1rm' ? ' kg' : '';
   return ({ active, label, payload }: TooltipContentProps<ValueType, NameType>) => {
     if (!active || !payload || payload.length === 0) return null;
     return (
@@ -202,12 +202,6 @@ export default function Progression({
         <p className="text-xs text-ash-500">
           Charge max estimée pour 1 répétition, à partir du meilleur set (formule d'Epley). Les sets de plus
           de {E1RM_MAX_REPS} reps sont ignorés.
-        </p>
-      )}
-      {metric === 'sets' && (
-        <p className="text-xs text-ash-500">
-          Nombre de sets réalisés, par séance. Avec plusieurs exercices (par exemple
-          tout un groupe musculaire), une courbe « Total » les additionne.
         </p>
       )}
 

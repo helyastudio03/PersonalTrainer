@@ -177,9 +177,6 @@ export default function Records({
                     <path d="M3 17l6-6 4 4 8-8M15 7h6v6" />
                   </svg>
                 </button>
-                <span className="text-xs font-normal text-ash-500 whitespace-nowrap">
-                  dernier record {formatShortDate(latestRecordDate(exerciseRecords))}
-                </span>
               </h2>
               {/* Une ligne par nombre de répétitions ; « ↘ » à droite si la dernière tentative est en dessous. */}
               <div className="grid grid-cols-[2rem_4.25rem_4.25rem_1fr] items-baseline text-sm">

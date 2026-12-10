@@ -97,6 +97,8 @@ function ProgramCard({
   onOpenVariantsPopup: (exerciseName: string) => void;
 }) {
   const [highlightedGroup, setHighlightedGroup] = useState<MuscleGroup | null>(null);
+  // Le décompte des sets par groupe musculaire est replié : utile surtout en construisant le programme.
+  const [showVolume, setShowVolume] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   function toggleHighlight(mg: MuscleGroup) {
@@ -207,24 +209,41 @@ function ProgramCard({
                 );
                 })}
               </ul>
-              <div className="mt-2 pt-2 border-t border-ash-200">
-                <VolumeChart
-                  strengthTargets={dayTargets}
-                  highlightedGroup={highlightedGroup}
-                  onToggleGroup={toggleHighlight}
-                  title="Sets par groupe musculaire"
-                />
-              </div>
+              {showVolume && (
+                <div className="mt-2 pt-2 border-t border-ash-200">
+                  <VolumeChart
+                    strengthTargets={dayTargets}
+                    highlightedGroup={highlightedGroup}
+                    onToggleGroup={toggleHighlight}
+                    title="Sets par groupe musculaire"
+                  />
+                </div>
+              )}
             </div>
           );
         })}
       </div>
 
-      <VolumeChart
-        strengthTargets={program.strengthTargets}
-        highlightedGroup={highlightedGroup}
-        onToggleGroup={toggleHighlight}
-      />
+      {program.strengthTargets.length > 0 && (
+        <button
+          type="button"
+          aria-expanded={showVolume}
+          onClick={() => {
+            setShowVolume((v) => !v);
+            setHighlightedGroup(null);
+          }}
+          className="min-h-9 text-sm text-ash-600 underline underline-offset-2 active:text-ember-700"
+        >
+          {showVolume ? 'Masquer les sets par groupe musculaire' : 'Voir les sets par groupe musculaire'}
+        </button>
+      )}
+      {showVolume && (
+        <VolumeChart
+          strengthTargets={program.strengthTargets}
+          highlightedGroup={highlightedGroup}
+          onToggleGroup={toggleHighlight}
+        />
+      )}
     </Card>
   );
 }
