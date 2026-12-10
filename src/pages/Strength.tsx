@@ -12,6 +12,7 @@ import {
   suggestNextProgramDay,
 } from '../lib/records';
 import { SessionCard } from '../components/SessionCard';
+import { GettingStarted } from '../components/GettingStarted';
 import { SessionForm } from '../components/SessionForm';
 import { TimelineWheels } from '../components/TimelineWheels';
 import { UndoToast } from '../components/UndoToast';
@@ -252,7 +253,7 @@ export default function Strength({ appData, draftStore }: { appData: UseAppData;
       )}
       {/* Pendant la saisie, seule la séance en cours est affichée. */}
       {draft ? null : sortedSessions.length === 0 ? (
-        <EmptyState>Aucune séance de musculation enregistrée.</EmptyState>
+        <GettingStarted data={data} />
       ) : (
         <>
           {filterablePrograms.length > 1 && (

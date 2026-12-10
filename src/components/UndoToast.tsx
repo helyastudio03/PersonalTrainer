@@ -32,7 +32,7 @@ export function UndoToast({
     <div
       role="status"
       className="fixed inset-x-0 z-30 px-3"
-      style={{ bottom: `calc(env(safe-area-inset-bottom) + ${4.85 + offsetRem}rem)` }}
+      style={{ bottom: `calc(env(safe-area-inset-bottom) + var(--nav-offset, 4.85rem) + ${offsetRem}rem)` }}
     >
       <div className="max-w-xl mx-auto flex items-center gap-2 rounded-xl bg-ash-800 text-white pl-3 pr-1.5 py-1.5 shadow-lg">
         <span className="flex-1 text-sm">{message}</span>

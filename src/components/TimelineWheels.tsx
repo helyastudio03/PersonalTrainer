@@ -96,9 +96,13 @@ export function TimelineWheels({
   wheels: Wheels;
   onChange: (wheel: TimelineWheel, value: string) => void;
 }) {
+  // Une seule année : sa roulette n'apporte rien, Mois et Jour prennent la place.
+  const showYears = wheels.years.length > 1;
   return (
-    <div className="grid grid-cols-3 gap-1">
-      <Wheel label="Année" options={wheels.years} value={wheels.year} onChange={(v) => onChange('year', v)} />
+    <div className={`grid gap-1 ${showYears ? 'grid-cols-3' : 'grid-cols-2'}`}>
+      {showYears && (
+        <Wheel label="Année" options={wheels.years} value={wheels.year} onChange={(v) => onChange('year', v)} />
+      )}
       <Wheel label="Mois" options={wheels.months} value={wheels.month} onChange={(v) => onChange('month', v)} />
       <Wheel label="Jour" options={wheels.days} value={wheels.day} onChange={(v) => onChange('day', v)} />
     </div>

@@ -56,7 +56,7 @@ export function getOnboardingChecklist(): Suggestion[] {
     },
     {
       id: 'onboarding-2',
-      text: "Définis-le comme actif (étoile en haut de sa carte).",
+      text: "Active-le (interrupteur « Actif » en haut de sa carte).",
       linkTo: '/programmes',
       linkLabel: 'Programmes',
     },

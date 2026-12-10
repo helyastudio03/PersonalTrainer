@@ -133,16 +133,17 @@ export default function Help({ appData }: { appData: UseAppData }) {
         </p>
         <p>
           Dans l'historique, <Star /> signale un record battu sur l'exercice. Les roulettes
-          Année / Mois / Jour font remonter dans le temps. Touche un exercice pour le corriger, ou le ⋯
-          d'une séance pour la refaire, la modifier ou la supprimer.
+          Mois / Jour font remonter dans le temps. Le ⋯ d'une séance permet de la refaire, de la
+          supprimer, ou de la <strong>modifier</strong> : on peut alors toucher un exercice pour corriger
+          ses sets. Pendant une séance, les onglets du bas sont masqués.
         </p>
       </Section>
 
       <Section title="Programmes">
         <p>
           Touche <strong>Programme : …</strong> sur Séances. Un programme regroupe des jours (Upper,
-          Lower…) avec leurs exercices ; le programme <strong>actif</strong> sert à proposer la prochaine
-          séance. Dans <strong>Modifier</strong>, « 🔗 Lier au suivant » crée un{' '}
+          Lower…) avec leurs exercices ; le programme <strong>actif</strong> (interrupteur sur sa carte,
+          quand il y en a plusieurs) sert à proposer la prochaine séance. Dans <strong>Modifier</strong>, « 🔗 Lier au suivant » crée un{' '}
           <strong>superset</strong> (encadré pointillé) : en séance, on enchaîne ses exercices sans repos,
           le minuteur part à la fin du tour.
         </p>
@@ -152,12 +153,13 @@ export default function Help({ appData }: { appData: UseAppData }) {
         <p>
           <strong>Progression</strong> trace une courbe par séance : Reps (une courbe par poids), Poids (une
           par nombre de reps), Poids x Reps ou 1RM (estimé à partir du meilleur set). <strong>Records</strong> donne le meilleur poids
-          pour chaque nombre de reps, les records récents en premier ; « ↘ » indique que la dernière
-          tentative est restée en dessous.
+          pour chaque nombre de reps, les records récents en premier : touche un exercice pour déplier
+          le détail ; « ↘ » indique que la dernière tentative est restée en dessous.
         </p>
         <p>
           Le menu <strong>Exercices</strong> (recherche ou groupe musculaire) est commun aux deux pages.
-          Toucher un exercice dans Records ouvre sa courbe.
+          Sous la courbe, les exercices de la dernière séance s'affichent en un toucher ; dans Records,
+          l'icône ↗ d'un exercice ouvre sa courbe.
         </p>
       </Section>
 

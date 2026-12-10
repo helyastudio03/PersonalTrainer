@@ -156,6 +156,7 @@ export function SessionCard({
             placeholder="Notes (optionnel): fatigue, douleur, ressenti..."
             className="h-11 text-base"
           />
+          <p className="text-xs text-ash-500">Touche un exercice ci-dessous pour corriger ses sets.</p>
           <div className="flex gap-2">
             <Button className="h-11 flex-1" onClick={saveMeta}>
               Valider
@@ -291,13 +292,18 @@ export function SessionCard({
               </div>
             );
           }
+          // Hors « Modifier », une ligne ne réagit pas au toucher (pas de modification
+          // ouverte par erreur en faisant défiler l'historique).
+          const Row = editingMeta ? 'button' : 'div';
           return (
-            <button
+            <Row
               key={e.id}
-              type="button"
-              onClick={() => startEditExercise(e)}
-              aria-label={`Modifier ${e.exerciseName}`}
-              className="col-span-full grid grid-cols-subgrid items-baseline text-left text-sm rounded-lg px-1 py-1 active:bg-ash-100"
+              {...(editingMeta
+                ? { type: 'button' as const, onClick: () => startEditExercise(e), 'aria-label': `Modifier ${e.exerciseName}` }
+                : {})}
+              className={`col-span-full grid grid-cols-subgrid items-baseline text-left text-sm rounded-lg px-1 py-1 ${
+                editingMeta ? 'bg-ash-50 border border-ash-200 active:bg-ash-100' : ''
+              }`}
             >
               <span
                 className="w-1 self-stretch rounded-full"
@@ -323,7 +329,7 @@ export function SessionCard({
               </span>
               <span className="text-right whitespace-nowrap font-medium">{formatSetsSummary(e.sets)}</span>
               {e.notes && <span className="col-start-2 col-span-3 text-ash-500 italic">{e.notes}</span>}
-            </button>
+            </Row>
           );
         })}
       </div>

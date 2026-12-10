@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { UseAppData } from '../lib/useAppData';
 import { selectionWithDefault, type SharedExerciseFilters } from '../lib/useSharedFilters';
@@ -15,7 +15,7 @@ import {
 } from '../lib/records';
 import { getMuscleGroupColor } from '../lib/muscleColors';
 import { formatShortDate } from '../lib/dates';
-import { formatDecimal } from '../lib/format';
+import { formatDecimal, formatWeightReps } from '../lib/format';
 
 const NO_EXERCISES: string[] = [];
 
@@ -102,6 +102,17 @@ export default function Records({
     (a, b) => latestRecordDate(b[1]).localeCompare(latestRecordDate(a[1])) || a[0].localeCompare(b[0]),
   );
 
+  // Cartes dépliées (toutes repliées au départ).
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  function toggleExpanded(name: string) {
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
+      return next;
+    });
+  }
+
   function toggleMuscleGroup(mg: MuscleGroup) {
     const names = exercisesByGroup.map.get(mg) ?? [];
     const allSelected = names.every((n) => selectedExercises.includes(n));
@@ -156,29 +167,50 @@ export default function Records({
       {filteredRecords.length === 0 ? (
         <EmptyState>Aucun record pour ces exercices.</EmptyState>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2">
           {exerciseEntries.map(([exerciseName, exerciseRecords]) => (
             <Card key={exerciseName}>
-              <h2 className="font-semibold mb-1 flex items-center gap-2">
-                <span
-                  className="w-1 self-stretch rounded-full shrink-0"
-                  style={{ backgroundColor: getMuscleGroupColor(exerciseMuscleGroups[exerciseName]) }}
-                  title={exerciseMuscleGroups[exerciseName]}
-                />
-                <button
-                  type="button"
-                  aria-label={`Voir la progression de ${exerciseName}`}
-                  onClick={() => navigate('/progression', { state: { focusExercise: exerciseName } })}
-                  className="flex-1 min-h-9 -my-1 flex items-center gap-1.5 text-left font-semibold active:text-ember-700"
-                >
-                  {exerciseName}
-                  <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-ember-600">
-                    <path d="M3 17l6-6 4 4 8-8M15 7h6v6" />
-                  </svg>
-                </button>
-              </h2>
+              {(() => {
+                // Replié : le record le plus lourd (à égalité, le plus de reps) ; un toucher déplie le détail.
+                const best = exerciseRecords.reduce((b, r) =>
+                  r.maxWeight > b.maxWeight || (r.maxWeight === b.maxWeight && r.reps > b.reps) ? r : b,
+                );
+                const open = expanded.has(exerciseName);
+                return (
+                  <h2 className="font-semibold flex items-center gap-2">
+                    <span
+                      className="w-1 self-stretch rounded-full shrink-0"
+                      style={{ backgroundColor: getMuscleGroupColor(exerciseMuscleGroups[exerciseName]) }}
+                      title={exerciseMuscleGroups[exerciseName]}
+                    />
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      onClick={() => toggleExpanded(exerciseName)}
+                      className="flex-1 min-w-0 min-h-10 -my-1 flex items-center gap-2 text-left active:text-ember-700"
+                    >
+                      <span className="flex-1 min-w-0 truncate font-semibold">{exerciseName}</span>
+                      <span className="shrink-0 text-sm font-medium text-ash-600 whitespace-nowrap">
+                        {formatWeightReps(best.maxWeight, best.reps)}
+                      </span>
+                      <span aria-hidden className="shrink-0 text-ash-400 text-sm">{open ? '▴' : '▾'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Voir la progression de ${exerciseName}`}
+                      onClick={() => navigate('/progression', { state: { focusExercise: exerciseName } })}
+                      className="shrink-0 w-10 h-10 -my-1 -mr-2 flex items-center justify-center rounded-lg text-ember-600 active:bg-ash-100"
+                    >
+                      <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M3 17l6-6 4 4 8-8M15 7h6v6" />
+                      </svg>
+                    </button>
+                  </h2>
+                );
+              })()}
               {/* Une ligne par nombre de répétitions (poids, reps, date) ; « ↘ » à droite si la dernière tentative est en dessous. */}
-              <div className="grid grid-cols-[4.25rem_2.5rem_4.25rem_1fr] items-baseline text-sm">
+              {expanded.has(exerciseName) && (
+              <div className="mt-2 grid grid-cols-[4.25rem_2.5rem_4.25rem_1fr] items-baseline text-sm">
                 <span className="pr-2 text-[11px] font-semibold text-ash-500 whitespace-nowrap">Poids (kg)</span>
                 <span className="pr-2 text-[11px] font-semibold text-ash-500">Reps</span>
                 <span className="pr-2 text-[11px] font-semibold text-ash-500">Date</span>
@@ -196,6 +228,7 @@ export default function Records({
                   </div>
                 ))}
               </div>
+              )}
             </Card>
           ))}
         </div>

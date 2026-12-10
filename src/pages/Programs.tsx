@@ -85,7 +85,7 @@ function ProgramCard({
   onToggleActive,
   onEdit,
   onDelete,
-  onDuplicate,
+  showActiveToggle,
   onOpenVariantsPopup,
 }: {
   program: Program;
@@ -94,7 +94,7 @@ function ProgramCard({
   onToggleActive: () => void;
   onEdit: () => void;
   onDelete: () => void;
-  onDuplicate: () => void;
+  showActiveToggle: boolean; // masqué quand le seul programme est déjà actif
   onOpenVariantsPopup: (exerciseName: string) => void;
 }) {
   const [highlightedGroup, setHighlightedGroup] = useState<MuscleGroup | null>(null);
@@ -109,10 +109,31 @@ function ProgramCard({
   return (
     <Card className="group space-y-2">
       <div>
-        <h3 className="font-semibold flex items-center gap-1.5">
-          {program.name}
-          {isActive && <span className="text-xs font-medium text-ember-700 bg-ember-100 rounded-full px-2 py-0.5">actif</span>}
-        </h3>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="font-semibold min-w-0">{program.name}</h3>
+          {showActiveToggle && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isActive}
+              aria-label={`Programme actif : ${program.name}`}
+              onClick={onToggleActive}
+              className="shrink-0 min-h-9 flex items-center gap-2 text-sm text-ash-700"
+            >
+              Actif
+              <span
+                aria-hidden
+                className={`relative w-10 h-6 rounded-full transition-colors ${isActive ? 'bg-ember-600' : 'bg-ash-300'}`}
+              >
+                <span
+                  className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                    isActive ? 'translate-x-4' : ''
+                  }`}
+                />
+              </span>
+            </button>
+          )}
+        </div>
         {program.description && <p className="text-sm text-ash-600">{program.description}</p>}
       </div>
       {confirmingDelete ? (
@@ -128,23 +149,11 @@ function ProgramCard({
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-4 gap-1.5">
-          <Button
-            variant="secondary"
-            className="h-11 px-1 text-xs"
-            onClick={onToggleActive}
-            aria-pressed={isActive}
-            title={isActive ? 'Retirer comme programme actif' : 'Définir comme programme actif'}
-          >
-            {isActive ? '★ Actif' : '☆ Activer'}
-          </Button>
-          <Button variant="secondary" className="h-11 px-1 text-xs" onClick={onEdit}>
+        <div className="grid grid-cols-2 gap-1.5">
+          <Button variant="secondary" className="h-11" onClick={onEdit}>
             Modifier
           </Button>
-          <Button variant="secondary" className="h-11 px-1 text-xs" onClick={onDuplicate}>
-            Copier
-          </Button>
-          <Button variant="danger" className="h-11 px-1 text-xs" onClick={() => setConfirmingDelete(true)}>
+          <Button variant="danger" className="h-11" onClick={() => setConfirmingDelete(true)}>
             Supprimer
           </Button>
         </div>
@@ -332,20 +341,6 @@ export default function Programs({
     setEditingProgram(null);
     setDraft(emptyDraft());
     setShowForm(false);
-  }
-
-  function duplicateProgram(program: Program) {
-    const dayIdMap = new Map(program.days.map((d) => [d.id, uuid()]));
-    addProgram({
-      name: `${program.name} (copie)`,
-      description: program.description,
-      days: program.days.map((d) => ({ ...d, id: dayIdMap.get(d.id)! })),
-      strengthTargets: program.strengthTargets.map((t) => ({
-        ...t,
-        id: uuid(),
-        dayId: dayIdMap.get(t.dayId)!,
-      })),
-    });
   }
 
   function addDay() {
@@ -796,7 +791,7 @@ export default function Programs({
               onToggleActive={() => setActiveProgram(data.activeProgramId === p.id ? undefined : p.id)}
               onEdit={() => startEdit(p)}
               onDelete={() => deleteProgram(p.id)}
-              onDuplicate={() => duplicateProgram(p)}
+              showActiveToggle={!(data.programs.length === 1 && data.activeProgramId === p.id)}
               onOpenVariantsPopup={setVariantsPopup}
             />
           ))}

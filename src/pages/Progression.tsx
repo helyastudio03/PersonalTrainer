@@ -117,6 +117,14 @@ export default function Progression({
     } else shared.setSelectedExercises(update);
   };
 
+  const lastSessionNames = useMemo(() => {
+    const last = data.strengthSessions.reduce<(typeof data.strengthSessions)[number] | null>(
+      (best, x) => (!best || x.date >= best.date ? x : best),
+      null,
+    );
+    return [...new Set((last?.exercises ?? []).map((e) => e.exerciseName).filter((n) => n.trim()))];
+  }, [data.strengthSessions]);
+
   const allExerciseNames = useMemo(
     () => listStrengthExerciseNames(data.strengthSessions),
     [data.strengthSessions],
@@ -236,6 +244,28 @@ export default function Progression({
           </ResponsiveContainer>
         )}
       </Card>
+
+      {/* Raccourcis : les exercices de la dernière séance, un toucher pour voir sa courbe. */}
+      {lastSessionNames.length > 0 && (
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Exercices de la dernière séance">
+          {lastSessionNames.map((name) => {
+            const active = activeExercises.length === 1 && activeExercises[0] === name;
+            return (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setSelectedExercises([name])}
+                className={`text-sm min-h-9 px-3 rounded-full border ${
+                  active ? 'bg-ember-600 text-ash-100 border-transparent' : 'border-ash-300 text-ash-700 bg-white'
+                }`}
+              >
+                {name}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
 
       <FilterPanel

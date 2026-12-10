@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import type { CSSProperties } from 'react';
 import Assistant from './Assistant';
 import type { SessionDraftStore } from '../lib/useSessionDraft';
 import type { AppData } from '../types';
@@ -117,26 +118,19 @@ export default function Layout({
   cloud?: CloudSync;
   draftStore?: SessionDraftStore;
 }) {
+  // Pendant une séance, la page Séances occupe tout l'écran : pas d'onglets
+  // (on en sort par « Annuler » ou « Terminer »).
+  const { pathname } = useLocation();
+  const hideNav = pathname === '/' && !!draftStore?.draft;
   return (
-    <div className="min-h-svh bg-ash-100 text-ash-800">
+    <div
+      className="min-h-svh bg-ash-100 text-ash-800"
+      style={{ '--nav-offset': hideNav ? '0.75rem' : '4.85rem' } as CSSProperties}
+    >
       <header className="bg-white border-b border-ash-200">
-        <div className="max-w-xl mx-auto px-4 h-12 flex items-center justify-between gap-2">
-          <h1 className="min-w-0 text-base font-black uppercase flame-text flex items-center gap-1.5 whitespace-nowrap">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="shrink-0" aria-hidden>
-              <path
-                d="M12 2c1 3-2 4-2 7a3 3 0 0 0 6 0c1.5 1.5 2 3.5 2 5a6 6 0 1 1-12 0c0-4 3-5 3-8 0-1.5-1-2.5 3-4Z"
-                fill="url(#flameGrad)"
-              />
-              <defs>
-                <linearGradient id="flameGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#a6af68" />
-                  <stop offset="60%" stopColor="#4b5320" />
-                  <stop offset="100%" stopColor="#252a11" />
-                </linearGradient>
-              </defs>
-            </svg>
-            <span className="truncate">Training Tracker</span>
-          </h1>
+        <div className="max-w-xl mx-auto px-4 h-12 flex items-center justify-end gap-2">
+          {/* Pas de titre visible : les onglets suffisent à savoir où l'on est. */}
+          <h1 className="sr-only">Training Tracker</h1>
           <div className="shrink-0 flex items-center gap-1">
             {cloud && <CloudBadge cloud={cloud} />}
             {draftStore && <Assistant data={data} draftStore={draftStore} />}
@@ -162,10 +156,10 @@ export default function Layout({
           </p>
         </div>
       )}
-      <main className="max-w-xl mx-auto px-3 pt-4 pb-28">
+      <main className={`max-w-xl mx-auto px-3 pt-4 ${hideNav ? 'pb-20' : 'pb-28'}`}>
         <Outlet />
       </main>
-      <BottomNav />
+      {!hideNav && <BottomNav />}
     </div>
   );
 }

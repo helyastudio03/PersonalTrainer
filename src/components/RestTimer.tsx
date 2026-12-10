@@ -49,7 +49,7 @@ export function RestTimer({
       role="timer"
       aria-live={finished ? 'assertive' : 'off'}
       className="fixed inset-x-0 z-30 px-3"
-      style={{ bottom: 'calc(env(safe-area-inset-bottom) + 4.85rem)' }}
+      style={{ bottom: 'calc(env(safe-area-inset-bottom) + var(--nav-offset, 4.85rem))' }}
     >
       <div
         className={`max-w-xl mx-auto flex items-center gap-2 rounded-xl px-3 py-1.5 shadow-lg border ${
