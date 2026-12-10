@@ -315,7 +315,8 @@ export function SessionCard({
                 {e.exerciseName}
                 {e.variantOf && <span className="text-ash-400 italic"> (var. de {e.variantOf})</span>}
               </span>
-              {/* Colonne des records (vide sans record), puis la performance alignée à droite. */}
+              <span className="text-right whitespace-nowrap font-medium">{formatSetsSummary(e.sets)}</span>
+              {/* Petite colonne à droite des performances : l'étoile en cas de record (vide sinon). */}
               <span
                 className="inline-flex items-center self-center"
                 style={{ color: RECORD_COLOR }}
@@ -329,7 +330,6 @@ export function SessionCard({
                 {/* Juste l'étoile (le détail reste lu par les lecteurs d'écran). */}
                 {records.length > 0 && <RecordStar />}
               </span>
-              <span className="text-right whitespace-nowrap font-medium">{formatSetsSummary(e.sets)}</span>
               {e.notes && <span className="col-start-2 col-span-3 text-ash-500 italic">{e.notes}</span>}
             </Row>
           );
