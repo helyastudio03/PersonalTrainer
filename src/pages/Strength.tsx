@@ -298,7 +298,7 @@ export default function Strength({ appData, draftStore }: { appData: UseAppData;
           {monthGroups.length === 0 ? (
             <EmptyState>Aucune séance pour ce filtre.</EmptyState>
           ) : (
-          <div ref={listRef} className="space-y-4">
+          <div ref={listRef} className="space-y-2">
             {wheels && (
               <div
                 ref={bandRef}
@@ -309,7 +309,8 @@ export default function Strength({ appData, draftStore }: { appData: UseAppData;
             )}
             {monthGroups.map((group) => (
               <div key={group.key} className="space-y-2">
-                <h2 className="text-sm font-semibold text-ash-600 uppercase tracking-wide border-b border-ash-200 pb-1">
+                {/* Le mois est donné par les roulettes : titre gardé pour les lecteurs d'écran. */}
+                <h2 className="sr-only">
                   {group.label}
                 </h2>
                 {group.sessions.map((s) => (
