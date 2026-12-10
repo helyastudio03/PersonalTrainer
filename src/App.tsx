@@ -4,14 +4,14 @@ import Layout from './components/Layout';
 import { useAppData } from './lib/useAppData';
 import { useSharedExerciseFilters } from './lib/useSharedFilters';
 import { useSessionDraft } from './lib/useSessionDraft';
-import Programs from './pages/Programs';
-import Strength from './pages/Strength';
-import Records from './pages/Records';
-import Help from './pages/Help';
+import Programs from './views/Programs';
+import Strength from './views/Strength';
+import Records from './views/Records';
+import Help from './views/Help';
 
 // Progression embarque la bibliothèque de graphiques (la plus lourde) : elle
 // n'est téléchargée qu'à la première ouverture de la page.
-const Progression = lazy(() => import('./pages/Progression'));
+const Progression = lazy(() => import('./views/Progression'));
 
 function App() {
   const appData = useAppData();

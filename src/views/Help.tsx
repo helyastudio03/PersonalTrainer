@@ -169,7 +169,7 @@ export default function Help({ appData }: { appData: UseAppData }) {
           aujourd'hui ? », « squat 100 kilos 8 reps »… Il ne modifie rien seul : chaque proposition se
           confirme d'un toucher ou d'un « oui » (« non » l'écarte). Avec <strong>Lire à voix haute</strong>{' '}
           et le micro, la séance se note sans rien taper : après une demande dictée, le micro se rouvre
-          seul pour entendre ton « oui » ou ton « non ». Sans assistant disponible, la bulle n'apparaît
+          seul à la fin de la réponse (pour un « oui », un « non » ou la suite) ; un silence l'arrête. Sans assistant disponible, la bulle n'apparaît
           pas.
         </p>
       </Section>

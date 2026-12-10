@@ -37,9 +37,11 @@ export interface DictationApi {
 export interface TtsApi {
   speak(text: string, opts?: { language?: string; rate?: number }): Promise<void>;
   stop(): void;
+  /** Facultatif : à appeler pendant un toucher (sur iPhone, un son n'est permis qu'après). */
+  unlock?(): void;
 }
 
-interface Capabilities {
+export interface Capabilities {
   sample: SampleApi;
   dictation: DictationApi;
   tts: TtsApi;
@@ -54,8 +56,19 @@ export function errorCode(error: unknown): string | undefined {
  * La fonction demandée, ou null tant qu'elle n'est pas disponible (elle peut
  * arriver plusieurs secondes après l'ouverture, ou jamais).
  */
+// Hors de claude.ai, une version déployée (Next.js) peut fournir ses propres
+// fonctions, appuyées sur son serveur : voir serverRuntime.ts.
+let fallbacks: Partial<Capabilities> = {};
+
+/** Fonctions à utiliser quand la page n'est pas affichée par claude.ai. */
+export function provideCapabilities(provided: Partial<Capabilities>) {
+  fallbacks = provided;
+}
+
 export function useClaudeCapability<K extends keyof Capabilities>(name: K): Capabilities[K] | null {
-  const [api, setApi] = useState<Capabilities[K] | null>(null);
+  const [api, setApi] = useState<Capabilities[K] | null>(() =>
+    typeof window !== 'undefined' && !window.claude ? (fallbacks[name] ?? null) : null,
+  );
   useEffect(() => {
     const claude = typeof window !== 'undefined' ? window.claude : undefined;
     if (!claude) return;

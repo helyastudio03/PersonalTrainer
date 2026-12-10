@@ -83,7 +83,7 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
             if (device) device.speak(text, onDone);
             else onDone?.();
             setNotice(
-              `La voix de Claude n'a pas pu lire la réponse (${code ?? 'erreur inconnue'})${
+              `La voix n'a pas pu lire la réponse (${code ?? 'erreur inconnue'})${
                 device ? ' : voix du téléphone utilisée.' : '.'
               }`,
             );
@@ -97,6 +97,7 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
         device?.stop();
       },
       unlock() {
+        tts.unlock?.();
         device?.unlock();
       },
     };
@@ -248,7 +249,16 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
             ? 'Ignoré.'
             : `${done.length} propositions ignorées.`;
       setMessages((prev) => [...prev, { role: 'user', text }, { role: 'assistant', text: feedback }]);
-      if (speakAnswers) speaker?.speak(spokenText(feedback));
+      if (speakAnswers && speaker) {
+        speaker.speak(
+          spokenText(feedback),
+          viaVoice
+            ? () => {
+                if (openRef.current) startListening(true);
+              }
+            : undefined,
+        );
+      }
       return;
     }
     if (reply) pending.forEach((card) => ignore(card));
@@ -278,10 +288,11 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
       const answer = result.text.trim() || "C'est noté.";
       setAnswer(answer);
       const asked = newCardsRef.current;
-      // Demande dictée qui appelle un oui/non : le micro se rouvre tout seul
-      // (après la lecture de la réponse), pour répondre sans toucher l'écran.
+      // Conversation à la voix : après une demande dictée, le micro se rouvre
+      // tout seul à la fin de la lecture de la réponse (ou tout de suite, sans
+      // lecture, s'il faut répondre oui ou non). Un silence arrête la boucle.
       const listenBack =
-        viaVoice && asked.length > 0
+        viaVoice && (asked.length > 0 || (speakAnswers && speaker))
           ? () => {
               if (openRef.current) startListening(true);
             }
