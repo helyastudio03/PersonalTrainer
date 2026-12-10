@@ -22,6 +22,7 @@ import {
 } from './sessionDraft';
 import { supersetBlocks, supersetOf } from './supersets';
 import { v4 as uuid } from 'uuid';
+import { formatDecimal } from './format';
 
 export interface AssistantContext {
   data: AppData;
@@ -226,7 +227,7 @@ export type AssistantProposal =
   | { id: string; kind: 'complete_current_set'; label: string };
 
 function formatKg(kg: number): string {
-  return `${String(kg).replace('.', ',')} kg`;
+  return `${formatDecimal(kg)} kg`;
 }
 
 /** Position de la prochaine série à remplir pour cet exercice (1 = première). */

@@ -1,10 +1,9 @@
 import { Suspense, lazy, useCallback } from 'react';
-import { HashRouter, Route, Routes } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import { useAppData } from './lib/useAppData';
 import { useSharedExerciseFilters } from './lib/useSharedFilters';
 import { useSessionDraft } from './lib/useSessionDraft';
-import Dashboard from './pages/Dashboard';
 import Programs from './pages/Programs';
 import Strength from './pages/Strength';
 import Records from './pages/Records';
@@ -35,9 +34,10 @@ function App() {
     <HashRouter>
       <Routes>
         <Route element={<Layout data={appData.data} saveFailed={appData.saveFailed} cloud={appData.cloud} draftStore={draftStore} />}>
-          <Route path="/" element={<Dashboard appData={appData} />} />
+          {/* Séances est la page d'accueil ; l'ancienne adresse y mène encore. */}
+          <Route path="/" element={<Strength appData={appData} draftStore={draftStore} />} />
+          <Route path="/musculation" element={<Navigate to="/" replace />} />
           <Route path="/programmes" element={<Programs appData={appData} onRenameExercise={renameExerciseEverywhere} />} />
-          <Route path="/musculation" element={<Strength appData={appData} draftStore={draftStore} />} />
           <Route
             path="/progression"
             element={

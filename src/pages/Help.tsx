@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Card, RECORD_COLOR, RecordStar } from '../components/ui';
+import { Button, Card, RECORD_COLOR, RecordStar } from '../components/ui';
 import type { AppData } from '../types';
 import type { UseAppData } from '../lib/useAppData';
 import { BackupCard } from '../components/BackupCard';
@@ -38,6 +38,49 @@ function Star({ n }: { n?: number }) {
       {n ?? ''}
       <RecordStar />
     </span>
+  );
+}
+
+/** Suppression de tout l'historique des séances, avec confirmation. */
+function ClearHistoryCard({ appData }: { appData: UseAppData }) {
+  const { data, clearStrengthSessions } = appData;
+  const [confirming, setConfirming] = useState(false);
+  const count = data.strengthSessions.length;
+  if (count === 0) return null;
+  return (
+    <Card className="space-y-2">
+      <h2 className="font-semibold text-ash-800">Supprimer l'historique</h2>
+      {confirming ? (
+        <div role="alert" className="bg-red-50 border border-red-200 rounded-lg p-3 space-y-2">
+          <p className="text-sm text-red-700 font-semibold">Supprimer définitivement les {count} séances ?</p>
+          <div className="flex gap-2">
+            <Button
+              variant="danger"
+              className="h-11 flex-1"
+              onClick={() => {
+                clearStrengthSessions();
+                setConfirming(false);
+              }}
+            >
+              Tout supprimer
+            </Button>
+            <Button variant="secondary" className="h-11 flex-1" onClick={() => setConfirming(false)}>
+              Annuler
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <p className="text-sm text-ash-700">
+            Efface toutes les séances enregistrées (les programmes sont gardés). Exporte d'abord tes données
+            si tu veux pouvoir les récupérer.
+          </p>
+          <Button variant="danger" className="w-full h-11" onClick={() => setConfirming(true)}>
+            Supprimer l'historique
+          </Button>
+        </>
+      )}
+    </Card>
   );
 }
 
@@ -94,20 +137,12 @@ export default function Help({ appData }: { appData: UseAppData }) {
 
       <GroupDivider label="Les pages" />
 
-      <Section title="Accueil">
-        <p>
-          Le bouton <strong>▶ Démarrer la séance</strong> lance directement le prochain jour du programme
-          actif (ou reprend la séance en cours) ; toucher <strong>Programme : …</strong> ouvre les programmes. Ensuite : le{' '}
-          <strong>calendrier</strong> du mois (touche un jour coloré
-          pour ouvrir cette séance) et <strong>records récents</strong>.
-        </p>
-      </Section>
-
       <Section title="Séances">
         <SubHeading>Enregistrer</SubHeading>
         <p>
-          <strong>▶ Démarrer la séance</strong> prépare le prochain jour du programme actif, exercices
-          déjà remplis ; le lien <strong>ou séance vierge</strong>, juste dessous, part de zéro. Un exercice à la fois est ouvert :
+          C'est la page d'ouverture de l'app. <strong>▶ Démarrer la séance</strong> prépare le prochain
+          jour du programme actif, exercices déjà remplis (ou reprend la séance en cours) ; juste dessous,{' '}
+          <strong>Programme : …</strong> ouvre les programmes et <strong>Séance vierge</strong> part de zéro. Un exercice à la fois est ouvert :
           règle poids et répétitions avec – / +, puis <strong>Set fait ✓</strong> passe au suivant.
           En haut, une ligne « nom · date ✎ » : touche-la pour changer la date, le nom, le programme ou
           le jour. Après le dernier set, le gros bouton devient <strong>Terminer la séance ✓</strong>{' '}
@@ -149,7 +184,7 @@ export default function Help({ appData }: { appData: UseAppData }) {
 
       <Section title="Programmes">
         <p>
-          On y accède depuis l'Accueil (en touchant <strong>Programme : …</strong>), ou par les liens des conseils en haut de
+          On y accède depuis Séances (en touchant <strong>Programme : …</strong>), ou par les liens des conseils en haut de
           cette page.
         </p>
         <p>
@@ -212,7 +247,7 @@ export default function Help({ appData }: { appData: UseAppData }) {
         </p>
         <p>
           Quand la dernière tentative n'a pas retrouvé le niveau du record, une ligne l'indique : par
-          exemple « ↘ 52.5kg le 29/11/26 ». Les exercices où tu as battu un record dernièrement
+          exemple « ↘ 52,5kg le 29/11/26 ». Les exercices où tu as battu un record dernièrement
           sont en premier.
         </p>
       </Section>
@@ -262,7 +297,7 @@ export default function Help({ appData }: { appData: UseAppData }) {
       <Section title="Étoile et flèche">
         <ul className="list-disc pl-5 space-y-1">
           <li>
-            <strong>Étoile</strong> (Séances, Accueil, Progression) : record personnel battu. Plusieurs
+            <strong>Étoile</strong> (Séances, Progression) : record personnel battu. Plusieurs
             records le même jour = un chiffre devant l'étoile.
           </li>
           <li>
@@ -282,6 +317,7 @@ export default function Help({ appData }: { appData: UseAppData }) {
 
       <GroupDivider label="Sauvegarde" />
       <BackupCard appData={appData} />
+      <ClearHistoryCard appData={appData} />
     </div>
   );
 }

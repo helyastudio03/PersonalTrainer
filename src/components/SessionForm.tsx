@@ -25,6 +25,7 @@ import {
   updateDraftSet,
   type SessionDraft,
 } from '../lib/sessionDraft';
+import { formatDecimal } from '../lib/format';
 
 // Normalise un nom d'exercice pour comparaison (casse, espaces multiples,
 // espaces en bord) afin d'éviter de traiter "développé couché" et
@@ -33,9 +34,6 @@ function normalizeExerciseName(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
-function formatWeight(kg: number) {
-  return String(kg).replace('.', ',');
-}
 
 type Update = (updater: (draft: SessionDraft) => SessionDraft) => void;
 
@@ -437,7 +435,7 @@ export function SessionForm({
                   {lastPerformance && (
                     <p className="text-xs text-ash-500">
                       Dernière fois ({formatShortDate(lastPerformance.date)}) :{' '}
-                      {lastPerformance.sets.map((s) => `${formatWeight(s.weightKg)}×${s.reps}`).join(' · ')}
+                      {lastPerformance.sets.map((s) => `${formatDecimal(s.weightKg)}×${s.reps}`).join(' · ')}
                     </p>
                   )}
                   <div className="flex gap-2">
@@ -506,7 +504,7 @@ export function SessionForm({
                           value={s.weightKg}
                           step={2.5}
                           decimal
-                          placeholder={lastSet ? formatWeight(lastSet.weightKg) : 'kg'}
+                          placeholder={lastSet ? formatDecimal(lastSet.weightKg) : 'kg'}
                           muted={isSuggested(draft, s.id)}
                           onChange={(weightKg) => updateSet(ex.id, s.id, { weightKg })}
                         />

@@ -1,5 +1,6 @@
 import { addDays, todayLocal, toLocalDateString } from './dates';
 import type { AppData, MuscleGroup, Program, ProgramDay, StrengthSession, StrengthSet } from '../types';
+import { formatDecimal } from './format';
 
 export function formatRepRange(min: number, max: number): string {
   return min === max ? `${min}` : `${min}-${max}`;
@@ -19,7 +20,7 @@ export function formatSetsSummary(sets: StrengthSet[]): string {
       groups.push({ weightKg: s.weightKg, reps: [s.reps] });
     }
   }
-  return groups.map((g) => `${g.weightKg}kg×${g.reps.join('-')}`).join('   ');
+  return groups.map((g) => `${formatDecimal(g.weightKg)}kg×${g.reps.join('-')}`).join('   ');
 }
 
 // Records personnels par couple (répétitions, poids): pour chaque exercice
@@ -145,7 +146,7 @@ export function getStrengthPRsByWeightReps(sessions: StrengthSession[]): WeightR
 // Regroupe les records (poids, reps) effectivement battus (progression par
 // rapport au précédent record, donc previousMaxReps non nul) par exercice et
 // par date, pour afficher une étoile sur les séries concernées et détailler
-// quel(s) record(s) ont été battus ce jour-là (page Séances, Accueil).
+// quel(s) record(s) ont été battus ce jour-là (page Séances).
 export function getRecordsByExerciseDate(sessions: StrengthSession[]): Map<string, WeightRepsRecord[]> {
   const map = new Map<string, WeightRepsRecord[]>();
   for (const r of getStrengthPRsByWeightReps(sessions)) {
@@ -410,7 +411,7 @@ export function getProgressionLines(
           period,
           (weightKg) => weightKg,
           (_weightKg, reps) => reps,
-          (weightKg) => `${weightKg}kg`,
+          (weightKg) => `${formatDecimal(weightKg)}kg`,
         ),
       );
     } else {

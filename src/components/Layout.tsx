@@ -19,11 +19,10 @@ const icon = (d: string) => (
 );
 
 // Barre d'onglets en bas de l'écran (usage au téléphone, à portée de pouce).
-// Programmes, peu visité une fois le programme fait, s'ouvre depuis l'accueil
-// (« Programme : … »).
+// Séances sert d'accueil. Programmes, peu visité une fois le programme fait,
+// s'ouvre depuis Séances (« Programme : … »).
 const navItems: NavItem[] = [
-  { to: '/', label: 'Accueil', end: true, icon: icon('M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5') },
-  { to: '/musculation', label: 'Séances', icon: icon('M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10') },
+  { to: '/', label: 'Séances', end: true, icon: icon('M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10') },
   { to: '/progression', label: 'Progression', icon: icon('M4 19h16M5 15l4-4 3 3 6-7M14 7h4v4') },
   { to: '/records', label: 'Records', icon: icon('M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6') },
 ];
@@ -159,7 +158,7 @@ export default function Layout({
         <div role="alert" className="bg-red-50 border-b border-red-200 text-red-800 text-sm">
           <p className="max-w-xl mx-auto px-4 py-2">
             ⚠️ Le navigateur refuse d'enregistrer les données (stockage plein ou bloqué). Tes dernières
-            modifications seront perdues en fermant la page : exporte tes données depuis l'Accueil.
+            modifications seront perdues en fermant la page : exporte tes données depuis l'Aide (Sauvegarde).
           </p>
         </div>
       )}

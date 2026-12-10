@@ -63,7 +63,7 @@ export function getOnboardingChecklist(): Suggestion[] {
     {
       id: 'onboarding-3',
       text: 'Démarre ta première séance.',
-      linkTo: '/musculation',
+      linkTo: '/',
       linkLabel: 'Séances',
     },
     {
@@ -96,7 +96,7 @@ export function getContextualSuggestions(data: AppData, today: Date = new Date()
       suggestions.push({
         id: 'active-no-sessions',
         text: `Le programme "${activeProgram.name}" est actif mais aucune séance n'a encore été loguée avec. Démarre ta première séance.`,
-        linkTo: '/musculation',
+        linkTo: '/',
         linkLabel: 'Séances',
       });
     } else {
@@ -109,7 +109,7 @@ export function getContextualSuggestions(data: AppData, today: Date = new Date()
           text: suggestedDay
             ? `Ça fait ${gap} jours depuis ta dernière séance. Prochaine séance suggérée : "${suggestedDay.name}".`
             : `Ça fait ${gap} jours depuis ta dernière séance.`,
-          linkTo: '/musculation',
+          linkTo: '/',
           linkLabel: 'Séances',
         });
       }

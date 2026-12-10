@@ -29,6 +29,7 @@ import {
   PROGRESSION_METRIC_LABELS,
 } from '../lib/records';
 import type { ProgressionMetric } from '../lib/records';
+import { formatDecimal } from '../lib/format';
 
 const METRICS: ProgressionMetric[] = ['reps', 'weight', 'volume', 'e1rm', 'sets'];
 
@@ -73,7 +74,7 @@ function renderTooltipContent(metric: ProgressionMetric) {
         <p className="font-semibold text-ash-700">{label}</p>
         {payload.map((entry, i) => (
           <p key={typeof entry.dataKey === 'string' ? entry.dataKey : i} style={{ color: entry.color }}>
-            <span className="font-medium">{entry.name}</span> : {entry.value}
+            <span className="font-medium">{entry.name}</span> : {typeof entry.value === 'number' ? formatDecimal(entry.value) : entry.value}
             {unit}
           </p>
         ))}
@@ -220,7 +221,7 @@ export default function Progression({
             <LineChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
               <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
               <XAxis dataKey="label" fontSize={11} minTickGap={16} tickFormatter={formatAxisLabel} />
-              <YAxis fontSize={11} width={44} allowDecimals={false} />
+              <YAxis fontSize={11} width={44} allowDecimals={false} tickFormatter={(v: number) => formatDecimal(v)} />
               <Tooltip content={renderTooltipContent(metric)} />
               <Legend wrapperStyle={{ fontSize: 12 }} />
               {lines.map((line, i) => {

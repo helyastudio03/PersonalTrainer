@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { v4 as uuid } from 'uuid';
 import type { UseAppData } from '../lib/useAppData';
 import type { StrengthSession } from '../types';
@@ -39,28 +39,13 @@ export default function Strength({ appData, draftStore }: { appData: UseAppData;
     updateStrengthSession,
     deleteStrengthSession,
     restoreStrengthSession,
-    clearStrengthSessions,
   } = appData;
   // Dernière suppression, annulable quelques secondes.
   const [undo, setUndo] = useState<{ message: string; restore: () => void; key: number } | null>(null);
   const closeUndo = useCallback(() => setUndo(null), []);
   // Séance en cours de saisie (null : formulaire fermé), reprise au rechargement.
-  // « Démarrer la séance » depuis l'accueil ouvre directement la saisie.
-  const location = useLocation();
-  const navigate = useNavigate();
-  const navState = location.state as { startSession?: boolean; goToDate?: string } | null;
-  const startRequested = navState?.startSession === true;
-  // Jour touché dans le calendrier de l'accueil : on ouvre l'historique à cette date.
-  const [dateRequested] = useState(() => navState?.goToDate ?? null);
-  // La séance en cours est partagée avec l'assistant (et gardée sur l'appareil).
+  // Elle est partagée avec l'assistant (et gardée sur l'appareil).
   const { draft, setDraft } = draftStore;
-  const startHandled = useRef(false);
-  useEffect(() => {
-    if (startHandled.current) return;
-    startHandled.current = true;
-    if (startRequested && !draft) setDraft(buildSuggestedDraft(data));
-  }, [startRequested, draft, data, setDraft]);
-  const [confirmingClear, setConfirmingClear] = useState(false);
   const exerciseMuscleGroups = useMemo(
     () => getExerciseMuscleGroups(data),
     [data],
@@ -70,11 +55,6 @@ export default function Strength({ appData, draftStore }: { appData: UseAppData;
     [data.strengthSessions],
   );
   const [programFilter, setProgramFilter] = useState<string[]>([]);
-
-  useEffect(() => {
-    // On oublie la demande pour qu'un retour arrière ne relance pas de séance.
-    if (startRequested || navState?.goToDate) navigate('.', { replace: true, state: null });
-  }, [startRequested, navState?.goToDate, navigate]);
 
   const activeProgram = data.programs.find((p) => p.id === data.activeProgramId);
   const suggestedDay = activeProgram ? suggestNextProgramDay(activeProgram, data.strengthSessions) : null;
@@ -100,11 +80,6 @@ export default function Strength({ appData, draftStore }: { appData: UseAppData;
 
   function startSuggestedSession() {
     setDraft(buildSuggestedDraft(data));
-  }
-
-  function clearHistory() {
-    clearStrengthSessions();
-    setConfirmingClear(false);
   }
 
   function duplicateSession(session: StrengthSession) {
@@ -160,7 +135,7 @@ export default function Strength({ appData, draftStore }: { appData: UseAppData;
   // Roulettes année / mois / semaine / jour : la date sélectionnée suit le
   // défilement de la liste, et tourner une roulette fait défiler la liste.
   const historyDates = useMemo(() => distinctDatesDesc(filteredHistory.map((s) => s.date)), [filteredHistory]);
-  const [pickedDate, setPickedDate] = useState<string | null>(dateRequested);
+  const [pickedDate, setPickedDate] = useState<string | null>(null);
   const selectedDate = pickedDate && historyDates.includes(pickedDate) ? pickedDate : historyDates[0];
   const wheels = selectedDate ? buildTimelineWheels(historyDates, selectedDate) : null;
   const bandRef = useRef<HTMLDivElement>(null);
@@ -196,13 +171,6 @@ export default function Strength({ appData, draftStore }: { appData: UseAppData;
     }
     window.scrollTo({ top, behavior });
   }
-
-  // Arrivée depuis le calendrier de l'accueil : défile jusqu'à la séance.
-  const goToDateRef = useRef(goToDate);
-  goToDateRef.current = goToDate;
-  useEffect(() => {
-    if (dateRequested) goToDateRef.current('day', dateRequested, 'instant');
-  }, [dateRequested]);
 
   useEffect(() => {
     let frame = 0;
@@ -260,15 +228,26 @@ export default function Strength({ appData, draftStore }: { appData: UseAppData;
           <Button className="w-full h-12 text-base" onClick={startSuggestedSession}>
             {suggestedDay ? `▶ Démarrer la séance « ${suggestedDay.name.trim()} »` : '+ Nouvelle séance'}
           </Button>
-          {activeProgram && (
-            <button
-              type="button"
-              className="block mx-auto min-h-9 px-3 text-sm text-ash-600 underline underline-offset-2 active:text-ember-700"
-              onClick={() => setDraft(newDraft())}
-            >
-              ou séance vierge
-            </button>
-          )}
+          <div className="flex items-center justify-between gap-2 text-sm text-ash-600">
+            <Link to="/programmes" className="min-w-0 min-h-9 px-0.5 flex items-center active:text-ember-700">
+              {activeProgram ? (
+                <span className="truncate">
+                  Programme : <span className="font-medium underline underline-offset-2">{activeProgram.name}</span>
+                </span>
+              ) : (
+                <span className="truncate underline underline-offset-2">Choisir un programme</span>
+              )}
+            </Link>
+            {activeProgram && (
+              <button
+                type="button"
+                className="shrink-0 min-h-9 px-0.5 underline underline-offset-2 active:text-ember-700"
+                onClick={() => setDraft(newDraft())}
+              >
+                Séance vierge
+              </button>
+            )}
+          </div>
         </div>
       )}
       {/* Pendant la saisie, seule la séance en cours est affichée. */}
@@ -341,29 +320,6 @@ export default function Strength({ appData, draftStore }: { appData: UseAppData;
         </>
       )}
 
-      {!draft && sortedSessions.length > 0 && (
-        <div className="pt-4 border-t border-ash-200">
-          {confirmingClear ? (
-            <div role="alert" className="bg-red-50 border border-red-200 rounded-lg p-3 space-y-2">
-              <p className="text-sm text-red-700 font-semibold">
-                Supprimer définitivement les {sortedSessions.length} séances ?
-              </p>
-              <div className="flex gap-2">
-                <Button variant="danger" className="h-11 flex-1" onClick={clearHistory}>
-                  Tout supprimer
-                </Button>
-                <Button variant="secondary" className="h-11 flex-1" onClick={() => setConfirmingClear(false)}>
-                  Annuler
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <Button variant="danger" className="w-full h-11" onClick={() => setConfirmingClear(true)}>
-              Supprimer l'historique
-            </Button>
-          )}
-        </div>
-      )}
       {!draft && <div ref={spacerRef} aria-hidden />}
       {undo && (
         <UndoToast

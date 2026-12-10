@@ -458,7 +458,7 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
                 type="button"
                 onClick={() => {
                   close();
-                  navigate('/musculation');
+                  navigate('/');
                 }}
                 className="mx-4 mb-2 h-10 rounded-lg border border-ember-300 text-sm font-semibold text-ember-700 shrink-0"
               >

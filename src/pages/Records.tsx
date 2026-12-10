@@ -15,6 +15,7 @@ import {
 } from '../lib/records';
 import { getMuscleGroupColor } from '../lib/muscleColors';
 import { formatShortDate } from '../lib/dates';
+import { formatDecimal } from '../lib/format';
 
 const NO_EXERCISES: string[] = [];
 
@@ -189,12 +190,12 @@ export default function Records({
                 {exerciseRecords.map((r) => (
                   <div key={r.reps} className="contents">
                     <span className="self-stretch py-0.5 pr-2 border-t border-ash-100 font-semibold tabular-nums">{r.reps}</span>
-                    <span className="self-stretch py-0.5 pr-2 border-t border-ash-100 whitespace-nowrap">{r.maxWeight} kg</span>
+                    <span className="self-stretch py-0.5 pr-2 border-t border-ash-100 whitespace-nowrap">{formatDecimal(r.maxWeight)} kg</span>
                     <span className="self-stretch py-0.5 pr-2 border-t border-ash-100 text-ash-600 whitespace-nowrap">
                       {formatShortDate(r.date)}
                     </span>
                     <span className="self-stretch py-0.5 border-t border-ash-100 text-right text-[11px] min-[400px]:text-xs leading-5 text-ash-500 whitespace-nowrap">
-                      {r.lastWeight < r.maxWeight && `↘ ${r.lastWeight}kg le ${formatShortDate(r.lastDate)}`}
+                      {r.lastWeight < r.maxWeight && `↘ ${formatDecimal(r.lastWeight)}kg le ${formatShortDate(r.lastDate)}`}
                     </span>
                   </div>
                 ))}

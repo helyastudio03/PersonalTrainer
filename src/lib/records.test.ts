@@ -48,7 +48,7 @@ describe('formatage', () => {
 
   it('formatSetsSummary regroupe les séries consécutives au même poids', () => {
     const e = entry('X', [[8, 67.5], [8, 67.5], [6, 67.5], [5, 70]]);
-    expect(formatSetsSummary(e.sets)).toBe('67.5kg×8-8-6   70kg×5');
+    expect(formatSetsSummary(e.sets)).toBe('67,5kg×8-8-6   70kg×5');
     expect(formatSetsSummary([])).toBe('');
   });
 
@@ -173,7 +173,7 @@ describe('progression', () => {
 
   it('décomposition : une courbe de reps par poids', () => {
     const lines = getProgressionLines(sessions, ['Squat'], 'reps', 'session');
-    expect(lines.map((l) => l.label)).toEqual(['Squat 90kg', 'Squat 95kg', 'Squat 100kg', 'Squat 102.5kg']);
+    expect(lines.map((l) => l.label)).toEqual(['Squat 90kg', 'Squat 95kg', 'Squat 100kg', 'Squat 102,5kg']);
   });
 
   it('mergeProgressionLines aligne les courbes par libellé', () => {

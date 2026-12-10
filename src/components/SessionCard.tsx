@@ -8,6 +8,7 @@ import { formatShortDate } from '../lib/dates';
 import { formatSetsSummary } from '../lib/records';
 import type { WeightRepsRecord } from '../lib/records';
 import { getMuscleGroupColor } from '../lib/muscleColors';
+import { formatDecimal } from '../lib/format';
 
 const selectClassName =
   'w-full h-11 px-3 rounded-lg border border-ash-300 bg-white text-base';
@@ -312,14 +313,14 @@ export function SessionCard({
                 style={{ color: RECORD_COLOR }}
                 aria-label={
                   records.length > 0
-                    ? `Record : ${records.map((r) => `${r.weightKg} kg, ${r.previousMaxReps}→${r.maxReps} reps`).join(' ; ')}`
+                    ? `Record : ${records.map((r) => `${formatDecimal(r.weightKg)} kg, ${r.previousMaxReps}→${r.maxReps} reps`).join(' ; ')}`
                     : undefined
                 }
               >
                 {records.map((r) => (
                   <span key={r.weightKg} className="inline-flex items-center gap-0.5">
                     <RecordStar />
-                    {(records.length > 1 ? `${r.weightKg}kg ` : '') + `${r.previousMaxReps}→${r.maxReps}`}
+                    {(records.length > 1 ? `${formatDecimal(r.weightKg)}kg ` : '') + `${r.previousMaxReps}→${r.maxReps}`}
                   </span>
                 ))}
               </span>
