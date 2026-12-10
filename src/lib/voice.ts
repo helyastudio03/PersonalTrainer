@@ -80,21 +80,8 @@ export interface Speaker {
   unlock(): void;
 }
 
-// Voix françaises d'homme connues (iPhone, Android, Windows, Mac) : « Thomas »,
-// « Daniel », « Henri », les voix Google « frd »…
-const MALE_VOICE = /\b(thomas|daniel|jacques|nicolas|henri|paul|r[ée]my|antoine|mathieu|gilles|f[ée]lix|claude|jean|male|homme)\b|-frd-|-fre-/i;
-
-/** Voix d'homme française si le téléphone en a une, sinon la première voix française. */
-export function pickVoice(voices: { lang?: string; name: string }[], male: boolean) {
-  const fr = voices.filter((v) => v.lang?.toLowerCase().replace('_', '-').startsWith('fr'));
-  return (male ? fr.find((v) => MALE_VOICE.test(v.name)) : undefined) ?? fr[0];
-}
-
-/**
- * Synthèse vocale du téléphone, en français. `loud()` : coach beauf, une voix
- * d'homme grave et rapide.
- */
-export function deviceSpeaker(loud: () => boolean = () => false): Speaker | null {
+/** Synthèse vocale du téléphone, en français. */
+export function deviceSpeaker(): Speaker | null {
   if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
     return null;
   }
@@ -102,14 +89,8 @@ export function deviceSpeaker(loud: () => boolean = () => false): Speaker | null
   const utterance = (text: string) => {
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'fr-FR';
-    const beauf = loud();
-    if (beauf) {
-      u.rate = 1.35;
-      u.pitch = 0.5;
-      u.volume = 1;
-    }
-    const voice = pickVoice(synth.getVoices(), beauf);
-    if (voice) u.voice = voice as SpeechSynthesisVoice;
+    const voice = synth.getVoices().find((v) => v.lang?.toLowerCase().replace('_', '-').startsWith('fr'));
+    if (voice) u.voice = voice;
     return u;
   };
   return {

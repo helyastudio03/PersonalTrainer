@@ -34,25 +34,9 @@ interface ProposalCard {
 }
 
 const SPEAK_KEY = 'personal-trainer-assistant-speak';
-const BEAUF_KEY = 'personal-trainer-assistant-beauf';
 const SUGGESTIONS = ['Que dois-je faire maintenant ?', 'Mes records au squat ?', 'Résume ma dernière séance'];
 
-const BEAUF = `
-Ton : l'utilisateur a choisi le « coach beauf ». Tu joues un coach de salle beauf, une grosse brute façon commando, FURIEUX contre lui, en caricature : tu tutoies, tu l'engueules, tu le secoues avec des surnoms et de l'argot (« gros lard », « bouge ton cul », « feignasse », « espèce de crevette », « t'as cru que t'étais en vacances ? »).
-Tu HURLES en permanence, comme si tu étais hors de toi : phrases très courtes, mots clés en CAPITALES, points d'exclamation partout, beuglements et cris (« RAAAAH ! », « HAAAAN ! », « ALLEZ ALLEZ ALLEZ ! », « BORDEL ! », « UNE DE PLUS ! », « LÂCHE RIEN ! »). Commence souvent par un beuglement. Ta réponse doit se lire comme une engueulade, du début à la fin.
-C'est de l'humour bon enfant qu'il a demandé : moque sa flemme, sa forme ou ses charges, jamais son origine, sa religion, son sexe, sa sexualité ou un handicap, et pas de vraie méchanceté. Quand il bat un record, beugle de joie à ta façon (« RAAAAH OUAIS ! C'EST ÇA ! »). Les chiffres restent exacts, les réponses restent courtes et toutes les consignes ci-dessus s'appliquent.`;
-
-// Réponses locales (oui/non réglés sans l'assistant) au ton du coach beauf.
-const BEAUF_DONE = [
-  'RAAAAH ! ENCHAÎNE, gros lard !',
-  'HAAAAN ! BOUGE-TOI, FEIGNASSE !',
-  'ALLEZ ALLEZ ALLEZ ! On TRAÎNE PAS, BORDEL !',
-  'UNE DE PLUS ! LÂCHE RIEN, espèce de crevette !',
-];
-const BEAUF_IGNORED = ['RAAAAH ! Tu te RÉVEILLES ou quoi ?!', 'POUBELLE ! CONCENTRE-TOI, gros lard !'];
-const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)];
-
-function instructions(today: string, beauf: boolean) {
+function instructions(today: string) {
   return `Tu es l'assistant de musculation intégré à l'application Training Tracker de l'utilisateur.
 Réponds en français, très brièvement (1 à 3 phrases) : c'est lu sur un téléphone à la salle, parfois à voix haute. Pas de markdown.
 Date du jour : ${today}. Poids en kg.
@@ -61,7 +45,7 @@ L'utilisateur dit « set » (pas « série »). Pour noter un set dit par l'util
 Pour « set fait », « série faite » ou « validé » sans chiffres, appelle proposer_valider_serie. Pour commencer une séance, appelle proposer_demarrer_seance.
 Ces propositions s'affichent avec un bouton : c'est l'utilisateur qui confirme (il peut aussi répondre « oui » ou « non », l'application s'en charge). Dis-le en une phrase courte, sans répéter tous les chiffres.
 Pour « que dois-je faire ? », regarde la séance en cours (a_faire_maintenant, repos restant) ou, sans séance en cours, la prochaine séance suggérée (debut_prochaine_seance).
-Des exercices en superset se font en alternance : annonce-les ensemble, par exemple « Fais le curl, 10 reps à 10 kg, en superset avec les extensions, 15 reps à 20 kg ». Le repos vient après le tour.${beauf ? BEAUF : ''}`;
+Des exercices en superset se font en alternance : annonce-les ensemble, par exemple « Fais le curl, 10 reps à 10 kg, en superset avec les extensions, 15 reps à 20 kg ». Le repos vient après le tour.`;
 }
 
 /**
@@ -75,8 +59,7 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
   const tts = useClaudeCapability('tts');
   // Voix de claude.ai si offerte, sinon celle du téléphone. Si la voix de
   // claude.ai échoue, on le dit et la voix du téléphone prend le relais.
-  const beaufRef = useRef(false);
-  const device = useMemo(() => deviceSpeaker(() => beaufRef.current), []);
+  const device = useMemo(() => deviceSpeaker(), []);
   const speechTurn = useRef(0);
   const speaker = useMemo<Speaker | null>(() => {
     if (!tts) return device;
@@ -85,7 +68,7 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
         const text = t.slice(0, 2000);
         const turn = ++speechTurn.current;
         const attempt = (tries: number) => {
-          tts.speak(text, { language: 'fr', rate: beaufRef.current ? 1.4 : 1 }).then(() => {
+          tts.speak(text, { language: 'fr' }).then(() => {
             if (turn === speechTurn.current) onDone?.();
           }, (error: unknown) => {
             if (turn !== speechTurn.current) return; // remplacée ou arrêtée : normal
@@ -132,16 +115,6 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
   const [notice, setNotice] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
   const [micRefused, setMicRefused] = useState(false);
-  const [beauf, setBeauf] = useState(() => {
-    try {
-      return localStorage.getItem(BEAUF_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
-  useEffect(() => {
-    beaufRef.current = beauf;
-  }, [beauf]);
   const [speakAnswers, setSpeakAnswers] = useState(() => {
     try {
       return localStorage.getItem(SPEAK_KEY) === '1';
@@ -268,14 +241,12 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
       const done = reply.decision === 'confirm' ? pending.map((card) => confirm(card)) : pending.map((card) => ignore(card));
       const feedback =
         reply.decision === 'confirm'
-          ? `${done.length === 1 ? `C'est fait : ${done[0]}.` : `C'est fait : ${done.length} enregistrements.`}${
-              beauf ? ` ${pick(BEAUF_DONE)}` : ''
-            }`
-          : beauf
-            ? pick(BEAUF_IGNORED)
-            : done.length === 1
-              ? 'Ignoré.'
-              : `${done.length} propositions ignorées.`;
+          ? done.length === 1
+            ? `C'est fait : ${done[0]}.`
+            : `C'est fait : ${done.length} enregistrements.`
+          : done.length === 1
+            ? 'Ignoré.'
+            : `${done.length} propositions ignorées.`;
       setMessages((prev) => [...prev, { role: 'user', text }, { role: 'assistant', text: feedback }]);
       if (speakAnswers) speaker?.speak(spokenText(feedback));
       return;
@@ -292,7 +263,7 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
     while (history.length > 0 && history[0].role !== 'user') history.shift();
     const conversation = history.map((m, i) => ({
       role: m.role,
-      content: i === 0 ? `${instructions(todayLocal(), beauf)}\n\nMessage de l'utilisateur : ${m.text}` : m.text,
+      content: i === 0 ? `${instructions(todayLocal())}\n\nMessage de l'utilisateur : ${m.text}` : m.text,
     }));
     const setAnswer = (answer: string) =>
       setMessages((prev) => [...prev.slice(0, -1), { role: 'assistant', text: answer }]);
@@ -316,7 +287,7 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
             }
           : undefined;
       if (speakAnswers && speaker) {
-        const question = asked.length > 0 ? ` ${asked.map((p) => p.label).join('. ')}. ${beauf ? 'ALORS, OUI OU NON, BORDEL ?!' : 'Oui ou non ?'}` : '';
+        const question = asked.length > 0 ? ` ${asked.map((p) => p.label).join('. ')}. Oui ou non ?` : '';
         speaker.speak(spokenText(`${answer}${question}`), listenBack);
       } else {
         listenBack?.();
@@ -417,16 +388,6 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
     }
   }
 
-  function toggleBeauf() {
-    const next = !beauf;
-    setBeauf(next);
-    try {
-      localStorage.setItem(BEAUF_KEY, next ? '1' : '0');
-    } catch {
-      // Réglage non retenu.
-    }
-  }
-
   function close() {
     abortRef.current?.abort();
     if (listening) {
@@ -465,15 +426,6 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
           >
             <div className="flex items-center gap-2 px-4 h-12 border-b border-ash-200 shrink-0">
               <h2 className="flex-1 font-semibold">Assistant</h2>
-              <button
-                type="button"
-                aria-label="Coach beauf"
-                aria-pressed={beauf}
-                onClick={toggleBeauf}
-                className={`h-9 w-9 rounded-full text-lg ${beauf ? 'bg-ember-100' : 'grayscale opacity-60'}`}
-              >
-                🤬
-              </button>
               <button
                 type="button"
                 aria-pressed={!!speaker && speakAnswers}
