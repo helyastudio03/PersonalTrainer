@@ -13,8 +13,10 @@ import {
   listAllExerciseNames,
 } from '../lib/records';
 import { generateFakeSessions } from '../lib/fakeData';
-import { getInvalidRepRangeIds } from '../lib/programs';
-import { RenameExerciseDialog } from '../components/RenameExerciseDialog';
+import { findExerciseRenames, getInvalidRepRangeIds } from '../lib/programs';
+import type { ExerciseRename } from '../lib/programs';
+import { RenameScopeDialog } from '../components/RenameScopeDialog';
+import type { RenameScope } from '../components/RenameScopeDialog';
 import { getMuscleGroupColor } from '../lib/muscleColors';
 
 const EXERCISE_DATALIST_ID = 'known-exercise-names';
@@ -219,7 +221,7 @@ export default function Programs({
   const [showForm, setShowForm] = useState(false);
   const [editingProgram, setEditingProgram] = useState<Program | null>(null);
   const [variantsPopup, setVariantsPopup] = useState<string | null>(null);
-  const [showRename, setShowRename] = useState(false);
+  const [pendingRenames, setPendingRenames] = useState<ExerciseRename[] | null>(null);
   const [confirmingDayId, setConfirmingDayId] = useState<string | null>(null);
   const [drag, setDrag] = useState<{ id: string; dayId: string } | null>(null);
   const draggingTargetId = drag?.id ?? null;
@@ -385,10 +387,31 @@ export default function Programs({
   function submit() {
     if (!canSubmit) return;
     if (editingProgram) {
-      updateProgram({ ...editingProgram, ...draft });
+      // Un exercice renommé dont l'ancien nom sert ailleurs : on demande d'abord
+      // si le nouveau nom vaut partout ou seulement dans ce programme.
+      const renames = findExerciseRenames(data, editingProgram.id, editingProgram.strengthTargets, draft.strengthTargets);
+      if (renames.length > 0) {
+        setPendingRenames(renames);
+        return;
+      }
+    }
+    save(new Map());
+  }
+
+  function save(scopes: Map<string, RenameScope>) {
+    if (editingProgram) {
+      const originalNames = new Map(editingProgram.strengthTargets.map((t) => [t.id, t.exerciseName]));
+      const everywhere = (pendingRenames ?? []).filter((r) => scopes.get(r.from) === 'everywhere');
+      const strengthTargets = draft.strengthTargets.map((t) => {
+        const rename = everywhere.find((r) => r.from === originalNames.get(t.id));
+        return rename && t.exerciseName.trim() === rename.to ? { ...t, exerciseName: rename.to } : t;
+      });
+      updateProgram({ ...editingProgram, ...draft, strengthTargets });
+      for (const r of everywhere) onRenameExercise(r.from, r.to);
     } else {
       addProgram(draft);
     }
+    setPendingRenames(null);
     setEditingProgram(null);
     setDraft(emptyDraft());
     setShowForm(false);
@@ -404,12 +427,9 @@ export default function Programs({
 
       <h1 className="text-xl font-bold">Programmes</h1>
       {!showForm && (
-        <div className="grid grid-cols-2 gap-2">
-          <Button className="h-11" onClick={startCreate}>
+        <div>
+          <Button className="w-full h-11" onClick={startCreate}>
             + Nouveau programme
-          </Button>
-          <Button variant="secondary" className="min-h-11 leading-tight" onClick={() => setShowRename(true)}>
-            ✎ Renommer un exercice
           </Button>
         </div>
       )}
@@ -657,8 +677,8 @@ export default function Programs({
         </div>
       )}
 
-      {showRename && (
-        <RenameExerciseDialog data={data} onRename={onRenameExercise} onClose={() => setShowRename(false)} />
+      {pendingRenames && (
+        <RenameScopeDialog renames={pendingRenames} onConfirm={save} onCancel={() => setPendingRenames(null)} />
       )}
 
       {variantsPopup && (

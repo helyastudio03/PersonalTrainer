@@ -79,3 +79,64 @@ export function renameExercise(data: AppData, from: string, to: string): AppData
     ...(data.exerciseMuscleGroups ? { exerciseMuscleGroups: groups } : {}),
   };
 }
+
+export interface ExerciseRename {
+  from: string;
+  to: string;
+  /** Utilisations de l'ancien nom en dehors du programme modifié. */
+  elsewhere: { sessionEntries: number; otherPrograms: number; variantLinks: number };
+  /** Exercice existant de même nom (casse/accents près) avec lequel « partout » fusionnerait. */
+  mergeWith?: string;
+}
+
+/**
+ * Exercices renommés lors de la modification d'un programme et dont l'ancien
+ * nom sert ailleurs (séances, autres programmes) : il faut alors demander si le
+ * changement vaut partout ou seulement dans ce programme.
+ */
+export function findExerciseRenames(
+  data: AppData,
+  programId: string,
+  original: ProgramExerciseTarget[],
+  edited: ProgramExerciseTarget[],
+): ExerciseRename[] {
+  const originalNames = new Map(original.map((t) => [t.id, t.exerciseName]));
+  const targetsByFrom = new Map<string, Set<string>>();
+  for (const t of edited) {
+    const from = originalNames.get(t.id);
+    const to = t.exerciseName.trim();
+    if (from === undefined || !to || to === from) continue;
+    const set = targetsByFrom.get(from) ?? new Set<string>();
+    set.add(to);
+    targetsByFrom.set(from, set);
+  }
+
+  const knownNames = new Set<string>();
+  for (const p of data.programs) for (const t of p.strengthTargets) knownNames.add(t.exerciseName);
+  for (const s of data.strengthSessions) for (const e of s.exercises) knownNames.add(e.exerciseName);
+
+  const renames: ExerciseRename[] = [];
+  for (const [from, tos] of targetsByFrom) {
+    // Un même exercice renommé de deux façons différentes : changement local seulement.
+    if (tos.size !== 1) continue;
+    const [to] = tos;
+    let sessionEntries = 0;
+    let variantLinks = 0;
+    let otherPrograms = 0;
+    for (const p of data.programs) {
+      if (p.id !== programId && p.strengthTargets.some((t) => t.exerciseName === from)) otherPrograms++;
+    }
+    for (const s of data.strengthSessions) {
+      for (const e of s.exercises) {
+        if (e.exerciseName === from) sessionEntries++;
+        if (e.variantOf === from) variantLinks++;
+      }
+    }
+    if (sessionEntries + variantLinks + otherPrograms === 0) continue;
+    const mergeWith = [...knownNames].find(
+      (n) => n !== from && normalizeExerciseName(n) === normalizeExerciseName(to),
+    );
+    renames.push({ from, to, elsewhere: { sessionEntries, otherPrograms, variantLinks }, ...(mergeWith ? { mergeWith } : {}) });
+  }
+  return renames;
+}

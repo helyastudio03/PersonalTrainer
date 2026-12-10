@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AppData, ProgramExerciseTarget } from '../types';
 import { entry, session } from '../test/fixtures';
-import { countExerciseUsage, getInvalidRepRangeIds, hasValidRepRange, renameExercise } from './programs';
+import { countExerciseUsage, findExerciseRenames, getInvalidRepRangeIds, hasValidRepRange, renameExercise } from './programs';
 
 const target = (id: string, min: number, max: number): ProgramExerciseTarget => ({
   id, dayId: 'd', exerciseName: id, muscleGroup: 'Dos', targetSets: 3, targetRepsMin: min, targetRepsMax: max,
@@ -60,5 +60,39 @@ describe('renommer un exercice partout', () => {
   it('ignore un nom vide ou identique', () => {
     expect(renameExercise(data, 'Dips', '  ')).toBe(data);
     expect(renameExercise(data, 'Dips', 'Dips')).toBe(data);
+  });
+});
+
+describe('renommage pendant la modification d’un programme', () => {
+  const named = (id: string, name: string) => ({ ...target(id, 6, 8), exerciseName: name });
+  const original = [named('t1', 'Miliary Press'), named('t2', 'Dips'), named('t3', 'Nouveau')];
+  const data: AppData = {
+    programs: [
+      { id: 'p1', name: 'P', createdAt: '2026-01-01', days: [{ id: 'd', name: 'J1' }], strengthTargets: original },
+      { id: 'p2', name: 'Q', createdAt: '2026-01-01', days: [{ id: 'd', name: 'J1' }], strengthTargets: [named('u1', 'Dips')] },
+    ],
+    strengthSessions: [session('2026-01-05', [entry('Miliary Press', [[8, 40]]), entry('Chin Up', [[8, 0]])])],
+  };
+
+  it('ne demande rien si aucun nom ne change', () => {
+    expect(findExerciseRenames(data, 'p1', original, original)).toEqual([]);
+  });
+
+  it('signale un nom utilisé dans les séances ou un autre programme', () => {
+    const edited = [named('t1', ' Military Press '), named('t2', 'Dips lestés'), named('t3', 'Nouveau')];
+    expect(findExerciseRenames(data, 'p1', original, edited)).toEqual([
+      { from: 'Miliary Press', to: 'Military Press', elsewhere: { sessionEntries: 1, otherPrograms: 0, variantLinks: 0 } },
+      { from: 'Dips', to: 'Dips lestés', elsewhere: { sessionEntries: 0, otherPrograms: 1, variantLinks: 0 } },
+    ]);
+  });
+
+  it('ignore un nom propre à ce programme et les nouveaux exercices', () => {
+    const edited = [...original.slice(0, 2), named('t3', 'Autre'), named('t4', 'Ajouté')];
+    expect(findExerciseRenames(data, 'p1', original, edited)).toEqual([]);
+  });
+
+  it('annonce une fusion avec un exercice existant', () => {
+    const edited = [named('t1', 'chin up'), ...original.slice(1)];
+    expect(findExerciseRenames(data, 'p1', original, edited)[0].mergeWith).toBe('Chin Up');
   });
 });
