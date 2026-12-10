@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Program } from '../types';
 import { entry, session } from '../test/fixtures';
 import {
+  estimateOneRepMax,
   formatMonthLabel,
   formatRepRange,
   formatSetsSummary,
@@ -228,5 +229,33 @@ describe('programme', () => {
       [program],
     );
     expect(rows.map((r) => r.map((x) => x.date.slice(-2)))).toEqual([['01', '02'], ['03'], ['04'], ['05']]);
+  });
+});
+
+describe('1RM estimé', () => {
+  it('formule d\'Epley arrondie à 0,5 kg', () => {
+    expect(estimateOneRepMax(100, 1)).toBe(100);
+    expect(estimateOneRepMax(100, 5)).toBe(116.5); // 116,67
+    expect(estimateOneRepMax(80, 10)).toBe(106.5); // 106,67
+    expect(estimateOneRepMax(60, 12)).toBe(84);
+  });
+
+  it('ignore les séries non exploitables', () => {
+    expect(estimateOneRepMax(60, 13)).toBeNull();
+    expect(estimateOneRepMax(0, 10)).toBeNull();
+    expect(estimateOneRepMax(50, 0)).toBeNull();
+  });
+
+  it('courbe : meilleure série de chaque séance, séances sans série exploitable ignorées', () => {
+    const sessions = [
+      session('2026-03-02', [entry('Squat', [[5, 100], [8, 90]])]), // 116,5 / 114
+      session('2026-03-04', [entry('Squat', [[15, 60]])]), // ignorée
+      session('2026-03-09', [entry('Squat', [[3, 110]])]), // 121
+    ];
+    const [line] = getProgressionLines(sessions, ['Squat'], 'e1rm', 'session');
+    expect(line.points).toEqual([
+      { label: '2026-03-02', value: 116.5, isRecord: true },
+      { label: '2026-03-09', value: 121, isRecord: true },
+    ]);
   });
 });

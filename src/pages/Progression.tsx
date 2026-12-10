@@ -22,11 +22,12 @@ import {
   getProgressionLines,
   listStrengthExerciseNames,
   mergeProgressionLines,
+  E1RM_MAX_REPS,
   PROGRESSION_METRIC_LABELS,
 } from '../lib/records';
 import type { ProgressionMetric, ProgressionPeriod } from '../lib/records';
 
-const METRICS: ProgressionMetric[] = ['reps', 'weight', 'volume'];
+const METRICS: ProgressionMetric[] = ['reps', 'weight', 'volume', 'e1rm'];
 
 const periodLabel: Record<ProgressionPeriod, string> = {
   session: 'Par séance',
@@ -64,7 +65,7 @@ function renderRecordDot(color: string, lineKey: string) {
 }
 
 function renderTooltipContent(metric: ProgressionMetric) {
-  const unit = metric === 'reps' ? ' reps' : metric === 'weight' ? ' kg' : '';
+  const unit = metric === 'reps' ? ' reps' : metric === 'weight' || metric === 'e1rm' ? ' kg' : '';
   return ({ active, label, payload }: TooltipContentProps<ValueType, NameType>) => {
     if (!active || !payload || payload.length === 0) return null;
     return (
@@ -225,6 +226,12 @@ export default function Progression({
                 </option>
               ))}
             </select>
+            {metric === 'e1rm' && (
+              <p className="text-xs text-ash-500 mt-1 max-w-xs">
+                Charge max estimée pour 1 répétition, à partir de la meilleure série (formule d'Epley). Les séries
+                de plus de {E1RM_MAX_REPS} reps sont ignorées.
+              </p>
+            )}
           </div>
           <div>
             <Label>Période</Label>

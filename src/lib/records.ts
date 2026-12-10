@@ -223,17 +223,31 @@ export function getLastPerformance(
 
 // Courbes de progression : poids × reps de la meilleure série, ou détail
 // par poids/répétitions (une courbe par poids réalisé, ou par nombre de
-// répétitions réalisé), par séance ou agrégées par semaine. Pas
-// d'estimation de 1RM ici.
+// répétitions réalisé), par séance ou agrégées par semaine, ou 1RM estimé.
 
-export type ProgressionMetric = 'volume' | 'reps' | 'weight';
+export type ProgressionMetric = 'volume' | 'reps' | 'weight' | 'e1rm';
 export type ProgressionPeriod = 'session' | 'week';
 
 export const PROGRESSION_METRIC_LABELS: Record<ProgressionMetric, string> = {
   volume: 'Poids x reps',
   weight: 'Poids',
   reps: 'Reps',
+  e1rm: '1RM estimé',
 };
+
+/** Au-delà, l'estimation du 1RM n'est plus fiable : ces séries sont ignorées. */
+export const E1RM_MAX_REPS = 12;
+
+/**
+ * 1RM estimé d'une série (formule d'Epley : poids × (1 + reps / 30)), arrondi
+ * à 0,5 kg. Null pour une série non exploitable (poids nul, 0 rep, ou plus de
+ * E1RM_MAX_REPS répétitions). Une série d'une seule répétition vaut son poids.
+ */
+export function estimateOneRepMax(weightKg: number, reps: number): number | null {
+  if (weightKg <= 0 || reps < 1 || reps > E1RM_MAX_REPS) return null;
+  const estimate = reps === 1 ? weightKg : weightKg * (1 + reps / 30);
+  return Math.round(estimate * 2) / 2;
+}
 
 // Lundi de la semaine contenant la date donnée (yyyy-mm-dd).
 export function startOfWeek(dateStr: string): string {
@@ -285,19 +299,22 @@ function groupPointsByPeriod(
     .map(([label, values]) => ({ label, value: aggregate(values) }));
 }
 
-// Courbe poids × reps de la meilleure série d'un exercice (celle au produit
-// poids × reps le plus élevé), par séance ou par semaine.
-function getVolumeLine(
+// Courbe de la meilleure série d'un exercice selon une mesure (poids × reps,
+// ou 1RM estimé), par séance ou par semaine. Une séance sans série
+// mesurable (valeur null) est ignorée.
+function getBestSetLine(
   sessions: StrengthSession[],
   exerciseName: string,
   period: ProgressionPeriod,
+  measure: (weightKg: number, reps: number) => number | null,
 ): ProgressionLine {
   const perSession: { date: string; value: number }[] = [];
   for (const session of sessions) {
     const entry = session.exercises.find((e) => e.exerciseName === exerciseName);
-    if (!entry || entry.sets.length === 0) continue;
-    const bestSet = Math.max(...entry.sets.map((s) => s.weightKg * s.reps));
-    perSession.push({ date: session.date, value: bestSet });
+    if (!entry) continue;
+    const values = entry.sets.map((s) => measure(s.weightKg, s.reps)).filter((v): v is number => v !== null);
+    if (values.length === 0) continue;
+    perSession.push({ date: session.date, value: Math.max(...values) });
   }
   const points = groupPointsByPeriod(perSession, period, (values) => Math.max(...values));
   return { key: exerciseName, label: exerciseName, points: withRunningRecord(points) };
@@ -353,7 +370,9 @@ export function getProgressionLines(
   const lines: ProgressionLine[] = [];
   for (const name of exerciseNames) {
     if (metric === 'volume') {
-      lines.push(getVolumeLine(sessions, name, period));
+      lines.push(getBestSetLine(sessions, name, period, (weightKg, reps) => weightKg * reps));
+    } else if (metric === 'e1rm') {
+      lines.push(getBestSetLine(sessions, name, period, estimateOneRepMax));
     } else if (metric === 'reps') {
       lines.push(
         ...getDecomposedLines(
