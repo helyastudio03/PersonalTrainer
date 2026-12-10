@@ -242,7 +242,7 @@ export default function Progression({
         {activeExercises.length === 0 ? (
           <EmptyState>Sélectionne au moins un exercice pour afficher une courbe.</EmptyState>
         ) : series.length === 0 ? (
-          <EmptyState>Pas de données pour ce filtre.</EmptyState>
+          <EmptyState>Pas de données pour ces exercices.</EmptyState>
         ) : (
           <ResponsiveContainer width="100%" height={280}>
             <LineChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
@@ -284,7 +284,7 @@ export default function Progression({
         }
       >
         {allExerciseNames.length === 0 ? (
-          <p className="text-xs text-ash-500">Aucun exercice pour ce filtre.</p>
+          <p className="text-xs text-ash-500">Aucun exercice enregistré.</p>
         ) : (
           <>
             <ExerciseSearch

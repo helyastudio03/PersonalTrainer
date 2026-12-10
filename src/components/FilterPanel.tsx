@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Card } from './ui';
 
-/** Panneau de filtres replié par défaut sur petit écran, avec un résumé. */
+/** Choix des exercices, replié par défaut, avec un résumé (Progression et Records). */
 export function FilterPanel({
   summary,
   onReset,
@@ -24,7 +24,7 @@ export function FilterPanel({
           onClick={() => setOpen((v) => !v)}
           className="flex-1 min-w-0 min-h-12 px-3 flex items-center gap-2 text-left"
         >
-          <span className="text-sm font-semibold text-ash-700 shrink-0">Filtres</span>
+          <span className="text-sm font-semibold text-ash-700 shrink-0">Exercices</span>
           <span className="text-xs text-ash-500 truncate">{summary}</span>
           <span aria-hidden className="ml-auto text-ash-500">
             {open ? '▴' : '▾'}
@@ -33,8 +33,8 @@ export function FilterPanel({
         <button
           type="button"
           onClick={onReset}
-          title="Réinitialiser les filtres"
-          aria-label="Réinitialiser les filtres"
+          title="Réinitialiser le choix des exercices"
+          aria-label="Réinitialiser le choix des exercices"
           className="w-12 h-12 shrink-0 text-ash-600 text-lg"
         >
           ↺

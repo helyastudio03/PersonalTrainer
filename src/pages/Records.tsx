@@ -75,6 +75,8 @@ export default function Records({
     return { map, ungrouped };
   }, [availableExerciseNames, exerciseMuscleGroups]);
 
+  const activeExercises = selectedExercises.filter((n) => availableExerciseNames.includes(n));
+
   const filteredRecords = useMemo(() => {
     return records.filter((r) => {
       if (selectedExercises.length > 0 && !selectedExercises.includes(r.exerciseName)) {
@@ -118,17 +120,22 @@ export default function Records({
     <div className="space-y-3">
       <h1 className="sr-only">Records</h1>
 
-      <ExerciseSearch
-        names={availableExerciseNames}
-        selected={selectedExercises.filter((n) => availableExerciseNames.includes(n))}
-        onPick={(name) => setSelectedExercises((prev) => [...new Set([...prev, name])])}
-        onRemove={toggleExercise}
-      />
-
       <FilterPanel
         onReset={resetSelection}
-        summary="par groupe musculaire"
+        summary={
+          activeExercises.length === 0
+            ? 'tous'
+            : activeExercises.length <= 2
+              ? activeExercises.join(', ')
+              : `${activeExercises.length} exercices`
+        }
       >
+        <ExerciseSearch
+          names={availableExerciseNames}
+          selected={activeExercises}
+          onPick={(name) => setSelectedExercises((prev) => [...new Set([...prev, name])])}
+          onRemove={toggleExercise}
+        />
         {availableExerciseNames.length > 0 && (
           <div>
             <p className="text-xs font-semibold text-ash-600 mb-1.5">Par groupe musculaire</p>
@@ -148,7 +155,7 @@ export default function Records({
       </FilterPanel>
 
       {filteredRecords.length === 0 ? (
-        <EmptyState>Aucun record pour ce filtre.</EmptyState>
+        <EmptyState>Aucun record pour ces exercices.</EmptyState>
       ) : (
         <div className="space-y-3">
           {exerciseEntries.map(([exerciseName, exerciseRecords]) => (

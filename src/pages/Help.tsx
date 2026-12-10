@@ -198,8 +198,8 @@ export default function Help({ appData }: { appData: UseAppData }) {
           </li>
         </ul>
         <p>
-          Au départ, le graphique montre le dernier exercice enregistré (depuis Records, toucher un exercice ouvre sa courbe). Les{' '}
-          <strong>Filtres</strong> choisissent les exercices ; toucher un groupe musculaire
+          Au départ, le graphique montre le dernier exercice enregistré (depuis Records, toucher un exercice ouvre sa courbe). Le menu{' '}
+          <strong>Exercices</strong> permet d'en chercher un ou d'en choisir plusieurs ; toucher un groupe musculaire
           sélectionne tous ses exercices. Une étoile sur la courbe marque un record ; touche un
           point pour son détail.
         </p>
@@ -272,10 +272,10 @@ export default function Help({ appData }: { appData: UseAppData }) {
         </ul>
       </Section>
 
-      <Section title="Filtres">
+      <Section title="Choix des exercices">
         <p>
-          Progression et Records partagent le même choix d'exercices : ce qui est choisi sur l'une
-          reste appliqué sur l'autre. L'icône ↺ réinitialise les filtres d'une page. Sur Séances, le
+          Progression et Records ont le même menu <strong>Exercices</strong> (recherche et groupes musculaires) : ce qui est choisi sur l'une
+          reste appliqué sur l'autre. L'icône ↺ revient au choix de départ. Sur Séances, le
           filtre par programme (quand il y en a plusieurs) est indépendant.
         </p>
       </Section>
