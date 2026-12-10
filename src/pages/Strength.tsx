@@ -9,7 +9,7 @@ import type {
   StrengthSession,
   StrengthSet,
 } from '../types';
-import { Button, Card, EmptyState, IconButton, Input, Label, RECORD_COLOR, RecordStar } from '../components/ui';
+import { Button, Card, EmptyState, IconButton, Input, Label, NumberInput, RECORD_COLOR, RecordStar } from '../components/ui';
 import {
   formatMonthLabel,
   formatSetsSummary,
@@ -280,12 +280,11 @@ function SessionCard({
               {exerciseDraft.map((s, i) => (
                 <div key={s.id} className="flex items-center gap-2">
                   <span className="w-5 shrink-0 text-xs text-ash-500">#{i + 1}</span>
-                  <Input
-                    type="number"
+                  <NumberInput
                     min={0}
                     placeholder="Reps"
                     value={s.reps}
-                    onChange={(ev) => updateDraftSet(s.id, { reps: Number(ev.target.value) })}
+                    onValueChange={(n) => updateDraftSet(s.id, { reps: n })}
                   />
                   <Input
                     type="number"

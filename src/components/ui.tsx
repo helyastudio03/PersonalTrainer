@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
@@ -55,6 +56,57 @@ export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
     <input
       {...props}
       className={`w-full px-3 py-1.5 rounded-lg border border-ash-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-ember-500 ${props.className ?? ''}`}
+    />
+  );
+}
+
+/**
+ * Champ numérique qu'on peut saisir au clavier comme avec les flèches :
+ * il peut rester vide pendant la saisie, et reprend la dernière valeur valide
+ * s'il est laissé vide (ou hors bornes) en sortant du champ.
+ */
+export function NumberInput({
+  value,
+  onValueChange,
+  min,
+  max,
+  ...props
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type' | 'min' | 'max'> & {
+  value: number;
+  onValueChange: (value: number) => void;
+  min?: number;
+  max?: number;
+}) {
+  const [text, setText] = useState(String(value));
+
+  // Valeur changée de l'extérieur (ex: autre programme chargé) : on l'affiche.
+  useEffect(() => {
+    setText((current) => (Number(current) === value && current.trim() !== '' ? current : String(value)));
+  }, [value]);
+
+  function isValid(n: number) {
+    return Number.isFinite(n) && (min === undefined || n >= min) && (max === undefined || n <= max);
+  }
+
+  return (
+    <Input
+      inputMode="numeric"
+      {...props}
+      type="number"
+      min={min}
+      max={max}
+      value={text}
+      onChange={(e) => {
+        const raw = e.target.value;
+        setText(raw);
+        const n = Number(raw);
+        if (raw.trim() !== '' && isValid(n)) onValueChange(n);
+      }}
+      onBlur={(e) => {
+        const n = Number(text);
+        if (text.trim() === '' || !isValid(n)) setText(String(value));
+        props.onBlur?.(e);
+      }}
     />
   );
 }

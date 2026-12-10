@@ -4,7 +4,7 @@ import { v4 as uuid } from 'uuid';
 import type { UseAppData } from '../lib/useAppData';
 import type { MuscleGroup, Program, ProgramDay, ProgramExerciseTarget } from '../types';
 import { MUSCLE_GROUPS } from '../types';
-import { Button, Card, EmptyState, IconButton, Input, Label } from '../components/ui';
+import { Button, Card, EmptyState, IconButton, Input, Label, NumberInput } from '../components/ui';
 import {
   formatRepRange,
   formatSetsSummary,
@@ -501,35 +501,28 @@ export default function Programs({ appData }: { appData: UseAppData }) {
                               </option>
                             ))}
                           </select>
-                          <Input
+                          <NumberInput
                             className="col-span-2"
-                            type="number"
                             min={1}
                             placeholder="Séries"
                             value={t.targetSets}
-                            onChange={(e) => updateStrengthTarget(t.id, { targetSets: Number(e.target.value) })}
+                            onValueChange={(n) => updateStrengthTarget(t.id, { targetSets: n })}
                           />
-                          <Input
+                          <NumberInput
                             className="col-span-1"
-                            type="number"
                             min={1}
                             placeholder="Reps min"
                             title="Répétitions min"
                             value={t.targetRepsMin}
-                            onChange={(e) =>
-                              updateStrengthTarget(t.id, { targetRepsMin: Number(e.target.value) })
-                            }
+                            onValueChange={(n) => updateStrengthTarget(t.id, { targetRepsMin: n })}
                           />
-                          <Input
+                          <NumberInput
                             className="col-span-1"
-                            type="number"
                             min={1}
                             placeholder="Reps max"
                             title="Répétitions max"
                             value={t.targetRepsMax}
-                            onChange={(e) =>
-                              updateStrengthTarget(t.id, { targetRepsMax: Number(e.target.value) })
-                            }
+                            onValueChange={(n) => updateStrengthTarget(t.id, { targetRepsMax: n })}
                           />
                           <Input
                             className="col-span-2"
