@@ -32,7 +32,7 @@ function App() {
   return (
     <HashRouter>
       <Routes>
-        <Route element={<Layout data={appData.data} saveFailed={appData.saveFailed} />}>
+        <Route element={<Layout data={appData.data} saveFailed={appData.saveFailed} cloud={appData.cloud} />}>
           <Route path="/" element={<Dashboard appData={appData} />} />
           <Route path="/programmes" element={<Programs appData={appData} onRenameExercise={renameExerciseEverywhere} />} />
           <Route path="/musculation" element={<Strength appData={appData} />} />

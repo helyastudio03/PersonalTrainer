@@ -3,6 +3,7 @@ import { v4 as uuid } from 'uuid';
 import type { AppData, MuscleGroup, Program, StrengthSession } from '../types';
 import { normalizeExerciseName } from './records';
 import { renameExercise as renameExerciseInData } from './programs';
+import { useCloudSync } from './useCloudSync';
 import { loadData, saveData } from './storage';
 
 export function useAppData() {
@@ -12,6 +13,9 @@ export function useAppData() {
   useEffect(() => {
     setSaveFailed(!saveData(data));
   }, [data]);
+
+  // Copie en ligne (claude.ai) pour retrouver ses données sur un autre appareil.
+  const cloud = useCloudSync(data, setData);
 
   const addProgram = useCallback((program: Omit<Program, 'id' | 'createdAt'>) => {
     setData((d) => ({
@@ -91,6 +95,7 @@ export function useAppData() {
   return {
     data,
     saveFailed,
+    cloud,
     addProgram,
     updateProgram,
     deleteProgram,
