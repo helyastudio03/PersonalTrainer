@@ -113,14 +113,22 @@ const CLOUD_LABELS: Record<Exclude<CloudStatus, 'local'>, { text: string; title:
 function CloudBadge({ cloud }: { cloud: CloudSync }) {
   if (cloud.status === 'local') return null;
   const label = CLOUD_LABELS[cloud.status];
+  // Pour gagner de la place, seul un problème est écrit en toutes lettres ;
+  // sinon le nuage coloré suffit (le texte reste lu par les lecteurs d'écran).
+  const showText = cloud.status === 'offline';
   return (
-    <span role="status" title={label.title} className={`flex items-center gap-1 text-xs font-medium ${label.className}`}>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+    <span
+      role="status"
+      title={label.title}
+      className={`shrink-0 flex items-center gap-1 text-xs font-medium whitespace-nowrap ${label.className}`}
+    >
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
         <path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 9.5 4.25 4.25 0 0 0 7 18Z" />
+        {cloud.status === 'synced' && <path d="m9.5 13.5 2 2 3.5-4" />}
       </svg>
-      {label.text}
+      <span className={showText ? '' : 'sr-only'}>{label.text}</span>
       {cloud.status === 'error' && (
-        <button type="button" onClick={cloud.retry} className="underline hover:no-underline">
+        <button type="button" onClick={cloud.retry} className="underline min-h-9 px-1">
           Réessayer
         </button>
       )}
@@ -141,7 +149,7 @@ export default function Layout({
     <div className="min-h-svh bg-ash-100 text-ash-800">
       <header className="bg-white border-b border-ash-200">
         <div className="max-w-xl mx-auto px-4 h-12 flex items-center justify-between gap-2">
-          <h1 className="text-base font-black uppercase flame-text flex items-center gap-1.5">
+          <h1 className="min-w-0 text-base font-black uppercase flame-text flex items-center gap-1.5 whitespace-nowrap">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="shrink-0" aria-hidden>
               <path
                 d="M12 2c1 3-2 4-2 7a3 3 0 0 0 6 0c1.5 1.5 2 3.5 2 5a6 6 0 1 1-12 0c0-4 3-5 3-8 0-1.5-1-2.5 3-4Z"
@@ -155,9 +163,9 @@ export default function Layout({
                 </linearGradient>
               </defs>
             </svg>
-            Training Tracker
+            <span className="truncate">Training Tracker</span>
           </h1>
-          <div className="flex items-center gap-1">
+          <div className="shrink-0 flex items-center gap-1">
             {cloud && <CloudBadge cloud={cloud} />}
             <NavLink
               to="/aide"
