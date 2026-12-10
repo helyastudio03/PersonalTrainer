@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { Suspense, lazy, useCallback } from 'react';
 import { HashRouter, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import { useAppData } from './lib/useAppData';
@@ -6,9 +6,12 @@ import { useSharedExerciseFilters } from './lib/useSharedFilters';
 import Dashboard from './pages/Dashboard';
 import Programs from './pages/Programs';
 import Strength from './pages/Strength';
-import Progression from './pages/Progression';
 import Records from './pages/Records';
 import Help from './pages/Help';
+
+// Progression embarque la bibliothèque de graphiques (la plus lourde) : elle
+// n'est téléchargée qu'à la première ouverture de la page.
+const Progression = lazy(() => import('./pages/Progression'));
 
 function App() {
   const appData = useAppData();
@@ -35,7 +38,11 @@ function App() {
           <Route path="/musculation" element={<Strength appData={appData} />} />
           <Route
             path="/progression"
-            element={<Progression appData={appData} filters={exerciseFilters} />}
+            element={
+              <Suspense fallback={<p className="text-sm text-ash-500">Chargement…</p>}>
+                <Progression appData={appData} filters={exerciseFilters} />
+              </Suspense>
+            }
           />
           <Route path="/records" element={<Records appData={appData} filters={exerciseFilters} />} />
           <Route path="/aide" element={<Help />} />

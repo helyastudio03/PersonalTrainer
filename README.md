@@ -18,6 +18,16 @@ npm install
 npm run dev
 ```
 
+## Tests
+
+```bash
+npm test
+```
+
+Tests unitaires (Vitest) de la logique métier dans `src/lib` : records, progression, 1RM estimé,
+volume, groupes musculaires, programmes, stockage. Ils s'exécutent dans le fuseau horaire de Paris
+pour détecter les décalages de dates. `npm run test:watch` les relance à chaque modification.
+
 ## Build
 
 ```bash
