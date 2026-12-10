@@ -170,7 +170,8 @@ export default function Help({ appData }: { appData: UseAppData }) {
           confirme d'un toucher ou d'un « oui » (« non » l'écarte). Avec <strong>Lire à voix haute</strong>{' '}
           et le micro, la séance se note sans rien taper : après une demande dictée, le micro se rouvre
           seul pour entendre ton « oui » ou ton « non ». Le bouton 🤬 passe en <strong>coach beauf</strong>, qui te
-          chambre et te gueule dessus (pour rire). Sans assistant disponible, la bulle n'apparaît
+          chambre et te gueule dessus (pour rire). Si ton compte claude.ai est relié à Fish Audio, il prend une
+          voix d'instructeur militaire qui hurle (chaque réponse lue consomme des crédits Fish Audio). Sans assistant disponible, la bulle n'apparaît
           pas.
         </p>
       </Section>

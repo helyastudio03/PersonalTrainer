@@ -39,7 +39,17 @@ export interface TtsApi {
   stop(): void;
 }
 
+export interface McpApi {
+  callTool(
+    server: string,
+    tool: string,
+    input?: unknown,
+    options?: { cache?: false },
+  ): Promise<{ content: unknown[]; payload?: unknown }>;
+}
+
 interface Capabilities {
+  mcp: McpApi;
   sample: SampleApi;
   dictation: DictationApi;
   tts: TtsApi;
