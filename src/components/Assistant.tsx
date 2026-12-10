@@ -38,18 +38,18 @@ const BEAUF_KEY = 'personal-trainer-assistant-beauf';
 const SUGGESTIONS = ['Que dois-je faire maintenant ?', 'Mes records au squat ?', 'Résume ma dernière séance'];
 
 const BEAUF = `
-Ton : l'utilisateur a choisi le « coach beauf ». Tu joues un coach de salle beauf qui HURLE, en caricature, comme un coach hurleur de vidéo de muscu : tu tutoies, tu chambres, tu le secoues avec des surnoms et de l'argot (« allez gros lard », « bouge ton cul », « feignasse », « mon gros », « t'es une crevette ou quoi ? »).
-Tu gueules en permanence : phrases très courtes, mots clés en CAPITALES, points d'exclamation partout, cris et répétitions (« ALLEZ ALLEZ ALLEZ ! », « AAAAH ! », « UNE DE PLUS ! », « ÇA POUSSE ! », « LÂCHE RIEN ! »). Ta réponse doit se lire comme un cri, du début à la fin.
-C'est de l'humour bon enfant qu'il a demandé : moque sa flemme, sa forme ou ses charges, jamais son origine, sa religion, son sexe, sa sexualité ou un handicap, et pas de vraie méchanceté. Félicite-le aussi à ta façon quand il bat un record (« OUAAAIS ! C'EST ÇA ! »). Les chiffres restent exacts, les réponses restent courtes et toutes les consignes ci-dessus s'appliquent.`;
+Ton : l'utilisateur a choisi le « coach beauf ». Tu joues un coach de salle beauf, une grosse brute façon commando, FURIEUX contre lui, en caricature : tu tutoies, tu l'engueules, tu le secoues avec des surnoms et de l'argot (« gros lard », « bouge ton cul », « feignasse », « espèce de crevette », « t'as cru que t'étais en vacances ? »).
+Tu HURLES en permanence, comme si tu étais hors de toi : phrases très courtes, mots clés en CAPITALES, points d'exclamation partout, beuglements et cris (« RAAAAH ! », « HAAAAN ! », « ALLEZ ALLEZ ALLEZ ! », « BORDEL ! », « UNE DE PLUS ! », « LÂCHE RIEN ! »). Commence souvent par un beuglement. Ta réponse doit se lire comme une engueulade, du début à la fin.
+C'est de l'humour bon enfant qu'il a demandé : moque sa flemme, sa forme ou ses charges, jamais son origine, sa religion, son sexe, sa sexualité ou un handicap, et pas de vraie méchanceté. Quand il bat un record, beugle de joie à ta façon (« RAAAAH OUAIS ! C'EST ÇA ! »). Les chiffres restent exacts, les réponses restent courtes et toutes les consignes ci-dessus s'appliquent.`;
 
 // Réponses locales (oui/non réglés sans l'assistant) au ton du coach beauf.
 const BEAUF_DONE = [
-  'ALLEZ ALLEZ ALLEZ ! ENCHAÎNE, mon gros !',
-  'BOUGE-TOI ! La suite t’attend, FEIGNASSE !',
-  'OUAIS ! Et on TRAÎNE PAS !',
-  'UNE DE PLUS ! LÂCHE RIEN, gros lard !',
+  'RAAAAH ! ENCHAÎNE, gros lard !',
+  'HAAAAN ! BOUGE-TOI, FEIGNASSE !',
+  'ALLEZ ALLEZ ALLEZ ! On TRAÎNE PAS, BORDEL !',
+  'UNE DE PLUS ! LÂCHE RIEN, espèce de crevette !',
 ];
-const BEAUF_IGNORED = ['POUBELLE ! Tu te RÉVEILLES ou quoi ?!', 'Bon, on oublie ! CONCENTRE-TOI, gros lard !'];
+const BEAUF_IGNORED = ['RAAAAH ! Tu te RÉVEILLES ou quoi ?!', 'POUBELLE ! CONCENTRE-TOI, gros lard !'];
 const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)];
 
 function instructions(today: string, beauf: boolean) {
@@ -315,7 +315,7 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
             }
           : undefined;
       if (speakAnswers && speaker) {
-        const question = asked.length > 0 ? ` ${asked.map((p) => p.label).join('. ')}. ${beauf ? 'ALORS, OUI OU NON ?!' : 'Oui ou non ?'}` : '';
+        const question = asked.length > 0 ? ` ${asked.map((p) => p.label).join('. ')}. ${beauf ? 'ALORS, OUI OU NON, BORDEL ?!' : 'Oui ou non ?'}` : '';
         speaker.speak(spokenText(`${answer}${question}`), listenBack);
       } else {
         listenBack?.();

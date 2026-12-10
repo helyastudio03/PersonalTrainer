@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { interpretReply, spokenText, unshout } from './voice';
+import { interpretReply, pickVoice, spokenText, unshout } from './voice';
 
 describe('interpretReply', () => {
   it.each([
@@ -50,5 +50,23 @@ describe('spokenText', () => {
   });
   it('retire les symboles', () => {
     expect(spokenText('Démarrer la séance « Upper 1 » ★')).toBe('Démarrer la séance Upper 1');
+  });
+});
+
+describe('pickVoice', () => {
+  const voices = [
+    { name: 'Samantha', lang: 'en-US' },
+    { name: 'Amélie', lang: 'fr-CA' },
+    { name: 'Thomas', lang: 'fr-FR' },
+    { name: 'fr-fr-x-frd-local', lang: 'fr_FR' },
+  ];
+  it("prend une voix d'homme pour le coach beauf", () => {
+    expect(pickVoice(voices, true)?.name).toBe('Thomas');
+    expect(pickVoice(voices.slice(3), true)?.name).toBe('fr-fr-x-frd-local');
+  });
+  it('sinon la première voix française', () => {
+    expect(pickVoice(voices, false)?.name).toBe('Amélie');
+    expect(pickVoice(voices.slice(0, 2), true)?.name).toBe('Amélie');
+    expect(pickVoice(voices.slice(0, 1), true)).toBeUndefined();
   });
 });
