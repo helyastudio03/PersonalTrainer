@@ -142,7 +142,6 @@ export default function Records({
         selected={selectedExercises.filter((n) => availableExerciseNames.includes(n))}
         onPick={(name) => setSelectedExercises((prev) => [...new Set([...prev, name])])}
         onRemove={toggleExercise}
-        emptyLabel="Tous les exercices"
       />
 
       <FilterPanel

@@ -17,7 +17,7 @@ export function ExerciseSearch({
   selected: string[];
   onPick: (name: string) => void;
   onRemove: (name: string) => void;
-  emptyLabel: string;
+  emptyLabel?: string; // texte quand rien n'est choisi (aucun si absent)
 }) {
   const [query, setQuery] = useState('');
   const q = normalizeExerciseName(query);
@@ -58,6 +58,7 @@ export function ExerciseSearch({
           )}
         </ul>
       )}
+      {(selected.length > 0 || emptyLabel) && (
       <div className="flex flex-wrap gap-1.5">
         {selected.length === 0 ? (
           <span className="text-sm text-ash-500">{emptyLabel}</span>
@@ -75,6 +76,7 @@ export function ExerciseSearch({
           ))
         )}
       </div>
+      )}
     </div>
   );
 }
