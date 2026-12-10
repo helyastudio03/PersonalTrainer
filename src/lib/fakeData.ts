@@ -1,3 +1,4 @@
+import { toLocalDateString } from './dates';
 import { v4 as uuid } from 'uuid';
 import type { Program, StrengthExerciseEntry, StrengthSession, StrengthSet } from '../types';
 
@@ -36,7 +37,7 @@ export function generateFakeSessions(
       const daysAgo = w * 7 + dayIndex * 2;
       const date = new Date(today);
       date.setDate(date.getDate() - daysAgo);
-      const dateStr = date.toISOString().slice(0, 10);
+      const dateStr = toLocalDateString(date);
 
       const exercises: StrengthExerciseEntry[] = dayTargets.map((target) => {
         const rand = seededRandom(hashString(target.exerciseName) + w * 97 + dayIndex * 13 + 1);

@@ -1,3 +1,4 @@
+import { todayLocal } from '../lib/dates';
 import { useMemo, useState } from 'react';
 import { v4 as uuid } from 'uuid';
 import type { UseAppData } from '../lib/useAppData';
@@ -24,7 +25,7 @@ import type { WeightRepsRecord } from '../lib/records';
 import { getMuscleGroupColor } from '../lib/muscleColors';
 
 function todayIso() {
-  return new Date().toISOString().slice(0, 10);
+  return todayLocal();
 }
 
 // Normalise un nom d'exercice pour comparaison (casse, espaces multiples,

@@ -1,3 +1,4 @@
+import { addDays, todayLocal, toLocalDateString } from './dates';
 import type { AppData, MuscleGroup, Program, ProgramDay, StrengthSession, StrengthSet } from '../types';
 
 export function formatRepRange(min: number, max: number): string {
@@ -240,7 +241,7 @@ export function startOfWeek(dateStr: string): string {
   const day = d.getDay();
   const diffToMonday = (day === 0 ? -6 : 1) - day;
   d.setDate(d.getDate() + diffToMonday);
-  return d.toISOString().slice(0, 10);
+  return toLocalDateString(d);
 }
 
 export interface ProgressionPoint {
@@ -537,7 +538,7 @@ export function getActualWeeklySetsByMuscleGroup(
   sessions: StrengthSession[],
   exerciseMuscleGroups: Record<string, MuscleGroup>,
 ): MuscleGroupVolume[] {
-  const currentWeek = startOfWeek(new Date().toISOString().slice(0, 10));
+  const currentWeek = startOfWeek(todayLocal());
   const totals = new Map<MuscleGroup, number>();
 
   for (const session of sessions) {
@@ -560,9 +561,7 @@ export function getRecentPRImprovements(
   sessions: StrengthSession[],
   days = 14,
 ): WeightRepsRecord[] {
-  const cutoff = new Date();
-  cutoff.setDate(cutoff.getDate() - days);
-  const cutoffStr = cutoff.toISOString().slice(0, 10);
+  const cutoffStr = addDays(todayLocal(), -days);
 
   return getStrengthPRsByWeightReps(sessions)
     .filter((r) => r.previousMaxReps !== null && r.date >= cutoffStr)

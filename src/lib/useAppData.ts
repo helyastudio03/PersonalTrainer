@@ -6,9 +6,10 @@ import { loadData, saveData } from './storage';
 
 export function useAppData() {
   const [data, setData] = useState<AppData>(() => loadData());
+  const [saveFailed, setSaveFailed] = useState(false);
 
   useEffect(() => {
-    saveData(data);
+    setSaveFailed(!saveData(data));
   }, [data]);
 
   const addProgram = useCallback((program: Omit<Program, 'id' | 'createdAt'>) => {
@@ -83,6 +84,7 @@ export function useAppData() {
 
   return {
     data,
+    saveFailed,
     addProgram,
     updateProgram,
     deleteProgram,

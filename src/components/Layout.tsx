@@ -46,7 +46,7 @@ function NavItemLink({ item }: { item: NavItem }) {
   );
 }
 
-export default function Layout({ data }: { data: AppData }) {
+export default function Layout({ data, saveFailed = false }: { data: AppData; saveFailed?: boolean }) {
   return (
     <div className="min-h-svh bg-ash-100 text-ash-800">
       <header className="sticky top-0 z-10 relative overflow-hidden bg-white">
@@ -111,6 +111,14 @@ export default function Layout({ data }: { data: AppData }) {
         </div>
         <div className="chrome-rule" />
       </header>
+      {saveFailed && (
+        <div role="alert" className="bg-red-50 border-b border-red-200 text-red-800 text-sm">
+          <p className="max-w-7xl mx-auto px-4 py-2">
+            ⚠️ Le navigateur refuse d'enregistrer les données (stockage plein ou bloqué). Tes dernières
+            modifications seront perdues en fermant la page : exporte tes données depuis l'Accueil.
+          </p>
+        </div>
+      )}
       <main className="max-w-7xl mx-auto px-4 py-6">
         <Outlet />
       </main>

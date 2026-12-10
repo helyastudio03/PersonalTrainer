@@ -1,3 +1,5 @@
+import { parseAppData } from '../lib/storage';
+import { toLocalDateString } from '../lib/dates';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { UseAppData } from '../lib/useAppData';
@@ -46,16 +48,13 @@ export default function Dashboard({ appData }: { appData: UseAppData }) {
     if (!file) return;
     setImportError('');
     try {
-      const parsed = JSON.parse(await file.text());
-      if (!Array.isArray(parsed.programs) || !Array.isArray(parsed.strengthSessions)) {
+      const raw = JSON.parse(await file.text());
+      const parsed = parseAppData(raw);
+      // Un export contient toujours les deux listes : on refuse un fichier qui n'en a pas.
+      if (!parsed || !Array.isArray(raw.programs) || !Array.isArray(raw.strengthSessions)) {
         throw new Error('Format invalide');
       }
-      setPendingImport({
-        programs: parsed.programs,
-        strengthSessions: parsed.strengthSessions,
-        activeProgramId: parsed.activeProgramId,
-        exerciseMuscleGroups: parsed.exerciseMuscleGroups ?? {},
-      });
+      setPendingImport(parsed);
     } catch {
       setImportError("Fichier invalide : impossible d'importer ces données.");
     }
@@ -106,7 +105,7 @@ export default function Dashboard({ appData }: { appData: UseAppData }) {
   const firstOfMonth = new Date(calendarYear, calendarMonth, 1);
   const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
   const leadingBlanks = (firstOfMonth.getDay() + 6) % 7; // lundi = 0
-  const todayStr = today.toISOString().slice(0, 10);
+  const todayStr = toLocalDateString(today);
   const calendarCells: (string | null)[] = [
     ...Array(leadingBlanks).fill(null),
     ...Array.from({ length: daysInMonth }, (_, i) => {
