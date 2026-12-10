@@ -200,7 +200,6 @@ function ProgramCard({
                     aria-label="Superset"
                     className="col-span-3 grid grid-cols-subgrid gap-y-0.5 -mx-1 px-1 py-0.5 rounded-md border border-dashed border-ember-300"
                   >
-                    <span className="col-span-3 text-[11px] leading-4 font-semibold text-ember-700">Superset</span>
                     <ul className="contents">{block.map(row)}</ul>
                   </li>
                 );
@@ -555,7 +554,7 @@ export default function Programs({
                                 linked ? 'text-ash-500 active:bg-ash-100' : 'text-ember-700 active:bg-ember-50'
                               }`}
                             >
-                              {linked ? '✂ Délier' : '🔗 Superset avec le suivant'}
+                              {linked ? '✂ Délier' : '🔗 Lier au suivant'}
                             </button>
                           </div>
                         );
@@ -676,9 +675,8 @@ export default function Programs({
                               <div
                                 role="group"
                                 aria-label="Superset"
-                                className="-mx-1.5 rounded-xl border-2 border-dashed border-ember-300 p-0.5 space-y-1"
+                                className="-mx-1.5 rounded-xl border-2 border-dashed border-ember-300 p-1 space-y-1"
                               >
-                                <p className="text-xs font-semibold text-ember-700 px-2 pt-1">Superset · en alternance</p>
                                 {cards}
                               </div>
                             ) : (

@@ -121,9 +121,9 @@ export default function Help() {
           variantes réalisées à la place d'un exercice — touche-le pour le détail.
         </p>
         <p>
-          <strong>Supersets</strong> : dans <strong>Modifier</strong>, « 🔗 Superset avec le suivant »
+          <strong>Supersets</strong> : dans <strong>Modifier</strong>, « 🔗 Lier au suivant »
           lie un exercice au suivant (deux, trois ou plus), « ✂ Délier » les sépare. Ils s'affichent
-          dans un encadré et se déplacent ensemble avec la poignée ⠿. En séance, « Série faite »
+          dans un encadré pointillé et se déplacent ensemble avec la poignée ⠿. En séance, « Série faite »
           enchaîne sur l'exercice suivant du superset sans repos ; le minuteur part à la fin du tour,
           puis on revient au premier. L'assistant les annonce ensemble.
         </p>
