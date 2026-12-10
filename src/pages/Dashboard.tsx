@@ -179,21 +179,19 @@ export default function Dashboard({ appData }: { appData: UseAppData }) {
           {recentPRs.length === 0 ? (
             <EmptyState>Aucun record battu ces 14 derniers jours.</EmptyState>
           ) : (
-            <ul className="space-y-1">
+            // Grille : poids alignés à droite, juste avant la colonne des reps.
+            <ul className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-x-2 text-sm">
               {recentPRs.map((r) => (
                 <li
                   key={`${r.exerciseName}-${r.weightKg}`}
-                  className="text-sm flex justify-between border-b border-ash-200 py-1"
+                  className="col-span-full grid grid-cols-subgrid items-baseline border-b border-ash-200 py-1"
                 >
-                  <span>
-                    {r.exerciseName} <span className="text-ash-600">({r.weightKg} kg)</span>
+                  <span className="min-w-0">{r.exerciseName}</span>
+                  <span className="text-right text-ash-600 whitespace-nowrap tabular-nums">{r.weightKg} kg</span>
+                  <span className="text-amber-600 font-medium whitespace-nowrap tabular-nums">
+                    {r.previousMaxReps}→{r.maxReps} reps
                   </span>
-                  <span className="text-right whitespace-nowrap">
-                    <span className="text-amber-600 font-medium">
-                      {r.previousMaxReps}→{r.maxReps} reps
-                    </span>{' '}
-                    <span className="text-xs text-ash-500">{formatShortDate(r.date)}</span>
-                  </span>
+                  <span className="text-xs text-ash-500 whitespace-nowrap">{formatShortDate(r.date)}</span>
                 </li>
               ))}
             </ul>

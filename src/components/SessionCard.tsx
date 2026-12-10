@@ -219,12 +219,13 @@ export function SessionCard({
         })()
       )}
 
-      <div className="mt-2 space-y-1">
+      {/* Une grille commune : les records et les performances s'alignent d'une ligne à l'autre. */}
+      <div className="mt-2 grid grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-2 gap-y-1">
         {session.exercises.map((e) => {
           const records = recordsByExerciseDate.get(`${e.exerciseName}__${session.date}`) ?? [];
           if (editingExerciseId === e.id) {
             return (
-              <div key={e.id} className="border-2 border-ember-400 rounded-lg p-2 space-y-2">
+              <div key={e.id} className="col-span-full border-2 border-ember-400 rounded-lg p-2 space-y-2">
                 <p className="font-semibold">{e.exerciseName}</p>
                 <div className="grid grid-cols-[1.75rem_1fr_1fr] gap-1.5 items-center">
                   <span />
@@ -295,37 +296,35 @@ export function SessionCard({
               type="button"
               onClick={() => startEditExercise(e)}
               aria-label={`Modifier ${e.exerciseName}`}
-              className="w-full flex items-stretch gap-2 text-left rounded-lg px-1 py-1 active:bg-ash-100"
+              className="col-span-full grid grid-cols-subgrid items-baseline text-left text-sm rounded-lg px-1 py-1 active:bg-ash-100"
             >
               <span
-                className="w-1 rounded-full shrink-0"
+                className="w-1 self-stretch rounded-full"
                 style={{ backgroundColor: getMuscleGroupColor(exerciseMuscleGroups[e.exerciseName]) }}
               />
-              {/* Exercice, performance et record sur une même ligne ; ne passe à
-                  la ligne que si la place manque. */}
-              <span className="flex-1 min-w-0 flex flex-wrap items-baseline gap-x-2 text-sm">
-                <span className="mr-auto text-ash-600">
-                  {e.exerciseName}
-                  {e.variantOf && <span className="text-ash-400 italic"> (var. de {e.variantOf})</span>}
-                </span>
-                {records.length > 0 && (
-                  <span
-                    className="whitespace-nowrap text-xs inline-flex items-center gap-0.5 self-center"
-                    style={{ color: RECORD_COLOR }}
-                    aria-label={`Record : ${records
-                      .map((r) => `${r.weightKg} kg, ${r.previousMaxReps}→${r.maxReps} reps`)
-                      .join(' ; ')}`}
-                  >
-                    <RecordStar />
-                    {records
-                      .map((r) => (records.length > 1 ? `${r.weightKg}kg ` : '') + `${r.previousMaxReps}→${r.maxReps}`)
-                      .join(' · ')}
-                  </span>
-                )}
-                {/* La performance en dernier : alignée à droite sur toutes les lignes. */}
-                <span className="ml-auto whitespace-nowrap font-medium">{formatSetsSummary(e.sets)}</span>
-                {e.notes && <span className="basis-full text-ash-500 italic">{e.notes}</span>}
+              <span className="text-ash-600">
+                {e.exerciseName}
+                {e.variantOf && <span className="text-ash-400 italic"> (var. de {e.variantOf})</span>}
               </span>
+              {/* Colonne des records (vide sans record), puis la performance alignée à droite. */}
+              <span
+                className="flex flex-col text-xs whitespace-nowrap tabular-nums"
+                style={{ color: RECORD_COLOR }}
+                aria-label={
+                  records.length > 0
+                    ? `Record : ${records.map((r) => `${r.weightKg} kg, ${r.previousMaxReps}→${r.maxReps} reps`).join(' ; ')}`
+                    : undefined
+                }
+              >
+                {records.map((r) => (
+                  <span key={r.weightKg} className="inline-flex items-center gap-0.5">
+                    <RecordStar />
+                    {(records.length > 1 ? `${r.weightKg}kg ` : '') + `${r.previousMaxReps}→${r.maxReps}`}
+                  </span>
+                ))}
+              </span>
+              <span className="text-right whitespace-nowrap font-medium">{formatSetsSummary(e.sets)}</span>
+              {e.notes && <span className="col-start-2 col-span-3 text-ash-500 italic">{e.notes}</span>}
             </button>
           );
         })}
