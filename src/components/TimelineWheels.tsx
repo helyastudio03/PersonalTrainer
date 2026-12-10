@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react';
 import type { TimelineWheel, TimelineWheels as Wheels, WheelOption } from '../lib/sessionTimeline';
 
-const ITEM_HEIGHT = 30; // px, hauteur d'une valeur dans une roulette
-const VISIBLE = 3; // valeurs visibles : précédente, sélectionnée, suivante
+const ITEM_HEIGHT = 28; // px, hauteur d'une valeur dans une roulette
+// Quatre lignes : la précédente, la valeur choisie, puis les deux suivantes
+// (au moins trois valeurs visibles, même sur la date la plus récente).
+const VISIBLE = 4;
 
 // Une roulette : colonne qui défile au doigt et s'aimante sur une valeur.
-// La valeur au centre est la valeur choisie ; toucher une valeur la choisit.
+// La valeur de la deuxième ligne (encadrée) est la valeur choisie ; toucher une valeur la choisit.
 function Wheel({
   label,
   options,
@@ -55,8 +57,10 @@ function Wheel({
           className="relative overflow-y-auto overscroll-contain snap-y snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           style={{
             height: ITEM_HEIGHT * VISIBLE,
-            paddingBlock: ITEM_HEIGHT,
-            maskImage: 'linear-gradient(to bottom, transparent, black 35%, black 65%, transparent)',
+            paddingTop: ITEM_HEIGHT,
+            paddingBottom: ITEM_HEIGHT * (VISIBLE - 2),
+            scrollPaddingTop: ITEM_HEIGHT,
+            maskImage: 'linear-gradient(to bottom, rgb(0 0 0 / 0.35), black 25%, black 70%, rgb(0 0 0 / 0.3))',
           }}
         >
           {options.map((o) => {
@@ -70,7 +74,7 @@ function Wheel({
                 onClick={() => {
                   if (!selected) onChange(o.value);
                 }}
-                className={`block w-full snap-center truncate px-1 text-sm ${
+                className={`block w-full snap-start truncate px-1 text-sm ${
                   selected ? 'font-semibold text-ember-800' : 'text-ash-600'
                 }`}
                 style={{ height: ITEM_HEIGHT }}

@@ -15,7 +15,7 @@ import type { ValueType, NameType } from 'recharts/types/component/DefaultToolti
 import type { UseAppData } from '../lib/useAppData';
 import { lastLoggedExercise, selectionWithDefault, type SharedExerciseFilters } from '../lib/useSharedFilters';
 import type { MuscleGroup } from '../types';
-import { Card, EmptyState, Label, RECORD_COLOR } from '../components/ui';
+import { Card, EmptyState, RECORD_COLOR } from '../components/ui';
 import { FilterPanel } from '../components/FilterPanel';
 import { ExerciseSearch } from '../components/ExerciseSearch';
 import { ExerciseGroupPicker } from '../components/ExerciseGroupPicker';
@@ -35,10 +35,6 @@ const METRICS: ProgressionMetric[] = ['reps', 'weight', 'volume', 'e1rm'];
 
 // Teintes du thème (olive, ocre, brun), bien distinctes entre elles.
 const LINE_COLORS = ['#4b5320', '#b7791f', '#7c4a2a', '#87914a', '#25281c', '#a16207', '#5f6b8a', '#aea485'];
-
-function selectClassName() {
-  return 'w-full h-11 px-3 rounded-lg border border-ash-300 bg-white text-base';
-}
 
 function renderRecordDot(color: string, lineKey: string) {
   return (props: {
@@ -184,19 +180,21 @@ export default function Progression({
     <div className="space-y-3">
       <h1 className="sr-only">Progression</h1>
 
-      <div>
-        <Label>Métrique</Label>
-        <select
-          className={selectClassName()}
-          value={metric}
-          onChange={(e) => setMetric(e.target.value as ProgressionMetric)}
-        >
-          {METRICS.map((m) => (
-            <option key={m} value={m}>
-              {PROGRESSION_METRIC_LABELS[m]}
-            </option>
-          ))}
-        </select>
+      {/* Métrique : quatre boutons sur une ligne. */}
+      <div className="flex h-11 rounded-lg border border-ash-300 overflow-hidden" role="group" aria-label="Métrique">
+        {METRICS.map((m) => (
+          <button
+            key={m}
+            type="button"
+            aria-pressed={metric === m}
+            onClick={() => setMetric(m)}
+            className={`flex-1 min-w-0 px-0.5 text-[13px] leading-tight border-l border-ash-300 first:border-l-0 ${
+              metric === m ? 'bg-ember-600 text-ash-100 font-semibold' : 'bg-white text-ash-700'
+            }`}
+          >
+            {PROGRESSION_METRIC_LABELS[m]}
+          </button>
+        ))}
       </div>
       {metric === 'e1rm' && (
         <p className="text-xs text-ash-500">
@@ -261,7 +259,6 @@ export default function Progression({
               emptyLabel="Aucun exercice choisi"
             />
             <div>
-              <p className="text-xs font-semibold text-ash-600 mb-1.5">Par groupe musculaire</p>
               <ExerciseGroupPicker
                 groupOrder={availableMuscleGroups}
                 byGroup={exercisesByGroup.map}
