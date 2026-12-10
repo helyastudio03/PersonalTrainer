@@ -185,7 +185,7 @@ export function SessionForm({
         aria-label="Superset"
         className="-mx-2 rounded-xl border-2 border-dashed border-ember-300 p-0.5 space-y-1.5"
       >
-        <p className="text-xs font-semibold text-ember-700 px-2 pt-1">Superset · une série de chaque, en alternance</p>
+        <p className="text-xs font-semibold text-ember-700 px-2 pt-1">Superset</p>
         {nodes}
       </div>
     );
