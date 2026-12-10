@@ -35,7 +35,7 @@ export interface DictationApi {
 }
 
 export interface TtsApi {
-  speak(text: string, opts?: { language?: string }): Promise<void>;
+  speak(text: string, opts?: { language?: string; rate?: number }): Promise<void>;
   stop(): void;
 }
 

@@ -55,6 +55,8 @@ export function spokenText(text: string): string {
     .replace(/\bkg\b/g, 'kilos')
     .replace(/\s+—\s+/g, ', ')
     .replace(/[★↘↗→←✓«»]/g, '')
+    // Mots en capitales (« BOUGE ! ») : lus normalement, pas épelés.
+    .replace(/\b[A-ZÀ-Ý]{2,}\b/g, (w) => w.toLowerCase())
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -68,7 +70,8 @@ export interface Speaker {
 }
 
 /** Synthèse vocale du téléphone, en français. */
-export function deviceSpeaker(): Speaker | null {
+/** `loud()` : ton du coach beauf, plus rapide et plus grave. */
+export function deviceSpeaker(loud: () => boolean = () => false): Speaker | null {
   if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
     return null;
   }
@@ -76,6 +79,10 @@ export function deviceSpeaker(): Speaker | null {
   const utterance = (text: string) => {
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'fr-FR';
+    if (loud()) {
+      u.rate = 1.15;
+      u.pitch = 0.7;
+    }
     const voice = synth.getVoices().find((v) => v.lang?.toLowerCase().startsWith('fr'));
     if (voice) u.voice = voice;
     return u;

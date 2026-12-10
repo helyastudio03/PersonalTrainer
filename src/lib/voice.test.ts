@@ -45,6 +45,9 @@ describe('spokenText', () => {
       'Développé couché, série 2 : 82,5 kilos, 8 répétitions',
     );
   });
+  it('ne fait pas épeler les mots en capitales', () => {
+    expect(spokenText('ALLEZ, BOUGE ! 1RM')).toBe('allez, bouge ! 1RM');
+  });
   it('retire les symboles', () => {
     expect(spokenText('Démarrer la séance « Upper 1 » ★')).toBe('Démarrer la séance Upper 1');
   });
