@@ -7,6 +7,7 @@ import { BackupCard } from '../components/BackupCard';
 import { getSuggestions, isNewUser } from '../lib/suggestions';
 import { MUSCLE_GROUPS } from '../types';
 import { getMuscleGroupColor } from '../lib/muscleColors';
+import { E1RM_MAX_REPS } from '../lib/records';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -152,7 +153,8 @@ export default function Help({ appData }: { appData: UseAppData }) {
       <Section title="Progression et Records">
         <p>
           <strong>Progression</strong> trace une courbe par séance : Reps (une courbe par poids), Poids (une
-          par nombre de reps) ou 1RM (estimé à partir du meilleur set). <strong>Records</strong> donne le meilleur poids
+          par nombre de reps) ou 1RM : la charge max estimée pour une seule répétition, à partir du meilleur set (formule
+          d'Epley) ; les sets de plus de {E1RM_MAX_REPS} reps sont ignorés. <strong>Records</strong> donne le meilleur poids
           pour chaque nombre de reps, les records récents en premier : touche un exercice pour déplier
           le détail ; « ↘ » indique que la dernière tentative est restée en dessous.
         </p>

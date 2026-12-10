@@ -25,7 +25,6 @@ import {
   getProgressionLines,
   listStrengthExerciseNames,
   mergeProgressionLines,
-  E1RM_MAX_REPS,
   PROGRESSION_METRIC_LABELS,
 } from '../lib/records';
 import type { ProgressionMetric } from '../lib/records';
@@ -204,12 +203,6 @@ export default function Progression({
           </button>
         ))}
       </div>
-      {metric === 'e1rm' && (
-        <p className="text-xs text-ash-500">
-          Charge max estimée pour 1 répétition, à partir du meilleur set (formule d'Epley). Les sets de plus
-          de {E1RM_MAX_REPS} reps sont ignorés.
-        </p>
-      )}
 
       <Card>
         {activeExercises.length === 0 ? (
