@@ -31,6 +31,9 @@ export interface ProgramExerciseTarget {
   targetRepsMax: number;
   targetRIR?: number; // reps in reserve, optionnel
   notes?: string;
+  // Exercices voisins du même jour partageant cet identifiant : superset
+  // (une série de chacun en alternance). Absent pour un exercice seul.
+  supersetId?: string;
 }
 
 export interface Program {
@@ -54,6 +57,7 @@ export interface StrengthExerciseEntry {
   sets: StrengthSet[];
   notes?: string;
   variantOf?: string; // nom de l'exercice du programme que celui-ci remplace, si variante
+  supersetId?: string; // repris du programme : exercices faits en alternance
 }
 
 export interface StrengthSession {

@@ -149,3 +149,50 @@ describe('propositions puis application après confirmation', () => {
     expect(proposeCompleteCurrentSet(ctx(newDraft({ exercises: [entry('Squat', [[0, 0]])] })))).toHaveProperty('erreur');
   });
 });
+
+describe('supersets', () => {
+  const ss: Program = {
+    ...program,
+    strengthTargets: program.strengthTargets.map((t) => (t.dayId === 'd1' ? { ...t, supersetId: 's1' } : t)),
+  };
+  const ssData: AppData = {
+    ...data,
+    programs: [ss],
+    strengthSessions: [
+      session('2026-12-05', [entry('Développé couché', [[10, 10], [9, 10]]), entry('Rowing', [[15, 20]])], {
+        programId: 'p1',
+        name: 'Upper 1',
+      }),
+      ...data.strengthSessions,
+    ],
+  };
+  const c = (draft: AssistantContext['draft'] = null): AssistantContext => ({ ...ctx(draft), data: ssData });
+
+  it('le programme annonce le superset', () => {
+    const o = overview(c());
+    expect(o.programme_actif?.jours[0].exercices).toEqual([
+      'Superset (en alternance) : Développé couché 2×6-8 + Rowing 1×8-10',
+    ]);
+  });
+
+  it('« que dois-je faire » : les deux exercices du tour, avec les valeurs de la dernière fois', () => {
+    const o = overview(c());
+    expect(o.prochaine_seance_suggeree).toBe('Upper 1');
+    expect(o.debut_prochaine_seance?.superset).toBe(true);
+    expect(o.debut_prochaine_seance?.series).toEqual([
+      { exercice: 'Développé couché', serie: 1, sur: 2, reps: 10, poids_kg: 10, valeurs: 'celles de la dernière fois' },
+      { exercice: 'Rowing', serie: 1, sur: 1, reps: 15, poids_kg: 20, valeurs: 'celles de la dernière fois' },
+    ]);
+  });
+
+  it('série notée à la voix dans un superset : pas de repos avant la fin du tour', () => {
+    const p1 = asProposal(proposeLogSet(c(), { exercice: 'développé couché', repetitions: 10, poids_kg: 10 }));
+    const d1 = applyProposal(null, p1, ssData, 0, 120)!;
+    expect(d1.restEndsAt).toBeUndefined();
+    expect(d1.exercises.find((e) => e.id === d1.activeExerciseId)?.exerciseName).toBe('Rowing');
+    const p2 = asProposal(proposeLogSet(c(d1), { exercice: 'rowing', repetitions: 15, poids_kg: 20 }));
+    const d2 = applyProposal(d1, p2, ssData, 0, 120)!;
+    expect(d2.restEndsAt).toBe(120_000);
+    expect(d2.exercises.find((e) => e.id === d2.activeExerciseId)?.exerciseName).toBe('Développé couché');
+  });
+});

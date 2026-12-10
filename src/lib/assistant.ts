@@ -16,9 +16,11 @@ import {
   buildSuggestedDraft,
   currentSetId,
   isSuggested,
-  nextExerciseWithWork,
+  markSetDone,
+  supersetNextExercise,
   type SessionDraft,
 } from './sessionDraft';
+import { supersetBlocks, supersetOf } from './supersets';
 import { v4 as uuid } from 'uuid';
 
 export interface AssistantContext {
@@ -86,17 +88,22 @@ export function overview(ctx: AssistantContext) {
           nom: program.name,
           jours: program.days.map((day) => ({
             nom: day.name.trim(),
-            exercices: program.strengthTargets
-              .filter((t) => t.dayId === day.id)
-              .map(
-                (t) =>
-                  `${t.exerciseName.trim()} ${t.targetSets}×${t.targetRepsMin}-${t.targetRepsMax}` +
-                  (t.targetRIR !== undefined ? ` RIR ${t.targetRIR}` : ''),
-              ),
+            exercices: supersetBlocks(program.strengthTargets.filter((t) => t.dayId === day.id)).map((block) => {
+              const text = block
+                .map(
+                  (t) =>
+                    `${t.exerciseName.trim()} ${t.targetSets}×${t.targetRepsMin}-${t.targetRepsMax}` +
+                    (t.targetRIR !== undefined ? ` RIR ${t.targetRIR}` : ''),
+                )
+                .join(' + ');
+              return block.length > 1 ? `Superset (en alternance) : ${text}` : text;
+            }),
           })),
         }
       : null,
     prochaine_seance_suggeree: nextDay?.name.trim() ?? null,
+    // Sans séance en cours : par quoi commencer la prochaine (valeurs de la dernière fois).
+    debut_prochaine_seance: !draft && nextDay ? toDoNow(buildSuggestedDraft(data)) : null,
     seance_en_cours: draft ? draftSummary(ctx, draft) : null,
     dernieres_seances: recent.map((s) => ({
       date: s.date,
@@ -106,15 +113,58 @@ export function overview(ctx: AssistantContext) {
   };
 }
 
+/**
+ * Ce qu'il y a à faire maintenant : la série en cours et, dans un superset,
+ * la série suivante de chacun des autres exercices du tour.
+ */
+export function toDoNow(draft: SessionDraft) {
+  const active = activeExerciseOf(draft);
+  if (!active) return null;
+  const block = supersetOf(draft.exercises, active.id);
+  const start = block.findIndex((e) => e.id === active.id);
+  const round = [...block.slice(start), ...block.slice(0, start)].filter((e) => currentSetId(e, draft.doneSetIds));
+  if (round.length === 0) return null;
+  return {
+    superset: block.length > 1,
+    consigne:
+      block.length > 1
+        ? 'Superset : une série de chaque exercice à la suite, sans repos entre eux ; repos après le tour.'
+        : null,
+    series: round.map((e) => {
+      const setId = currentSetId(e, draft.doneSetIds)!;
+      const index = e.sets.findIndex((s) => s.id === setId);
+      const set = e.sets[index];
+      const known = set.reps > 0 || set.weightKg > 0;
+      return {
+        exercice: e.exerciseName.trim(),
+        serie: index + 1,
+        sur: e.sets.length,
+        reps: known ? set.reps : null,
+        poids_kg: known ? set.weightKg : null,
+        valeurs: !known ? 'aucune' : isSuggested(draft, setId) ? 'celles de la dernière fois' : 'saisies',
+      };
+    }),
+  };
+}
+
 function draftSummary(ctx: AssistantContext, draft: SessionDraft) {
   const active = activeExerciseOf(draft);
   const currentId = active ? currentSetId(active, draft.doneSetIds) : undefined;
+  const supersetNames = new Map<string, string>();
+  for (const block of supersetBlocks(draft.exercises)) {
+    if (block.length > 1) {
+      const names = block.map((e) => e.exerciseName.trim()).join(' + ');
+      for (const e of block) supersetNames.set(e.id, names);
+    }
+  }
   return {
     nom: draft.name.trim(),
+    a_faire_maintenant: toDoNow(draft),
     exercices: draft.exercises
       .filter((e) => e.exerciseName.trim())
       .map((e) => ({
         nom: e.exerciseName.trim(),
+        ...(supersetNames.has(e.id) ? { superset_avec: supersetNames.get(e.id) } : {}),
         series: e.sets.map((s, i) => ({
           numero: i + 1,
           reps: s.reps,
@@ -237,17 +287,13 @@ export function proposeCompleteCurrentSet(ctx: AssistantContext): AssistantPropo
 
 /** Coche une série (minuteur de repos lancé) et avance comme « Série faite ✓ ». */
 function markDone(draft: SessionDraft, exerciseId: string, setId: string, restEndsAt: number): SessionDraft {
-  const updated: SessionDraft = {
-    ...draft,
-    doneSetIds: draft.doneSetIds.includes(setId) ? draft.doneSetIds : [...draft.doneSetIds, setId],
-    suggestedSetIds: draft.suggestedSetIds.filter((id) => id !== setId),
-    activeExerciseId: exerciseId,
-    restEndsAt,
-  };
-  const exercise = updated.exercises.find((e) => e.id === exerciseId)!;
-  if (currentSetId(exercise, updated.doneSetIds)) return updated;
-  const next = nextExerciseWithWork(updated);
-  return next ? { ...updated, activeExerciseId: next.id } : updated;
+  // Dans un superset, pas de repos avant la fin du tour.
+  const rest = supersetNextExercise(draft, exerciseId, setId) ? {} : { restEndsAt };
+  return markSetDone(
+    { ...draft, suggestedSetIds: draft.suggestedSetIds.filter((id) => id !== setId), ...rest },
+    exerciseId,
+    setId,
+  );
 }
 
 /**

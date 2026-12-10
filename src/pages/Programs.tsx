@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { v4 as uuid } from 'uuid';
 import type { UseAppData } from '../lib/useAppData';
@@ -17,6 +17,15 @@ import type { ExerciseRename } from '../lib/programs';
 import { RenameScopeDialog } from '../components/RenameScopeDialog';
 import type { RenameScope } from '../components/RenameScopeDialog';
 import { getMuscleGroupColor } from '../lib/muscleColors';
+import {
+  isLinkedWithNext,
+  linkWithNext,
+  moveBlock,
+  neighbourBlockId,
+  normalizeProgramSupersets,
+  supersetBlocks,
+  unlinkFromNext,
+} from '../lib/supersets';
 
 const EXERCISE_DATALIST_ID = 'known-exercise-names';
 
@@ -144,7 +153,8 @@ function ProgramCard({
             <div key={day.id} className="border border-ash-200 rounded-lg p-2">
               <p className="text-xs font-semibold text-ash-600 mb-1">{day.name}</p>
               <ul className="text-sm grid grid-cols-[auto_1fr_auto] gap-x-2 gap-y-0.5">
-                {dayTargets.map((t) => {
+                {supersetBlocks(dayTargets).map((block) => {
+                const row = (t: ProgramExerciseTarget) => {
                   const variants = exerciseVariants.get(t.exerciseName);
                   const dimmed = highlightedGroup !== null && highlightedGroup !== t.muscleGroup;
                   return (
@@ -182,6 +192,18 @@ function ProgramCard({
                       </span>
                     </li>
                   );
+                };
+                if (block.length < 2) return row(block[0]);
+                return (
+                  <li
+                    key={`superset-${block[0].id}`}
+                    aria-label="Superset"
+                    className="col-span-3 grid grid-cols-subgrid gap-y-0.5 -mx-1 px-1 py-0.5 rounded-md border border-dashed border-ember-300"
+                  >
+                    <span className="col-span-3 text-[11px] leading-4 font-semibold text-ember-700">Superset</span>
+                    <ul className="contents">{block.map(row)}</ul>
+                  </li>
+                );
                 })}
               </ul>
               <div className="mt-2 pt-2 border-t border-ash-200">
@@ -338,19 +360,25 @@ export default function Programs({
     }));
   }
 
-  /** Déplace l'exercice `id` à la place de `overId` (même jour), en décalant les autres. */
+  /**
+   * Déplace l'exercice `id` à la place de `overId` (même jour), en décalant
+   * les autres. Un superset se déplace d'un bloc.
+   */
   function moveStrengthTarget(id: string, overId: string) {
     if (id === overId) return;
     setDraft((d) => {
-      const list = d.strengthTargets;
-      const from = list.findIndex((t) => t.id === id);
-      const to = list.findIndex((t) => t.id === overId);
-      if (from < 0 || to < 0 || list[from].dayId !== list[to].dayId) return d;
-      const next = [...list];
-      const [moved] = next.splice(from, 1);
-      next.splice(to, 0, moved);
-      return { ...d, strengthTargets: next };
+      const next = moveBlock(d.strengthTargets, id, overId);
+      return next === d.strengthTargets ? d : { ...d, strengthTargets: next };
     });
+  }
+
+  function toggleLinkWithNext(id: string) {
+    setDraft((d) => ({
+      ...d,
+      strengthTargets: isLinkedWithNext(d.strengthTargets, id)
+        ? unlinkFromNext(d.strengthTargets, id)
+        : linkWithNext(d.strengthTargets, id),
+    }));
   }
 
   function startDrag(e: PointerEvent<HTMLButtonElement>, id: string, dayId: string) {
@@ -361,16 +389,19 @@ export default function Programs({
     setDrag({ id, dayId });
   }
 
-  function onHandleKeyDown(e: KeyboardEvent<HTMLButtonElement>, dayTargets: ProgramExerciseTarget[], index: number) {
+  function onHandleKeyDown(e: KeyboardEvent<HTMLButtonElement>, id: string) {
     const delta = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
-    const neighbour = dayTargets[index + delta];
-    if (!delta || !neighbour) return;
+    const neighbour = delta ? neighbourBlockId(draft.strengthTargets, id, delta) : undefined;
+    if (!neighbour) return;
     e.preventDefault();
-    moveStrengthTarget(dayTargets[index].id, neighbour.id);
+    moveStrengthTarget(id, neighbour);
   }
 
   function removeStrengthTarget(id: string) {
-    setDraft((d) => ({ ...d, strengthTargets: d.strengthTargets.filter((t) => t.id !== id) }));
+    setDraft((d) => ({
+      ...d,
+      strengthTargets: normalizeProgramSupersets(d.strengthTargets.filter((t) => t.id !== id)),
+    }));
   }
 
   const invalidRepRangeIds = getInvalidRepRangeIds(draft.strengthTargets);
@@ -508,13 +539,33 @@ export default function Programs({
                     )}
 
                     <div className="space-y-2">
-                      {dayTargets.map((t, index) => (
+                      {supersetBlocks(dayTargets).map((block, blockIndex, blocks) => {
+                        const draggingBlock = block.some((t) => t.id === draggingTargetId);
+                        const linkButton = (t: ProgramExerciseTarget, linked: boolean) => (
+                          <div className="flex justify-center">
+                            <button
+                              type="button"
+                              onClick={() => toggleLinkWithNext(t.id)}
+                              aria-label={
+                                linked
+                                  ? `Délier ${t.exerciseName || 'cet exercice'} du suivant`
+                                  : `Lier ${t.exerciseName || 'cet exercice'} au suivant en superset`
+                              }
+                              className={`h-9 px-3 rounded-full text-xs font-semibold ${
+                                linked ? 'text-ash-500 active:bg-ash-100' : 'text-ember-700 active:bg-ember-50'
+                              }`}
+                            >
+                              {linked ? '✂ Délier' : '🔗 Superset avec le suivant'}
+                            </button>
+                          </div>
+                        );
+                        const renderCard = (t: ProgramExerciseTarget) => (
                         <div
                           key={t.id}
                           data-target-row={t.id}
                           data-day-id={day.id}
                           className={`rounded-lg border p-2 space-y-2 transition-shadow ${
-                            draggingTargetId === t.id
+                            draggingBlock
                               ? 'bg-ember-50 shadow-md border-ember-300'
                               : 'bg-white border-ash-200'
                           }`}
@@ -528,7 +579,7 @@ export default function Programs({
                               title="Glisser pour réordonner (ou flèches haut/bas)"
                               aria-label={`Déplacer ${t.exerciseName || 'l’exercice'} (flèches haut/bas)`}
                               onPointerDown={(e) => startDrag(e, t.id, day.id)}
-                              onKeyDown={(e) => onHandleKeyDown(e, dayTargets, index)}
+                              onKeyDown={(e) => onHandleKeyDown(e, t.id)}
                             >
                               ⠿
                             </button>
@@ -612,7 +663,31 @@ export default function Programs({
                             </label>
                           </div>
                         </div>
-                      ))}
+                        );
+                        const cards = block.map((t, i) => (
+                          <Fragment key={t.id}>
+                            {renderCard(t)}
+                            {i < block.length - 1 && linkButton(t, true)}
+                          </Fragment>
+                        ));
+                        return (
+                          <Fragment key={block[0].id}>
+                            {block.length > 1 ? (
+                              <div
+                                role="group"
+                                aria-label="Superset"
+                                className="-mx-1.5 rounded-xl border-2 border-dashed border-ember-300 p-0.5 space-y-1"
+                              >
+                                <p className="text-xs font-semibold text-ember-700 px-2 pt-1">Superset · en alternance</p>
+                                {cards}
+                              </div>
+                            ) : (
+                              cards
+                            )}
+                            {blockIndex < blocks.length - 1 && linkButton(block[block.length - 1], false)}
+                          </Fragment>
+                        );
+                      })}
                     </div>
 
                     <Button variant="secondary" className="w-full h-11" onClick={() => addStrengthTarget(day.id)}>

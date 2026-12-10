@@ -44,7 +44,8 @@ Utilise les outils pour lire les données (programme, séance en cours, historiq
 Pour noter une série dite par l'utilisateur (ex. « squat 100 kilos 8 reps », « 8 à 80 au développé »), appelle proposer_serie, une fois par série. S'il manque le poids ou les répétitions, demande-les.
 Pour « série faite » ou « validé » sans chiffres, appelle proposer_valider_serie. Pour commencer une séance, appelle proposer_demarrer_seance.
 Ces propositions s'affichent avec un bouton : c'est l'utilisateur qui confirme (il peut aussi répondre « oui » ou « non », l'application s'en charge). Dis-le en une phrase courte, sans répéter tous les chiffres.
-Pour « que dois-je faire ? », regarde la séance en cours (exercice, série, repos restant) ou, sans séance en cours, la prochaine séance suggérée.`;
+Pour « que dois-je faire ? », regarde la séance en cours (a_faire_maintenant, repos restant) ou, sans séance en cours, la prochaine séance suggérée (debut_prochaine_seance).
+Des exercices en superset se font en alternance : annonce-les ensemble, par exemple « Fais le curl, 10 reps à 10 kg, en superset avec les extensions, 15 reps à 20 kg ». Le repos vient après le tour.`;
 }
 
 /**
@@ -137,7 +138,7 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
     {
       name: 'etat_actuel',
       description:
-        "Date du jour, programme actif (jours et exercices prévus), prochaine séance suggérée, séance en cours (séries faites, série en cours, repos restant) et 3 dernières séances.",
+        "Date du jour, programme actif (jours et exercices prévus, supersets compris), prochaine séance suggérée et par quoi la commencer, séance en cours (à faire maintenant, séries faites, repos restant) et 3 dernières séances.",
       execute: () => overview({ ...ctxRef.current, now: Date.now() }),
     },
     {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AppData, StrengthExerciseEntry, StrengthSet } from '../types';
 import { Button, Card, Input, Label } from './ui';
 import { StepperInput } from './StepperInput';
@@ -8,6 +8,7 @@ import { getLastPerformance } from '../lib/records';
 import { formatShortDate } from '../lib/dates';
 import { clampRestSeconds, loadRestSeconds, saveRestSeconds } from '../lib/restTimer';
 import { useWakeLock } from '../lib/useWakeLock';
+import { supersetBlocks } from '../lib/supersets';
 import {
   activeExerciseOf,
   addDraftSet,
@@ -18,6 +19,7 @@ import {
   isSuggested,
   markCurrentSetDone,
   nextExerciseWithWork,
+  supersetNextExercise,
   prefillFromHistory,
   toggleSetDone,
   updateDraftSet,
@@ -158,10 +160,11 @@ export function SessionForm({
 
   function setDone() {
     scrollToActive.current = true;
-    const marksASet = !!active && currentSetId(active, draft.doneSetIds) !== undefined;
+    const setId = active ? currentSetId(active, draft.doneSetIds) : undefined;
     onChange(markCurrentSetDone);
-    if (marksASet) {
-      startRest();
+    if (active && setId) {
+      // Dans un superset, on enchaîne sur l'exercice suivant : repos en fin de tour seulement.
+      if (!supersetNextExercise(draft, active.id, setId)) startRest();
       // Le minuteur s'affiche en bas : on garde le prochain bouton au-dessus.
       requestAnimationFrame(() => doneButtonRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
     }
@@ -169,6 +172,23 @@ export function SessionForm({
 
   const activeCurrentSetId = active ? currentSetId(active, draft.doneSetIds) : undefined;
   const nextExercise = nextExerciseWithWork(draft);
+  const supersetNext =
+    active && activeCurrentSetId ? supersetNextExercise(draft, active.id, activeCurrentSetId) : undefined;
+
+  function wrapBlock(block: StrengthExerciseEntry[], nodes: ReactNode[]) {
+    if (block.length < 2) return nodes;
+    return (
+      <div
+        key={`superset-${block[0].id}`}
+        role="group"
+        aria-label="Superset"
+        className="-mx-2 rounded-xl border-2 border-dashed border-ember-300 p-0.5 space-y-1.5"
+      >
+        <p className="text-xs font-semibold text-ember-700 px-2 pt-1">Superset · une série de chaque, en alternance</p>
+        {nodes}
+      </div>
+    );
+  }
   const activeSetIndex = active && activeCurrentSetId ? active.sets.findIndex((s) => s.id === activeCurrentSetId) : -1;
 
   return (
@@ -300,7 +320,7 @@ export function SessionForm({
       )}
 
       <div className="space-y-2">
-        {draft.exercises.map((ex) => {
+        {supersetBlocks(draft.exercises).map((block) => wrapBlock(block, block.map((ex) => {
           const isActive = ex.id === activeId;
           const doneCount = ex.sets.filter((s) => draft.doneSetIds.includes(s.id)).length;
           const allDone = ex.sets.length > 0 && doneCount === ex.sets.length;
@@ -428,7 +448,7 @@ export function SessionForm({
                           aria-pressed={done}
                           onClick={() => {
                             onChange((d) => toggleSetDone(d, s.id));
-                            if (!done) startRest();
+                            if (!done && !supersetNextExercise(draft, ex.id, s.id)) startRest();
                           }}
                           className={`h-11 rounded-lg text-sm font-bold ${
                             done
@@ -477,6 +497,7 @@ export function SessionForm({
               {activeCurrentSetId ? (
                 <Button ref={doneButtonRef} className="w-full h-12 text-base" onClick={setDone}>
                   Série {activeSetIndex + 1} faite ✓
+                  {supersetNext ? ` → ${supersetNext.exerciseName.trim() || 'suivant'}` : ''}
                 </Button>
               ) : (
                 nextExercise && (
@@ -494,7 +515,7 @@ export function SessionForm({
               />
             </div>
           );
-        })}
+        })))}
       </div>
 
       <Button variant="secondary" className="w-full h-11" onClick={() => addExercise(emptyExercise())}>

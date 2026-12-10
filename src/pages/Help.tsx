@@ -120,6 +120,13 @@ export default function Help() {
           (historique compris) ou seulement dans ce programme. Le badge <strong>🔀</strong> signale des
           variantes réalisées à la place d'un exercice — touche-le pour le détail.
         </p>
+        <p>
+          <strong>Supersets</strong> : dans <strong>Modifier</strong>, « 🔗 Superset avec le suivant »
+          lie un exercice au suivant (deux, trois ou plus), « ✂ Délier » les sépare. Ils s'affichent
+          dans un encadré et se déplacent ensemble avec la poignée ⠿. En séance, « Série faite »
+          enchaîne sur l'exercice suivant du superset sans repos ; le minuteur part à la fin du tour,
+          puis on revient au premier. L'assistant les annonce ensemble.
+        </p>
       </Section>
 
       <Section title="Progression">

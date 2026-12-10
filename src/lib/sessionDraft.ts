@@ -2,6 +2,7 @@ import { v4 as uuid } from 'uuid';
 import type { AppData, ProgramExerciseTarget, StrengthExerciseEntry, StrengthSession, StrengthSet } from '../types';
 import { todayLocal } from './dates';
 import { getLastPerformance, suggestNextProgramDay } from './records';
+import { normalizeSupersets, supersetOf } from './supersets';
 
 // Séance en cours de saisie. Elle est gardée dans le navigateur à chaque
 // modification pour ne rien perdre si la page se recharge (verrouillage du
@@ -34,6 +35,7 @@ export function exerciseFromTarget(target: ProgramExerciseTarget): StrengthExerc
   return {
     id: uuid(),
     exerciseName: target.exerciseName,
+    ...(target.supersetId ? { supersetId: target.supersetId } : {}),
     sets: Array.from({ length: Math.max(target.targetSets, 1) }, () => ({
       id: uuid(),
       reps: 0,
@@ -141,12 +143,14 @@ export function addDraftSet(draft: SessionDraft, exerciseId: string, sessions: S
  * retirées, puis exercices sans nom ou sans série écartés.
  */
 export function exercisesToSave(draft: SessionDraft): StrengthExerciseEntry[] {
-  return draft.exercises
+  const kept = draft.exercises
     .map((e) => ({
       ...e,
       sets: e.sets.filter((s) => (s.reps !== 0 || s.weightKg !== 0) && !isSuggested(draft, s.id)),
     }))
     .filter((e) => e.exerciseName.trim() && e.sets.length > 0);
+  // Un superset dont il ne reste qu'un exercice n'en est plus un.
+  return normalizeSupersets(kept);
 }
 
 export function activeExerciseOf(draft: SessionDraft): StrengthExerciseEntry | undefined {
@@ -172,15 +176,48 @@ export function nextExerciseWithWork(draft: SessionDraft): StrengthExerciseEntry
   return [...after, ...before].find((e) => hasRemainingSets(e, draft.doneSetIds));
 }
 
-// « Série faite ✓ » : coche la série en cours de l'exercice déplié ; quand
-// toutes ses séries sont faites, déplie l'exercice suivant.
+// Exercice suivant du même superset qui a encore une série à faire dans ce
+// tour (après `exerciseId`) ; undefined en fin de tour ou hors superset.
+function nextInRound(exercises: StrengthExerciseEntry[], exerciseId: string, doneSetIds: string[]) {
+  const block = supersetOf(exercises, exerciseId);
+  return block.slice(block.findIndex((e) => e.id === exerciseId) + 1).find((e) => hasRemainingSets(e, doneSetIds));
+}
+
+/**
+ * L'exercice du superset sur lequel on enchaîne après cette série, s'il y en
+ * a un : pas de repos entre les exercices d'un superset, seulement en fin de tour.
+ */
+export function supersetNextExercise(
+  draft: SessionDraft,
+  exerciseId: string,
+  setId: string,
+): StrengthExerciseEntry | undefined {
+  return nextInRound(draft.exercises, exerciseId, [...draft.doneSetIds, setId]);
+}
+
+/**
+ * Coche une série puis déplie l'exercice qui vient : dans un superset, le
+ * suivant du tour (puis retour au premier) ; sinon le même tant qu'il reste
+ * des séries, puis l'exercice suivant.
+ */
+export function markSetDone(draft: SessionDraft, exerciseId: string, setId: string): SessionDraft {
+  const doneSetIds = draft.doneSetIds.includes(setId) ? draft.doneSetIds : [...draft.doneSetIds, setId];
+  const updated = { ...draft, doneSetIds, activeExerciseId: exerciseId };
+  const next =
+    nextInRound(updated.exercises, exerciseId, doneSetIds) ??
+    supersetOf(updated.exercises, exerciseId).find((e) => hasRemainingSets(e, doneSetIds)) ??
+    nextExerciseWithWork(updated);
+  return next ? { ...updated, activeExerciseId: next.id } : updated;
+}
+
+// « Série faite ✓ » : coche la série en cours de l'exercice déplié, puis
+// avance (cf. markSetDone).
 export function markCurrentSetDone(draft: SessionDraft): SessionDraft {
   const active = activeExerciseOf(draft);
   if (!active) return draft;
   const setId = currentSetId(active, draft.doneSetIds);
-  const doneSetIds = setId ? [...draft.doneSetIds, setId] : draft.doneSetIds;
-  const updated = { ...draft, doneSetIds, activeExerciseId: active.id };
-  if (hasRemainingSets(active, doneSetIds)) return updated;
+  if (setId) return markSetDone(draft, active.id, setId);
+  const updated = { ...draft, activeExerciseId: active.id };
   const next = nextExerciseWithWork(updated);
   return next ? { ...updated, activeExerciseId: next.id } : updated;
 }
