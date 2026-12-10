@@ -94,10 +94,9 @@ export function TimelineWheels({
   onChange: (wheel: TimelineWheel, value: string) => void;
 }) {
   return (
-    <div className="grid grid-cols-[0.9fr_1.25fr_1.2fr_1fr] gap-1">
+    <div className="grid grid-cols-3 gap-1">
       <Wheel label="Année" options={wheels.years} value={wheels.year} onChange={(v) => onChange('year', v)} />
       <Wheel label="Mois" options={wheels.months} value={wheels.month} onChange={(v) => onChange('month', v)} />
-      <Wheel label="Semaine" options={wheels.weeks} value={wheels.week} onChange={(v) => onChange('week', v)} />
       <Wheel label="Jour" options={wheels.days} value={wheels.day} onChange={(v) => onChange('day', v)} />
     </div>
   );
