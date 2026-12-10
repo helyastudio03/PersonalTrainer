@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import type { KeyboardEvent, PointerEvent } from 'react';
 import { v4 as uuid } from 'uuid';
 import type { UseAppData } from '../lib/useAppData';
 import type { MuscleGroup, Program, ProgramDay, ProgramExerciseTarget } from '../types';
@@ -219,6 +220,34 @@ export default function Programs({ appData }: { appData: UseAppData }) {
   const [showForm, setShowForm] = useState(false);
   const [editingProgram, setEditingProgram] = useState<Program | null>(null);
   const [variantsPopup, setVariantsPopup] = useState<string | null>(null);
+  const [drag, setDrag] = useState<{ id: string; dayId: string } | null>(null);
+  const draggingTargetId = drag?.id ?? null;
+
+  // Pendant un glisser, on suit le pointeur au niveau de la fenêtre : la ligne déplacée
+  // change de place dans le DOM, ce qui ferait perdre une capture de pointeur.
+  useEffect(() => {
+    if (!drag) return;
+    function onMove(e: globalThis.PointerEvent) {
+      if (!drag) return;
+      const row = document
+        .elementFromPoint(e.clientX, e.clientY)
+        ?.closest<HTMLElement>('[data-target-row]');
+      if (!row || row.dataset.dayId !== drag.dayId) return;
+      const overId = row.dataset.targetRow;
+      if (overId && overId !== drag.id) moveStrengthTarget(drag.id, overId);
+    }
+    function onEnd() {
+      setDrag(null);
+    }
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+    };
+  }, [drag]);
 
   const knownExerciseNames = useMemo(
     () => listAllExerciseNames(data.programs, data.strengthSessions),
@@ -313,6 +342,37 @@ export default function Programs({ appData }: { appData: UseAppData }) {
     }));
   }
 
+  /** Déplace l'exercice `id` à la place de `overId` (même jour), en décalant les autres. */
+  function moveStrengthTarget(id: string, overId: string) {
+    if (id === overId) return;
+    setDraft((d) => {
+      const list = d.strengthTargets;
+      const from = list.findIndex((t) => t.id === id);
+      const to = list.findIndex((t) => t.id === overId);
+      if (from < 0 || to < 0 || list[from].dayId !== list[to].dayId) return d;
+      const next = [...list];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      return { ...d, strengthTargets: next };
+    });
+  }
+
+  function startDrag(e: PointerEvent<HTMLButtonElement>, id: string, dayId: string) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    // Libère la capture implicite (tactile) pour que elementFromPoint suive le doigt.
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    setDrag({ id, dayId });
+  }
+
+  function onHandleKeyDown(e: KeyboardEvent<HTMLButtonElement>, dayTargets: ProgramExerciseTarget[], index: number) {
+    const delta = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+    const neighbour = dayTargets[index + delta];
+    if (!delta || !neighbour) return;
+    e.preventDefault();
+    moveStrengthTarget(dayTargets[index].id, neighbour.id);
+  }
+
   function removeStrengthTarget(id: string) {
     setDraft((d) => ({ ...d, strengthTargets: d.strengthTargets.filter((t) => t.id !== id) }));
   }
@@ -399,8 +459,28 @@ export default function Programs({ appData }: { appData: UseAppData }) {
                     </div>
 
                     <div className="space-y-1.5">
-                      {dayTargets.map((t) => (
-                        <div key={t.id} className="grid grid-cols-12 gap-2 items-center">
+                      {dayTargets.map((t, index) => (
+                        <div
+                          key={t.id}
+                          data-target-row={t.id}
+                          data-day-id={day.id}
+                          className={`flex gap-1 items-center rounded-lg transition-shadow ${
+                            draggingTargetId === t.id ? 'bg-ember-50 shadow-md ring-1 ring-ember-300' : ''
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            className={`shrink-0 w-7 h-8 flex items-center justify-center rounded text-ash-400 hover:text-ash-700 hover:bg-ash-100 select-none touch-none focus-visible:outline-2 focus-visible:outline-ember-500 ${
+                              draggingTargetId === t.id ? 'cursor-grabbing' : 'cursor-grab'
+                            }`}
+                            title="Glisser pour réordonner (ou flèches haut/bas)"
+                            aria-label={`Déplacer ${t.exerciseName || 'l’exercice'} (flèches haut/bas)`}
+                            onPointerDown={(e) => startDrag(e, t.id, day.id)}
+                            onKeyDown={(e) => onHandleKeyDown(e, dayTargets, index)}
+                          >
+                            ⠿
+                          </button>
+                          <div className="flex-1 min-w-0 grid grid-cols-12 gap-2 items-center">
                           <Input
                             className="col-span-3"
                             placeholder="Exercice (ex: Développé couché)"
@@ -470,6 +550,7 @@ export default function Programs({ appData }: { appData: UseAppData }) {
                           >
                             ✕
                           </button>
+                          </div>
                         </div>
                       ))}
                     </div>
