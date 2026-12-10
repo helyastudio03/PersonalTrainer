@@ -275,7 +275,7 @@ export default function Help({ appData }: { appData: UseAppData }) {
       <Section title="Choix des exercices">
         <p>
           Progression et Records ont le même menu <strong>Exercices</strong> (recherche et groupes musculaires) : ce qui est choisi sur l'une
-          reste appliqué sur l'autre. L'icône ↺ revient au choix de départ. Sur Séances, le
+          reste appliqué sur l'autre. Sur Séances, le
           filtre par programme (quand il y en a plusieurs) est indépendant.
         </p>
       </Section>

@@ -119,10 +119,6 @@ export default function Progression({
       setFocus(null);
     } else shared.setSelectedExercises(update);
   };
-  const resetSelection = () => {
-    setFocus(null);
-    shared.resetSelection();
-  };
 
   const allExerciseNames = useMemo(
     () => listStrengthExerciseNames(data.strengthSessions),
@@ -250,7 +246,6 @@ export default function Progression({
 
 
       <FilterPanel
-        onReset={resetSelection}
         summary={
           activeExercises.length === 0
             ? 'aucun exercice'

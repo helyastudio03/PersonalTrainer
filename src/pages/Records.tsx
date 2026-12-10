@@ -36,7 +36,7 @@ export default function Records({
   const { data, setExerciseMuscleGroup } = appData;
   const navigate = useNavigate();
   // Sans choix : tous les exercices.
-  const { selectedExercises, setSelectedExercises, resetSelection } = selectionWithDefault(filters, NO_EXERCISES);
+  const { selectedExercises, setSelectedExercises } = selectionWithDefault(filters, NO_EXERCISES);
 
   const exerciseMuscleGroups = useMemo(
     () => getExerciseMuscleGroups(data),
@@ -121,7 +121,6 @@ export default function Records({
       <h1 className="sr-only">Records</h1>
 
       <FilterPanel
-        onReset={resetSelection}
         summary={
           activeExercises.length === 0
             ? 'tous'
