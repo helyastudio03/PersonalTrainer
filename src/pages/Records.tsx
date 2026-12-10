@@ -118,7 +118,7 @@ export default function Records({
 
   return (
     <div className="space-y-3">
-      <h1 className="text-xl font-bold">Records</h1>
+      <h1 className="sr-only">Records</h1>
 
       <ExerciseSearch
         names={availableExerciseNames}

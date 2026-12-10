@@ -186,7 +186,7 @@ export default function Progression({
 
   return (
     <div className="space-y-3">
-      <h1 className="text-xl font-bold">Progression</h1>
+      <h1 className="sr-only">Progression</h1>
 
       <div className="grid grid-cols-2 gap-2 items-end">
         <div>

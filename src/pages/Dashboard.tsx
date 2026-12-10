@@ -119,7 +119,7 @@ export default function Dashboard({ appData }: { appData: UseAppData }) {
 
   return (
     <div className="space-y-3">
-      <h1 className="text-xl font-bold">Accueil</h1>
+      <h1 className="sr-only">Accueil</h1>
 
       {activeProgram ? (
         <div className="space-y-1.5">

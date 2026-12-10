@@ -435,7 +435,7 @@ export default function Programs({
         ))}
       </datalist>
 
-      <h1 className="text-xl font-bold">Programmes</h1>
+      <h1 className="sr-only">Programmes</h1>
       {!showForm && (
         <div>
           <Button className="w-full h-11" onClick={startCreate}>

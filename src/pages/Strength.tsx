@@ -221,7 +221,7 @@ export default function Strength({ appData }: { appData: UseAppData }) {
 
   return (
     <div className="space-y-3">
-      <h1 className="text-xl font-bold">Séances</h1>
+      <h1 className="sr-only">Séances</h1>
 
       {draft ? (
         <SessionForm
