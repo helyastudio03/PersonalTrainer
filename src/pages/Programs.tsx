@@ -30,16 +30,18 @@ function VolumeChart({
   strengthTargets,
   highlightedGroup,
   onToggleGroup,
+  title = 'Nombre de séries par semaine',
 }: {
   strengthTargets: ProgramExerciseTarget[];
   highlightedGroup?: MuscleGroup | null;
   onToggleGroup?: (mg: MuscleGroup) => void;
+  title?: string;
 }) {
   const volumes = getWeeklySetsByMuscleGroup(strengthTargets);
   if (volumes.length === 0) return null;
   return (
     <div>
-      <p className="text-xs font-semibold text-ash-600 mb-1.5">Nombre de séries par semaine</p>
+      <p className="text-xs font-semibold text-ash-600 mb-1.5">{title}</p>
       <div className="flex flex-wrap gap-1.5">
         {volumes.map((v) => {
           const active = highlightedGroup === v.muscleGroup;
@@ -195,6 +197,14 @@ function ProgramCard({
                   );
                 })}
               </ul>
+              <div className="mt-2 pt-2 border-t border-ash-200">
+                <VolumeChart
+                  strengthTargets={dayTargets}
+                  highlightedGroup={highlightedGroup}
+                  onToggleGroup={toggleHighlight}
+                  title="Séries par groupe musculaire"
+                />
+              </div>
             </div>
           );
         })}

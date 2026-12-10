@@ -1,5 +1,5 @@
 import { parseAppData } from '../lib/storage';
-import { toLocalDateString } from '../lib/dates';
+import { formatShortDate, toLocalDateString } from '../lib/dates';
 import { loadDraft } from '../lib/sessionDraft';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -265,7 +265,7 @@ export default function Dashboard({ appData }: { appData: UseAppData }) {
                     <span className="text-amber-600 font-medium">
                       {r.previousMaxReps}→{r.maxReps} reps
                     </span>{' '}
-                    <span className="text-xs text-ash-500">{r.date}</span>
+                    <span className="text-xs text-ash-500">{formatShortDate(r.date)}</span>
                   </span>
                 </li>
               ))}
@@ -293,13 +293,14 @@ export default function Dashboard({ appData }: { appData: UseAppData }) {
                 return (
                   <li
                     key={s.id}
-                    className="text-sm flex justify-between border-b border-ash-200 py-1"
+                    className="text-sm flex items-center justify-between gap-2 border-b border-ash-200 py-1"
                   >
-                    <span>
-                      {s.name ? `${s.name} · ${s.date}` : s.date}
+                    <span className="flex items-center min-w-0">
+                      {s.name?.trim() && <span className="truncate">{s.name.trim()}&nbsp;·&nbsp;</span>}
+                      <span className="shrink-0 whitespace-nowrap">{formatShortDate(s.date)}</span>
                       {records.length > 0 && (
                         <span
-                          className="ml-1.5 text-xs inline-flex items-center gap-0.5 p-1.5 -m-1.5 cursor-help"
+                          className="shrink-0 ml-1.5 text-xs inline-flex items-center gap-0.5 p-1.5 -m-1.5 cursor-help whitespace-nowrap"
                           style={{ color: RECORD_COLOR }}
                           title={recordsTooltip}
                         >
@@ -308,9 +309,9 @@ export default function Dashboard({ appData }: { appData: UseAppData }) {
                         </span>
                       )}
                     </span>
-                    <span className="text-ash-600">
-                      {s.exercises.length} exercice{s.exercises.length > 1 ? 's' : ''} -{' '}
-                      {setCount} série{setCount > 1 ? 's' : ''}
+                    <span className="shrink-0 whitespace-nowrap text-ash-600">
+                      {s.exercises.length} exo{s.exercises.length > 1 ? 's' : ''} · {setCount} set
+                      {setCount > 1 ? 's' : ''}
                     </span>
                   </li>
                 );

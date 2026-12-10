@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { v4 as uuid } from 'uuid';
 import type { UseAppData } from '../lib/useAppData';
@@ -8,13 +8,19 @@ import {
   formatMonthLabel,
   getExerciseMuscleGroups,
   getRecordsByExerciseDate,
-  groupSessionsIntoCycleRows,
   monthKey,
   suggestNextProgramDay,
 } from '../lib/records';
 import { SessionCard } from '../components/SessionCard';
 import { SessionForm } from '../components/SessionForm';
+import { TimelineWheels } from '../components/TimelineWheels';
 import { exerciseFromTarget, loadDraft, newDraft, saveDraft, type SessionDraft } from '../lib/sessionDraft';
+import {
+  buildTimelineWheels,
+  dateForWheel,
+  distinctDatesDesc,
+  type TimelineWheel,
+} from '../lib/sessionTimeline';
 
 function chipClassName(active: boolean) {
   return `text-sm min-h-9 px-3 rounded-full border transition-colors ${
@@ -133,25 +139,85 @@ export default function Strength({ appData }: { appData: UseAppData }) {
     return data.strengthSessions.filter((s) => s.programId && programFilter.includes(s.programId));
   }, [data.strengthSessions, programFilter]);
 
+  // Historique affiché verticalement, du plus récent au plus ancien, par mois.
   const monthGroups = useMemo(() => {
-    const chronological = [...filteredHistory].sort((a, b) => a.date.localeCompare(b.date));
-    const rows = groupSessionsIntoCycleRows(chronological, data.programs);
-
-    const byMonth = new Map<string, StrengthSession[][]>();
-    for (const row of rows) {
-      const key = monthKey(row[0].date);
+    const byMonth = new Map<string, StrengthSession[]>();
+    for (const session of [...filteredHistory].sort((a, b) => b.date.localeCompare(a.date))) {
+      const key = monthKey(session.date);
       const list = byMonth.get(key);
-      if (list) list.push(row);
-      else byMonth.set(key, [row]);
+      if (list) list.push(session);
+      else byMonth.set(key, [session]);
     }
-    return [...byMonth.entries()]
-      .sort((a, b) => b[0].localeCompare(a[0]))
-      .map(([key, monthRows]) => ({
-        key,
-        label: formatMonthLabel(monthRows[0][0].date),
-        rows: [...monthRows].reverse(),
-      }));
-  }, [filteredHistory, data.programs]);
+    return [...byMonth.entries()].map(([key, sessions]) => ({
+      key,
+      label: formatMonthLabel(sessions[0].date),
+      sessions,
+    }));
+  }, [filteredHistory]);
+
+  // Roulettes année / mois / semaine / jour : la date sélectionnée suit le
+  // défilement de la liste, et tourner une roulette fait défiler la liste.
+  const historyDates = useMemo(() => distinctDatesDesc(filteredHistory.map((s) => s.date)), [filteredHistory]);
+  const [pickedDate, setPickedDate] = useState<string | null>(null);
+  const selectedDate = pickedDate && historyDates.includes(pickedDate) ? pickedDate : historyDates[0];
+  const wheels = selectedDate ? buildTimelineWheels(historyDates, selectedDate) : null;
+  const bandRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  // Pendant un défilement lancé par les roulettes, la liste ne les met pas à jour.
+  const scrollingToDate = useRef(false);
+  const scrollingTimer = useRef<number | undefined>(undefined);
+
+  const releaseScrollLock = useCallback(() => {
+    window.clearTimeout(scrollingTimer.current);
+    scrollingTimer.current = window.setTimeout(() => {
+      scrollingToDate.current = false;
+    }, 150);
+  }, []);
+
+  function goToDate(wheel: TimelineWheel, value: string) {
+    if (!selectedDate) return;
+    const date = dateForWheel(historyDates, selectedDate, wheel, value);
+    setPickedDate(date);
+    const target = listRef.current?.querySelector<HTMLElement>(`[data-session-date="${date}"]`);
+    const band = bandRef.current;
+    if (!target || !band) return;
+    scrollingToDate.current = true;
+    releaseScrollLock();
+    const top = target.getBoundingClientRect().top + window.scrollY - band.getBoundingClientRect().height - 8;
+    window.scrollTo({ top, behavior: 'smooth' });
+  }
+
+  useEffect(() => {
+    let frame = 0;
+    function onScroll() {
+      if (scrollingToDate.current) {
+        releaseScrollLock();
+        return;
+      }
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const band = bandRef.current;
+        const list = listRef.current;
+        if (!band || !list) return;
+        const bandBottom = band.getBoundingClientRect().bottom;
+        const cards = list.querySelectorAll<HTMLElement>('[data-session-date]');
+        for (const card of cards) {
+          if (card.getBoundingClientRect().bottom > bandBottom + 40) {
+            const date = card.dataset.sessionDate!;
+            setPickedDate((prev) => (prev === date ? prev : date));
+            return;
+          }
+        }
+      });
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, [releaseScrollLock]);
+
+  useEffect(() => () => window.clearTimeout(scrollingTimer.current), []);
 
   return (
     <div className="space-y-3">
@@ -209,39 +275,33 @@ export default function Strength({ appData }: { appData: UseAppData }) {
           {monthGroups.length === 0 ? (
             <EmptyState>Aucune séance pour ce filtre.</EmptyState>
           ) : (
-          <div className="space-y-4">
+          <div ref={listRef} className="space-y-4">
+            {wheels && (
+              <div
+                ref={bandRef}
+                className="sticky top-0 z-10 -mx-3 px-3 pt-1 pb-1.5 bg-white/95 backdrop-blur border-b border-ash-200 shadow-sm"
+              >
+                <TimelineWheels wheels={wheels} onChange={goToDate} />
+              </div>
+            )}
             {monthGroups.map((group) => (
               <div key={group.key} className="space-y-2">
                 <h2 className="text-sm font-semibold text-ash-600 uppercase tracking-wide border-b border-ash-200 pb-1">
                   {group.label}
                 </h2>
-                <div className="space-y-2">
-                  {group.rows.map((row) => (
-                    <div key={row[0].id} className="overflow-x-auto snap-x snap-mandatory -mx-3 px-3 pb-1 scroll-px-3">
-                      <div
-                        className="grid gap-2 items-start"
-                        style={{
-                          gridTemplateColumns:
-                            row.length === 1 ? '1fr' : `repeat(${row.length}, min(82vw, 30rem))`,
-                        }}
-                      >
-                        {row.map((s) => (
-                          <div key={s.id} className="snap-start">
-                          <SessionCard
-                            session={s}
-                            programs={data.programs}
-                            exerciseMuscleGroups={exerciseMuscleGroups}
-                            recordsByExerciseDate={recordsByExerciseDate}
-                            updateStrengthSession={updateStrengthSession}
-                            deleteStrengthSession={deleteStrengthSession}
-                            onDuplicate={duplicateSession}
-                          />
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                {group.sessions.map((s) => (
+                  <div key={s.id} data-session-date={s.date}>
+                    <SessionCard
+                      session={s}
+                      programs={data.programs}
+                      exerciseMuscleGroups={exerciseMuscleGroups}
+                      recordsByExerciseDate={recordsByExerciseDate}
+                      updateStrengthSession={updateStrengthSession}
+                      deleteStrengthSession={deleteStrengthSession}
+                      onDuplicate={duplicateSession}
+                    />
+                  </div>
+                ))}
               </div>
             ))}
           </div>
