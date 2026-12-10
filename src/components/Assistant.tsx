@@ -57,14 +57,47 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
   const sample = useClaudeCapability('sample');
   const dictation = useClaudeCapability('dictation');
   const tts = useClaudeCapability('tts');
-  // Voix de claude.ai si offerte, sinon celle du téléphone.
-  const speaker = useMemo<Speaker | null>(
-    () =>
-      tts
-        ? { speak: (t) => void tts.speak(t.slice(0, 2000)).catch(() => {}), stop: () => tts.stop(), unlock: () => {} }
-        : deviceSpeaker(),
-    [tts],
-  );
+  // Voix de claude.ai si offerte, sinon celle du téléphone. Si la voix de
+  // claude.ai échoue, on le dit et la voix du téléphone prend le relais.
+  const device = useMemo(() => deviceSpeaker(), []);
+  const speechTurn = useRef(0);
+  const speaker = useMemo<Speaker | null>(() => {
+    if (!tts) return device;
+    return {
+      speak(t) {
+        const text = t.slice(0, 2000);
+        const turn = ++speechTurn.current;
+        const attempt = (tries: number) => {
+          tts.speak(text, { language: 'fr' }).catch((error: unknown) => {
+            if (turn !== speechTurn.current) return; // remplacée ou arrêtée : normal
+            const code = errorCode(error);
+            // Micro encore ouvert juste après une dictée : on réessaie un peu plus tard.
+            if ((code === 'busy' || code === 'rate_limited') && tries < 3) {
+              window.setTimeout(() => {
+                if (turn === speechTurn.current) attempt(tries + 1);
+              }, 900);
+              return;
+            }
+            if (device) device.speak(text);
+            setNotice(
+              `La voix de Claude n'a pas pu lire la réponse (${code ?? 'erreur inconnue'})${
+                device ? ' : voix du téléphone utilisée.' : '.'
+              }`,
+            );
+          });
+        };
+        attempt(0);
+      },
+      stop() {
+        speechTurn.current++;
+        tts.stop();
+        device?.stop();
+      },
+      unlock() {
+        device?.unlock();
+      },
+    };
+  }, [tts, device]);
   // Micro de claude.ai si offert, sinon la reconnaissance vocale du téléphone.
   const phoneListener = useMemo(() => (dictation ? null : deviceListener()), [dictation]);
   const navigate = useNavigate();
