@@ -132,7 +132,7 @@ export default function Help({ appData }: { appData: UseAppData }) {
           <strong> Annuler</strong> abandonne la séance (récupérable quelques secondes).
         </p>
         <p>
-          Dans l'historique, <Star /> 6→8 signale un record (reps avant → après). Les roulettes
+          Dans l'historique, <Star /> signale un record battu sur l'exercice. Les roulettes
           Année / Mois / Jour font remonter dans le temps. Touche un exercice pour le corriger, ou le ⋯
           d'une séance pour la refaire, la modifier ou la supprimer.
         </p>

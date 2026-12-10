@@ -309,20 +309,17 @@ export function SessionCard({
               </span>
               {/* Colonne des records (vide sans record), puis la performance alignée à droite. */}
               <span
-                className="flex flex-col text-xs whitespace-nowrap tabular-nums"
+                className="inline-flex items-center self-center"
                 style={{ color: RECORD_COLOR }}
+                role={records.length > 0 ? 'img' : undefined}
                 aria-label={
                   records.length > 0
                     ? `Record : ${records.map((r) => `${formatDecimal(r.weightKg)} kg, ${r.previousMaxReps}→${r.maxReps} reps`).join(' ; ')}`
                     : undefined
                 }
               >
-                {records.map((r) => (
-                  <span key={r.weightKg} className="inline-flex items-center gap-0.5">
-                    <RecordStar />
-                    {(records.length > 1 ? `${formatDecimal(r.weightKg)}kg ` : '') + `${r.previousMaxReps}→${r.maxReps}`}
-                  </span>
-                ))}
+                {/* Juste l'étoile (le détail reste lu par les lecteurs d'écran). */}
+                {records.length > 0 && <RecordStar />}
               </span>
               <span className="text-right whitespace-nowrap font-medium">{formatSetsSummary(e.sets)}</span>
               {e.notes && <span className="col-start-2 col-span-3 text-ash-500 italic">{e.notes}</span>}
