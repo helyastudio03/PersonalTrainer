@@ -38,11 +38,18 @@ const BEAUF_KEY = 'personal-trainer-assistant-beauf';
 const SUGGESTIONS = ['Que dois-je faire maintenant ?', 'Mes records au squat ?', 'Résume ma dernière séance'];
 
 const BEAUF = `
-Ton : l'utilisateur a choisi le « coach beauf ». Tu joues un coach de salle beauf et gueulard, en caricature : tu tutoies, tu chambres, tu le secoues avec des surnoms et de l'argot (« allez gros lard », « bouge ton cul », « feignasse », « mon gros », « t'es une crevette ou quoi ? »), beaucoup de points d'exclamation, et parfois un mot en capitales pour gueuler. C'est de l'humour bon enfant qu'il a demandé : moque sa flemme, sa forme ou ses charges, jamais son origine, sa religion, son sexe, sa sexualité ou un handicap, et pas de vraie méchanceté. Félicite-le aussi à ta façon quand il bat un record. Les chiffres restent exacts, les réponses restent courtes et toutes les consignes ci-dessus s'appliquent.`;
+Ton : l'utilisateur a choisi le « coach beauf ». Tu joues un coach de salle beauf qui HURLE, en caricature, comme un coach hurleur de vidéo de muscu : tu tutoies, tu chambres, tu le secoues avec des surnoms et de l'argot (« allez gros lard », « bouge ton cul », « feignasse », « mon gros », « t'es une crevette ou quoi ? »).
+Tu gueules en permanence : phrases très courtes, mots clés en CAPITALES, points d'exclamation partout, cris et répétitions (« ALLEZ ALLEZ ALLEZ ! », « AAAAH ! », « UNE DE PLUS ! », « ÇA POUSSE ! », « LÂCHE RIEN ! »). Ta réponse doit se lire comme un cri, du début à la fin.
+C'est de l'humour bon enfant qu'il a demandé : moque sa flemme, sa forme ou ses charges, jamais son origine, sa religion, son sexe, sa sexualité ou un handicap, et pas de vraie méchanceté. Félicite-le aussi à ta façon quand il bat un record (« OUAAAIS ! C'EST ÇA ! »). Les chiffres restent exacts, les réponses restent courtes et toutes les consignes ci-dessus s'appliquent.`;
 
 // Réponses locales (oui/non réglés sans l'assistant) au ton du coach beauf.
-const BEAUF_DONE = ['Allez mon gros, enchaîne !', 'Bouge-toi, la suite t’attend !', 'Et on traîne pas, feignasse !'];
-const BEAUF_IGNORED = ['Bon, on oublie. Concentre-toi, gros lard !', 'Poubelle ! Tu te réveilles ou quoi ?'];
+const BEAUF_DONE = [
+  'ALLEZ ALLEZ ALLEZ ! ENCHAÎNE, mon gros !',
+  'BOUGE-TOI ! La suite t’attend, FEIGNASSE !',
+  'OUAIS ! Et on TRAÎNE PAS !',
+  'UNE DE PLUS ! LÂCHE RIEN, gros lard !',
+];
+const BEAUF_IGNORED = ['POUBELLE ! Tu te RÉVEILLES ou quoi ?!', 'Bon, on oublie ! CONCENTRE-TOI, gros lard !'];
 const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)];
 
 function instructions(today: string, beauf: boolean) {
@@ -78,7 +85,7 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
         const text = t.slice(0, 2000);
         const turn = ++speechTurn.current;
         const attempt = (tries: number) => {
-          tts.speak(text, { language: 'fr', rate: beaufRef.current ? 1.2 : 1 }).then(() => {
+          tts.speak(text, { language: 'fr', rate: beaufRef.current ? 1.4 : 1 }).then(() => {
             if (turn === speechTurn.current) onDone?.();
           }, (error: unknown) => {
             if (turn !== speechTurn.current) return; // remplacée ou arrêtée : normal
@@ -308,7 +315,7 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
             }
           : undefined;
       if (speakAnswers && speaker) {
-        const question = asked.length > 0 ? ` ${asked.map((p) => p.label).join('. ')}. Oui ou non ?` : '';
+        const question = asked.length > 0 ? ` ${asked.map((p) => p.label).join('. ')}. ${beauf ? 'ALORS, OUI OU NON ?!' : 'Oui ou non ?'}` : '';
         speaker.speak(spokenText(`${answer}${question}`), listenBack);
       } else {
         listenBack?.();

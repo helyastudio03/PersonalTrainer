@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { interpretReply, spokenText } from './voice';
+import { interpretReply, spokenText, unshout } from './voice';
 
 describe('interpretReply', () => {
   it.each([
@@ -46,7 +46,7 @@ describe('spokenText', () => {
     );
   });
   it('ne fait pas épeler les mots en capitales', () => {
-    expect(spokenText('ALLEZ, BOUGE ! 1RM')).toBe('allez, bouge ! 1RM');
+    expect(unshout('ALLEZ, BOUGE ! 1RM')).toBe('allez, bouge ! 1RM');
   });
   it('retire les symboles', () => {
     expect(spokenText('Démarrer la séance « Upper 1 » ★')).toBe('Démarrer la séance Upper 1');

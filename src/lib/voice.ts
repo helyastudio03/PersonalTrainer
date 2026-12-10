@@ -55,10 +55,16 @@ export function spokenText(text: string): string {
     .replace(/\bkg\b/g, 'kilos')
     .replace(/\s+—\s+/g, ', ')
     .replace(/[★↘↗→←✓«»]/g, '')
-    // Mots en capitales (« BOUGE ! ») : lus normalement, pas épelés.
-    .replace(/\b[A-ZÀ-Ý]{2,}\b/g, (w) => w.toLowerCase())
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+/**
+ * Mots en capitales (« BOUGE ! ») remis en minuscules : la voix du téléphone
+ * les épellerait. La voix de Claude, elle, les garde pour y mettre du ton.
+ */
+export function unshout(text: string): string {
+  return text.replace(/\b[A-ZÀ-Ý]{2,}\b/g, (w) => w.toLowerCase());
 }
 
 export interface Speaker {
@@ -77,11 +83,13 @@ export function deviceSpeaker(loud: () => boolean = () => false): Speaker | null
   }
   const synth = window.speechSynthesis;
   const utterance = (text: string) => {
-    const u = new SpeechSynthesisUtterance(text);
+    const u = new SpeechSynthesisUtterance(unshout(text));
     u.lang = 'fr-FR';
     if (loud()) {
-      u.rate = 1.15;
-      u.pitch = 0.7;
+      // Coach qui gueule : débit rapide et voix montée, comme quand on crie.
+      u.rate = 1.35;
+      u.pitch = 1.5;
+      u.volume = 1;
     }
     const voice = synth.getVoices().find((v) => v.lang?.toLowerCase().startsWith('fr'));
     if (voice) u.voice = voice;
