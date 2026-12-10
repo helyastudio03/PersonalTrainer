@@ -234,14 +234,14 @@ export function SessionCard({
                     <div key={s.id} className="contents">
                       <span className="text-xs text-ash-500 text-center">#{i + 1}</span>
                       <StepperInput
-                        label={`Répétitions série ${i + 1}`}
+                        label={`Répétitions set ${i + 1}`}
                         value={s.reps}
                         step={1}
                         placeholder="reps"
                         onChange={(reps) => updateDraftSet(s.id, { reps })}
                       />
                       <StepperInput
-                        label={`Poids série ${i + 1}`}
+                        label={`Poids set ${i + 1}`}
                         value={s.weightKg}
                         step={2.5}
                         decimal
@@ -253,7 +253,7 @@ export function SessionCard({
                 </div>
                 <div className="flex gap-2">
                   <Button variant="secondary" className="h-11 flex-1" onClick={addDraftSet}>
-                    + Série
+                    + Set
                   </Button>
                   {exerciseDraft.length > 0 && (
                     <Button
@@ -261,7 +261,7 @@ export function SessionCard({
                       className="h-11 flex-1"
                       onClick={() => removeDraftSet(exerciseDraft[exerciseDraft.length - 1].id)}
                     >
-                      − Dernière série
+                      − Dernier set
                     </Button>
                   )}
                 </div>

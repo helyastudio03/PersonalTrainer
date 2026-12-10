@@ -340,7 +340,7 @@ export function SessionForm({
                   <span className="font-medium truncate">{ex.exerciseName.trim() || 'Exercice sans nom'}</span>
                   <span className={`shrink-0 text-sm ${allDone ? 'text-green-700 font-semibold' : 'text-ash-500'}`}>
                     {allDone ? '✓ ' : ''}
-                    {doneCount}/{ex.sets.length} séries
+                    {doneCount}/{ex.sets.length} sets
                   </span>
                 </button>
               </div>
@@ -442,11 +442,11 @@ export function SessionForm({
                   )}
                   <div className="flex gap-2">
                     <Button variant="secondary" className="h-11 flex-1" onClick={() => addSet(ex.id)}>
-                      + Série
+                      + Set
                     </Button>
                     {ex.sets.length > 0 && (
                       <Button variant="secondary" className="h-11 flex-1" onClick={() => removeLastSet(ex.id)}>
-                        − Dernière série
+                        − Dernier set
                       </Button>
                     )}
                   </div>
@@ -477,7 +477,7 @@ export function SessionForm({
                       <div key={s.id} className="contents">
                         <button
                           type="button"
-                          aria-label={done ? `Série ${i + 1} faite, décocher` : `Cocher la série ${i + 1}`}
+                          aria-label={done ? `Set ${i + 1} fait, décocher` : `Cocher le set ${i + 1}`}
                           aria-pressed={done}
                           onClick={() => {
                             onChange((d) => toggleSetDone(d, s.id));
@@ -494,7 +494,7 @@ export function SessionForm({
                           {done ? '✓' : `#${i + 1}`}
                         </button>
                         <StepperInput
-                          label={`Répétitions série ${i + 1}`}
+                          label={`Répétitions set ${i + 1}`}
                           value={s.reps}
                           step={1}
                           placeholder={lastSet ? `${lastSet.reps}` : 'reps'}
@@ -502,7 +502,7 @@ export function SessionForm({
                           onChange={(reps) => updateSet(ex.id, s.id, { reps })}
                         />
                         <StepperInput
-                          label={`Poids série ${i + 1}`}
+                          label={`Poids set ${i + 1}`}
                           value={s.weightKg}
                           step={2.5}
                           decimal
@@ -518,13 +518,13 @@ export function SessionForm({
 
               {ex.sets.length === 0 && (
                 <Button variant="secondary" className="w-full h-11" onClick={() => addSet(ex.id)}>
-                  + Série
+                  + Set
                 </Button>
               )}
 
               {activeCurrentSetId ? (
                 <Button ref={doneButtonRef} className="w-full h-12 text-base" onClick={setDone}>
-                  Série {activeSetIndex + 1} faite ✓
+                  Set {activeSetIndex + 1} fait ✓
                   {supersetNext ? ` → ${supersetNext.exerciseName.trim() || 'suivant'}` : ''}
                 </Button>
               ) : (
@@ -565,7 +565,7 @@ export function SessionForm({
 
       {nothingToSave && (
         <p role="alert" className="text-sm text-red-700 bg-red-50 rounded-lg p-2">
-          Rien à enregistrer : coche les séries faites (✓) ou modifie leurs valeurs.
+          Rien à enregistrer : coche les sets faits (✓) ou modifie leurs valeurs.
         </p>
       )}
       <Button className="w-full h-12 text-base" onClick={() => setNothingToSave(!onSubmit())}>

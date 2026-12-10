@@ -28,14 +28,9 @@ import {
   E1RM_MAX_REPS,
   PROGRESSION_METRIC_LABELS,
 } from '../lib/records';
-import type { ProgressionMetric, ProgressionPeriod } from '../lib/records';
+import type { ProgressionMetric } from '../lib/records';
 
 const METRICS: ProgressionMetric[] = ['reps', 'weight', 'volume', 'e1rm', 'sets'];
-
-const periodLabel: Record<ProgressionPeriod, string> = {
-  session: 'Par séance',
-  week: 'Par semaine',
-};
 
 // Teintes du thème (olive, ocre, brun), bien distinctes entre elles.
 const LINE_COLORS = ['#4b5320', '#b7791f', '#7c4a2a', '#87914a', '#25281c', '#a16207', '#5f6b8a', '#aea485'];
@@ -70,7 +65,7 @@ function renderRecordDot(color: string, lineKey: string) {
 
 function renderTooltipContent(metric: ProgressionMetric) {
   const unit =
-    metric === 'reps' ? ' reps' : metric === 'weight' || metric === 'e1rm' ? ' kg' : metric === 'sets' ? ' séries' : '';
+    metric === 'reps' ? ' reps' : metric === 'weight' || metric === 'e1rm' ? ' kg' : metric === 'sets' ? ' sets' : '';
   return ({ active, label, payload }: TooltipContentProps<ValueType, NameType>) => {
     if (!active || !payload || payload.length === 0) return null;
     return (
@@ -148,7 +143,6 @@ export default function Progression({
   }, [allExerciseNames, exerciseMuscleGroups]);
 
   const [metric, setMetric] = useState<ProgressionMetric>('volume');
-  const [period, setPeriod] = useState<ProgressionPeriod>('session');
 
   const activeExercises = selectedExercises.filter((name) => allExerciseNames.includes(name));
 
@@ -169,8 +163,8 @@ export default function Progression({
   }, [allExerciseNames, exerciseMuscleGroups]);
 
   const lines = useMemo(
-    () => getProgressionLines(data.strengthSessions, activeExercises, metric, period),
-    [data.strengthSessions, activeExercises, metric, period],
+    () => getProgressionLines(data.strengthSessions, activeExercises, metric, 'session'),
+    [data.strengthSessions, activeExercises, metric],
   );
   const series = useMemo(() => mergeProgressionLines(lines), [lines]);
 
@@ -193,47 +187,29 @@ export default function Progression({
     <div className="space-y-3">
       <h1 className="sr-only">Progression</h1>
 
-      <div className="grid grid-cols-2 gap-2 items-end">
-        <div>
-          <Label>Métrique</Label>
-          <select
-            className={selectClassName()}
-            value={metric}
-            onChange={(e) => setMetric(e.target.value as ProgressionMetric)}
-          >
-            {METRICS.map((m) => (
-              <option key={m} value={m}>
-                {PROGRESSION_METRIC_LABELS[m]}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <Label>Période</Label>
-          <div className="flex h-11 rounded-lg border border-ash-300 overflow-hidden text-sm">
-            {(['session', 'week'] as ProgressionPeriod[]).map((p) => (
-              <button
-                key={p}
-                type="button"
-                aria-pressed={period === p}
-                onClick={() => setPeriod(p)}
-                className={`flex-1 ${period === p ? 'bg-ember-600 text-ash-100' : 'bg-white text-ash-700'}`}
-              >
-                {periodLabel[p]}
-              </button>
-            ))}
-          </div>
-        </div>
+      <div>
+        <Label>Métrique</Label>
+        <select
+          className={selectClassName()}
+          value={metric}
+          onChange={(e) => setMetric(e.target.value as ProgressionMetric)}
+        >
+          {METRICS.map((m) => (
+            <option key={m} value={m}>
+              {PROGRESSION_METRIC_LABELS[m]}
+            </option>
+          ))}
+        </select>
       </div>
       {metric === 'e1rm' && (
         <p className="text-xs text-ash-500">
-          Charge max estimée pour 1 répétition, à partir de la meilleure série (formule d'Epley). Les séries de plus
-          de {E1RM_MAX_REPS} reps sont ignorées.
+          Charge max estimée pour 1 répétition, à partir du meilleur set (formule d'Epley). Les sets de plus
+          de {E1RM_MAX_REPS} reps sont ignorés.
         </p>
       )}
       {metric === 'sets' && (
         <p className="text-xs text-ash-500">
-          Nombre de séries réalisées, par séance ou cumulées sur la semaine. Avec plusieurs exercices (par exemple
+          Nombre de sets réalisés, par séance. Avec plusieurs exercices (par exemple
           tout un groupe musculaire), une courbe « Total » les additionne.
         </p>
       )}

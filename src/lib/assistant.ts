@@ -128,7 +128,7 @@ export function toDoNow(draft: SessionDraft) {
     superset: block.length > 1,
     consigne:
       block.length > 1
-        ? 'Superset : une série de chaque exercice à la suite, sans repos entre eux ; repos après le tour.'
+        ? 'Superset : un set de chaque exercice à la suite, sans repos entre eux ; repos après le tour.'
         : null,
     series: round.map((e) => {
       const setId = currentSetId(e, draft.doneSetIds)!;
@@ -264,7 +264,7 @@ export function proposeLogSet(
     exerciseName,
     reps,
     weightKg,
-    label: `${exerciseName} — série ${n} : ${formatKg(weightKg)} × ${reps}${ctx.draft ? '' : ' (nouvelle séance)'}`,
+    label: `${exerciseName} — set ${n} : ${formatKg(weightKg)} × ${reps}${ctx.draft ? '' : ' (nouvelle séance)'}`,
   };
 }
 
@@ -272,16 +272,16 @@ export function proposeCompleteCurrentSet(ctx: AssistantContext): AssistantPropo
   const draft = ctx.draft;
   const active = draft ? activeExerciseOf(draft) : undefined;
   const setId = draft && active ? currentSetId(active, draft.doneSetIds) : undefined;
-  if (!draft || !active || !setId) return { erreur: 'Aucune série en cours à valider.' };
+  if (!draft || !active || !setId) return { erreur: 'Aucun set en cours à valider.' };
   const index = active.sets.findIndex((s) => s.id === setId);
   const set = active.sets[index];
   if (set.reps === 0 && set.weightKg === 0) {
-    return { erreur: 'La série en cours est vide : il faut dire le poids et les répétitions.' };
+    return { erreur: 'Le set en cours est vide : il faut dire le poids et les répétitions.' };
   }
   return {
     id: uuid(),
     kind: 'complete_current_set',
-    label: `${active.exerciseName.trim()} — série ${index + 1} faite : ${formatKg(set.weightKg)} × ${set.reps}`,
+    label: `${active.exerciseName.trim()} — set ${index + 1} fait : ${formatKg(set.weightKg)} × ${set.reps}`,
   };
 }
 

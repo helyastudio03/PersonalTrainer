@@ -101,7 +101,7 @@ describe('propositions puis application après confirmation', () => {
   it('note une série dans la séance en cours : remplit la série à faire, la coche, lance le repos', () => {
     const draft = prefillFromHistory(applyProposal(null, asProposal(proposeStartSession(ctx())), data, 0, 120)!, data.strengthSessions);
     const p = asProposal(proposeLogSet(ctx(draft), { exercice: 'developpe couche', repetitions: 8, poids_kg: 80 }));
-    expect(p.label).toBe('Développé couché — série 1 : 80 kg × 8');
+    expect(p.label).toBe('Développé couché — set 1 : 80 kg × 8');
     const d = applyProposal(draft, p, data, 1_000, 90)!;
     const bench = d.exercises[0];
     expect(bench.sets[0]).toMatchObject({ reps: 8, weightKg: 80 });
@@ -110,7 +110,7 @@ describe('propositions puis application après confirmation', () => {
     expect(exercisesToSave(d)).toHaveLength(1);
     // Deuxième série, puis l'exercice est terminé : on passe au suivant.
     const p2 = asProposal(proposeLogSet(ctx(d), { exercice: 'Développé couché', repetitions: 7, poids_kg: 80 }));
-    expect(p2.label).toContain('série 2');
+    expect(p2.label).toContain('set 2');
     const d2 = applyProposal(d, p2, data, 2_000, 90)!;
     expect(d2.activeExerciseId).toBe(d2.exercises[1].id);
     // Une série de plus que prévu : ajoutée.
@@ -120,7 +120,7 @@ describe('propositions puis application après confirmation', () => {
 
   it('ajoute un exercice hors séance, et crée la séance si besoin', () => {
     const p = asProposal(proposeLogSet(ctx(), { exercice: 'Dips', repetitions: 10, poids_kg: 0 }));
-    expect(p.label).toBe('Dips — série 1 : 0 kg × 10 (nouvelle séance)');
+    expect(p.label).toBe('Dips — set 1 : 0 kg × 10 (nouvelle séance)');
     const d = applyProposal(null, p, data, 0, 120)!;
     expect(d.exercises.map((e) => e.exerciseName)).toEqual(['Développé couché', 'Rowing', 'Dips']);
     expect(d.exercises[2].sets).toEqual([expect.objectContaining({ reps: 10, weightKg: 0 })]);
@@ -142,7 +142,7 @@ describe('propositions puis application après confirmation', () => {
       data.strengthSessions,
     );
     const p = asProposal(proposeCompleteCurrentSet(ctx(draft)));
-    expect(p.label).toBe('Squat — série 1 faite : 100 kg × 6');
+    expect(p.label).toBe('Squat — set 1 fait : 100 kg × 6');
     const d = applyProposal(draft, p, data, 0, 60)!;
     expect(exercisesToSave(d)[0].sets).toEqual([expect.objectContaining({ reps: 6, weightKg: 100 })]);
     expect(proposeCompleteCurrentSet(ctx(null))).toHaveProperty('erreur');

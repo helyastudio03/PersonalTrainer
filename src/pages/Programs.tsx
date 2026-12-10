@@ -40,7 +40,7 @@ function VolumeChart({
   strengthTargets,
   highlightedGroup,
   onToggleGroup,
-  title = 'Nombre de séries par semaine',
+  title = 'Nombre de sets par semaine',
 }: {
   strengthTargets: ProgramExerciseTarget[];
   highlightedGroup?: MuscleGroup | null;
@@ -212,7 +212,7 @@ function ProgramCard({
                   strengthTargets={dayTargets}
                   highlightedGroup={highlightedGroup}
                   onToggleGroup={toggleHighlight}
-                  title="Séries par groupe musculaire"
+                  title="Sets par groupe musculaire"
                 />
               </div>
             </div>
@@ -657,7 +657,7 @@ export default function Programs({
                           })()}
                           <div className="grid grid-cols-4 gap-1.5">
                             <label className="space-y-0.5">
-                              <span className="block text-xs text-ash-500 text-center">Séries</span>
+                              <span className="block text-xs text-ash-500 text-center">Sets</span>
                               <NumberInput
                                 className="h-11 text-base text-center px-1"
                                 min={1}

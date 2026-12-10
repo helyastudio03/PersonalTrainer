@@ -20,7 +20,7 @@ const icon = (d: string) => (
 
 // Barre d'onglets en bas de l'écran (usage au téléphone, à portée de pouce).
 // Programmes, peu visité une fois le programme fait, s'ouvre depuis l'accueil
-// (« Gérer »).
+// (« Programme : … »).
 const navItems: NavItem[] = [
   { to: '/', label: 'Accueil', end: true, icon: icon('M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5') },
   { to: '/musculation', label: 'Séances', icon: icon('M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10') },

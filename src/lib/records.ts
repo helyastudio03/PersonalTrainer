@@ -233,7 +233,7 @@ export const PROGRESSION_METRIC_LABELS: Record<ProgressionMetric, string> = {
   weight: 'Poids',
   reps: 'Reps',
   e1rm: '1RM estimé',
-  sets: 'Volume (séries)',
+  sets: 'Volume (sets)',
 };
 
 /** Au-delà, l'estimation du 1RM n'est plus fiable : ces séries sont ignorées. */

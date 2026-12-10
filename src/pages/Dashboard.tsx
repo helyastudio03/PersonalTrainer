@@ -72,14 +72,15 @@ export default function Dashboard({ appData }: { appData: UseAppData }) {
                 ? `▶ Démarrer la séance « ${suggestedDay.name.trim()} »`
                 : '▶ Démarrer une séance'}
           </Link>
-          <p className="text-sm text-ash-600 flex items-center justify-between gap-2 px-1">
+          <Link
+            to="/programmes"
+            className="min-h-9 px-1 flex items-center gap-1 text-sm text-ash-600 active:text-ember-700"
+          >
             <span className="truncate">
-              Programme : <span className="font-medium">{activeProgram.name}</span>
+              Programme : <span className="font-medium underline underline-offset-2">{activeProgram.name}</span>
             </span>
-            <Link to="/programmes" className="shrink-0 min-h-9 flex items-center text-ember-600 underline">
-              Gérer
-            </Link>
-          </p>
+            <span aria-hidden className="shrink-0 text-ash-400">›</span>
+          </Link>
         </div>
       ) : (
         <Card>

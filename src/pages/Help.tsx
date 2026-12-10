@@ -97,7 +97,7 @@ export default function Help({ appData }: { appData: UseAppData }) {
       <Section title="Accueil">
         <p>
           Le bouton <strong>▶ Démarrer la séance</strong> lance directement le prochain jour du programme
-          actif (ou reprend la séance en cours) ; <strong>Gérer</strong> ouvre les programmes. Ensuite : le{' '}
+          actif (ou reprend la séance en cours) ; toucher <strong>Programme : …</strong> ouvre les programmes. Ensuite : le{' '}
           <strong>calendrier</strong> du mois (touche un jour coloré
           pour ouvrir cette séance) et <strong>records récents</strong>.
         </p>
@@ -108,30 +108,30 @@ export default function Help({ appData }: { appData: UseAppData }) {
         <p>
           <strong>▶ Démarrer la séance</strong> prépare le prochain jour du programme actif, exercices
           déjà remplis ; le lien <strong>ou séance vierge</strong>, juste dessous, part de zéro. Un exercice à la fois est ouvert :
-          règle poids et répétitions avec – / +, puis <strong>Série faite ✓</strong> passe à la suivante.
+          règle poids et répétitions avec – / +, puis <strong>Set fait ✓</strong> passe au suivant.
           En haut, une ligne « nom · date ✎ » : touche-la pour changer la date, le nom, le programme ou
-          le jour. Après la dernière série, le gros bouton devient <strong>Terminer la séance ✓</strong>{' '}
+          le jour. Après le dernier set, le gros bouton devient <strong>Terminer la séance ✓</strong>{' '}
           et enregistre directement.
-          Le bouton <strong>⋯</strong> d'un exercice donne le reste : ajouter ou retirer une série, noter
+          Le bouton <strong>⋯</strong> d'un exercice donne le reste : ajouter ou retirer un set, noter
           un ressenti, voir le détail de la dernière fois, retirer l'exercice. <strong>Annuler</strong>{' '}
           abandonne la séance, avec quelques secondes pour revenir en arrière.
           La saisie est gardée si tu quittes la page. Un exercice hors programme peut être noté comme
           variante d'un exercice prévu (badge 🔀 sur Programmes).
         </p>
         <p>
-          Les séries sont <strong>pré-remplies en gris</strong> avec ce que tu as fait la dernière fois.
-          Une valeur grise ne compte qu'une fois la série cochée ✓ ou modifiée : une série sautée n'est
+          Les sets sont <strong>pré-remplis en gris</strong> avec ce que tu as fait la dernière fois.
+          Une valeur grise ne compte qu'une fois le set coché ✓ ou modifié : un set sauté n'est
           jamais enregistrée. Même règle pour <strong>⧉ Refaire</strong>.
         </p>
         <p>
-          Chaque série cochée lance le <strong>minuteur de repos</strong> (−15 s / +15 s pour l'ajuster,
+          Chaque set coché lance le <strong>minuteur de repos</strong> (−15 s / +15 s pour l'ajuster,
           la durée est retenue ; ✕ pour l'arrêter). À la fin : un son, et une vibration si le téléphone le
           permet. Pendant la saisie, l'écran reste allumé quand l'appareil l'autorise.
         </p>
         <SubHeading>Historique</SubHeading>
         <p>
           Les séances sont listées de la plus récente à la plus ancienne. Chaque exercice tient sur une
-          ligne : performance à droite (poids × répétitions de chaque série) et, en cas de record, la
+          ligne : performance à droite (poids × répétitions de chaque set) et, en cas de record, la
           progression <Star /> 6→8 (répétitions avant → après).
         </p>
         <p>
@@ -149,7 +149,7 @@ export default function Help({ appData }: { appData: UseAppData }) {
 
       <Section title="Programmes">
         <p>
-          On y accède depuis l'Accueil (<strong>Gérer</strong>), ou par les liens des conseils en haut de
+          On y accède depuis l'Accueil (en touchant <strong>Programme : …</strong>), ou par les liens des conseils en haut de
           cette page.
         </p>
         <p>
@@ -159,7 +159,7 @@ export default function Help({ appData }: { appData: UseAppData }) {
         </p>
         <p>
           Chaque exercice a une barre de couleur selon son groupe musculaire. Sous chaque jour, puis en bas
-          de la carte pour toute la semaine, le <strong>nombre de séries par groupe musculaire</strong> ;
+          de la carte pour toute la semaine, le <strong>nombre de sets par groupe musculaire</strong> ;
           touche un groupe pour mettre ses exercices en évidence.
         </p>
         <p>
@@ -170,7 +170,7 @@ export default function Help({ appData }: { appData: UseAppData }) {
         <p>
           <strong>Supersets</strong> : dans <strong>Modifier</strong>, « 🔗 Lier au suivant »
           lie un exercice au suivant (deux, trois ou plus), « ✂ Délier » les sépare. Ils s'affichent
-          dans un encadré pointillé et se déplacent ensemble avec la poignée ⠿. En séance, « Série faite »
+          dans un encadré pointillé et se déplacent ensemble avec la poignée ⠿. En séance, « Set fait »
           enchaîne sur l'exercice suivant du superset sans repos ; le minuteur part à la fin du tour,
           puis on revient au premier. L'assistant les annonce ensemble.
         </p>
@@ -178,7 +178,7 @@ export default function Help({ appData }: { appData: UseAppData }) {
 
       <Section title="Progression">
         <p>
-          Choisis une <strong>métrique</strong>, par séance ou par semaine :
+          Choisis une <strong>métrique</strong> ; chaque point est une séance :
         </p>
         <ul className="list-disc pl-5 space-y-1">
           <li>
@@ -190,10 +190,10 @@ export default function Help({ appData }: { appData: UseAppData }) {
           </li>
           <li>
             <strong>Poids x Reps</strong> et <strong>1RM estimé</strong> : une courbe par exercice, sur la
-            meilleure série ;
+            meilleur set ;
           </li>
           <li>
-            <strong>Volume (séries)</strong> : le nombre de séries réalisées, avec une courbe « Total »
+            <strong>Volume (sets)</strong> : le nombre de sets réalisés, avec une courbe « Total »
             quand plusieurs exercices sont choisis.
           </li>
         </ul>
@@ -224,11 +224,11 @@ export default function Help({ appData }: { appData: UseAppData }) {
           partir de tes séances enregistrées.
         </p>
         <p>
-          Il ne modifie jamais rien seul : quand il propose de démarrer une séance ou de noter une
-          série, une carte s'affiche et c'est toi qui décides — en touchant <strong>Enregistrer</strong>{' '}
+          Il ne modifie jamais rien seul : quand il propose de démarrer une séance ou de noter un
+          set, une carte s'affiche et c'est toi qui décides — en touchant <strong>Enregistrer</strong>{' '}
           ou <strong>Ignorer</strong>, ou en répondant simplement « oui » ou « non » (à la voix ou par
-          écrit). « Non, c'était 90 kilos » écarte la proposition et en demande une corrigée. Une série
-          enregistrée ainsi est cochée et lance le minuteur, comme « Série faite ».
+          écrit). « Non, c'était 90 kilos » écarte la proposition et en demande une corrigée. Un set
+          enregistré ainsi est coché et lance le minuteur, comme « Set fait ».
         </p>
         <p>
           Pour parler, utilise le bouton 🎙️ quand il est présent, sinon le micro du clavier du
