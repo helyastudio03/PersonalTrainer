@@ -186,7 +186,7 @@ export default function Records({
                 {exerciseRecords.map((r) => (
                   <div key={r.reps} className="contents">
                     <span className="self-stretch py-0.5 pr-2 border-t border-ash-100 whitespace-nowrap">{formatDecimal(r.maxWeight)}</span>
-                    <span className="self-stretch py-0.5 pr-2 border-t border-ash-100 font-semibold tabular-nums">{r.reps}</span>
+                    <span className="self-stretch py-0.5 pr-2 border-t border-ash-100 tabular-nums">{r.reps}</span>
                     <span className="self-stretch py-0.5 pr-2 border-t border-ash-100 text-ash-600 whitespace-nowrap">
                       {formatShortDate(r.date)}
                     </span>
