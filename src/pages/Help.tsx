@@ -168,7 +168,8 @@ export default function Help({ appData }: { appData: UseAppData }) {
           La bulle en haut de l'écran ouvre un assistant à qui écrire ou parler : « que dois-je faire
           aujourd'hui ? », « squat 100 kilos 8 reps »… Il ne modifie rien seul : chaque proposition se
           confirme d'un toucher ou d'un « oui » (« non » l'écarte). Avec <strong>Lire à voix haute</strong>{' '}
-          et le micro, la séance se note sans rien taper. Sans assistant disponible, la bulle n'apparaît
+          et le micro, la séance se note sans rien taper : après une demande dictée, le micro se rouvre
+          seul pour entendre ton « oui » ou ton « non ». Sans assistant disponible, la bulle n'apparaît
           pas.
         </p>
       </Section>

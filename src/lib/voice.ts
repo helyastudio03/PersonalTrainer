@@ -60,7 +60,8 @@ export function spokenText(text: string): string {
 }
 
 export interface Speaker {
-  speak(text: string): void;
+  /** `onDone` : appelé une fois la phrase entièrement dite (pas si elle est arrêtée). */
+  speak(text: string, onDone?: () => void): void;
   stop(): void;
   /** À appeler pendant un toucher : sur iPhone, la voix n'est permise qu'après. */
   unlock(): void;
@@ -80,10 +81,12 @@ export function deviceSpeaker(): Speaker | null {
     return u;
   };
   return {
-    speak(text) {
+    speak(text, onDone) {
       try {
         synth.cancel();
-        synth.speak(utterance(text));
+        const u = utterance(text);
+        if (onDone) u.onend = () => onDone();
+        synth.speak(u);
       } catch {
         // Pas de voix : la réponse reste affichée.
       }

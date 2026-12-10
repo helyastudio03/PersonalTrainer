@@ -64,11 +64,13 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
   const speaker = useMemo<Speaker | null>(() => {
     if (!tts) return device;
     return {
-      speak(t) {
+      speak(t, onDone) {
         const text = t.slice(0, 2000);
         const turn = ++speechTurn.current;
         const attempt = (tries: number) => {
-          tts.speak(text, { language: 'fr' }).catch((error: unknown) => {
+          tts.speak(text, { language: 'fr' }).then(() => {
+            if (turn === speechTurn.current) onDone?.();
+          }, (error: unknown) => {
             if (turn !== speechTurn.current) return; // remplacée ou arrêtée : normal
             const code = errorCode(error);
             // Micro encore ouvert juste après une dictée : on réessaie un peu plus tard.
@@ -78,7 +80,8 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
               }, 900);
               return;
             }
-            if (device) device.speak(text);
+            if (device) device.speak(text, onDone);
+            else onDone?.();
             setNotice(
               `La voix de Claude n'a pas pu lire la réponse (${code ?? 'erreur inconnue'})${
                 device ? ' : voix du téléphone utilisée.' : '.'
@@ -126,7 +129,11 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
   }, [data, draftStore.draft]);
   const abortRef = useRef<AbortController | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const sendRef = useRef<(text: string) => void>(() => {});
+  const sendRef = useRef<(text: string, viaVoice?: boolean) => void>(() => {});
+  const openRef = useRef(false);
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
   const heardRef = useRef('');
   const answerIndexRef = useRef(0);
   const newCardsRef = useRef<AssistantProposal[]>([]);
@@ -151,7 +158,7 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
       if (!isListening && heardRef.current) {
         const heard = heardRef.current;
         heardRef.current = '';
-        sendRef.current(heard);
+        sendRef.current(heard, true);
       }
     });
   }, [dictation]);
@@ -219,7 +226,8 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
     },
   ];
 
-  async function send(raw: string) {
+  /** `viaVoice` : la phrase a été dictée ; on réécoute alors la réponse à une proposition. */
+  async function send(raw: string, viaVoice = false) {
     const text = raw.trim();
     if (!text || busy || !sample) return;
     setInput('');
@@ -268,10 +276,20 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
       });
       const answer = result.text.trim() || "C'est noté.";
       setAnswer(answer);
+      const asked = newCardsRef.current;
+      // Demande dictée qui appelle un oui/non : le micro se rouvre tout seul
+      // (après la lecture de la réponse), pour répondre sans toucher l'écran.
+      const listenBack =
+        viaVoice && asked.length > 0
+          ? () => {
+              if (openRef.current) startListening(true);
+            }
+          : undefined;
       if (speakAnswers && speaker) {
-        const asked = newCardsRef.current;
         const question = asked.length > 0 ? ` ${asked.map((p) => p.label).join('. ')}. Oui ou non ?` : '';
-        speaker.speak(spokenText(`${answer}${question}`));
+        speaker.speak(spokenText(`${answer}${question}`), listenBack);
+      } else {
+        listenBack?.();
       }
     } catch (error) {
       if (controller.signal.aborted) {
@@ -311,36 +329,42 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
 
   function toggleMic() {
     if (speakAnswers) speaker?.unlock();
+    if (listening) {
+      if (dictation) dictation.stop().catch(() => {});
+      else phoneListener?.stop();
+      return;
+    }
+    startListening(false);
+  }
+
+  /**
+   * Ouvre le micro, normalement depuis un toucher (exigé par certains
+   * navigateurs). `auto` : rouvert seul pour un oui/non ; si le navigateur le
+   * refuse sans toucher, on n'insiste pas et le bouton micro reste là.
+   */
+  function startListening(auto: boolean) {
     if (!dictation) {
       if (!phoneListener) return;
-      if (listening) {
-        phoneListener.stop();
-        return;
-      }
       speaker?.stop();
       setListening(true);
       phoneListener.start({
         onText: (heard) => setInput(heard),
         onRefused: () => {
+          if (auto) return;
           setMicRefused(true);
           setNotice('Le micro n’est pas autorisé ici : utilise le micro du clavier du téléphone.');
         },
         onEnd: (heard) => {
           setListening(false);
-          if (heard) sendRef.current(heard);
+          if (heard) sendRef.current(heard, true);
         },
       });
       return;
     }
-    if (listening) {
-      dictation.stop().catch(() => {});
-      return;
-    }
     speaker?.stop();
     heardRef.current = '';
-    // Appelé directement depuis le toucher (exigé par le navigateur).
     dictation.start().catch((error: unknown) => {
-      if (errorCode(error) === 'not_granted') setMicRefused(true);
+      if (!auto && errorCode(error) === 'not_granted') setMicRefused(true);
       setListening(false);
     });
   }
