@@ -20,7 +20,6 @@ import {
 import { todayLocal } from '../lib/dates';
 import { loadRestSeconds } from '../lib/restTimer';
 import { primeRestAlarm } from '../lib/restAlarm';
-import { FISH_SERVER, FISH_TOOL, FISH_VOICE, findAudioUrl, fishErrorNotice, fishText } from '../lib/fishVoice';
 import { deviceListener, deviceSpeaker, interpretReply, spokenText, type Speaker } from '../lib/voice';
 
 interface Message {
@@ -74,13 +73,12 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
   const sample = useClaudeCapability('sample');
   const dictation = useClaudeCapability('dictation');
   const tts = useClaudeCapability('tts');
-  const mcp = useClaudeCapability('mcp');
   // Voix de claude.ai si offerte, sinon celle du téléphone. Si la voix de
   // claude.ai échoue, on le dit et la voix du téléphone prend le relais.
   const beaufRef = useRef(false);
   const device = useMemo(() => deviceSpeaker(() => beaufRef.current), []);
   const speechTurn = useRef(0);
-  const baseSpeaker = useMemo<Speaker | null>(() => {
+  const speaker = useMemo<Speaker | null>(() => {
     if (!tts) return device;
     return {
       speak(t, onDone) {
@@ -121,62 +119,6 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
     };
   }, [tts, device]);
 
-  // Coach beauf : voix Fish Audio (connecteur claude.ai de l'utilisateur) si
-  // disponible. En cas d'échec, on le dit et la voix habituelle prend le relais.
-  const fishTurn = useRef(0);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const speaker = useMemo<Speaker | null>(() => {
-    if (!mcp) return baseSpeaker;
-    const audio = () => (audioRef.current ??= new Audio());
-    const fallback = (text: string, onDone?: () => void) => {
-      if (baseSpeaker) baseSpeaker.speak(text, onDone);
-      else onDone?.();
-    };
-    return {
-      speak(text, onDone) {
-        const turn = ++fishTurn.current;
-        if (!beaufRef.current) {
-          fallback(text, onDone);
-          return;
-        }
-        mcp
-          .callTool(FISH_SERVER, FISH_TOOL, { text: fishText(text), voice_id: FISH_VOICE, language: 'fr', model: 's3-pro' }, { cache: false })
-          .then((result) => {
-            if (turn !== fishTurn.current) return;
-            const url = findAudioUrl(result.payload) ?? findAudioUrl(result.content);
-            if (!url) throw { code: 'tool_error', message: 'pas de fichier audio' };
-            const player = audio();
-            player.onended = () => {
-              if (turn === fishTurn.current) onDone?.();
-            };
-            player.src = url;
-            return player.play().catch(() => {
-              throw { code: 'audio' };
-            });
-          })
-          .catch((error: unknown) => {
-            if (turn !== fishTurn.current) return;
-            const message = error && typeof error === 'object' && 'message' in error ? String(error.message) : undefined;
-            setNotice(fishErrorNotice(errorCode(error), message));
-            fallback(text, onDone);
-          });
-      },
-      stop() {
-        fishTurn.current++;
-        audioRef.current?.pause();
-        baseSpeaker?.stop();
-      },
-      unlock() {
-        baseSpeaker?.unlock();
-        // Sur iPhone, un son ne peut partir qu'après un toucher : on « réveille »
-        // le lecteur pendant le toucher pour pouvoir jouer la réponse ensuite.
-        if (beaufRef.current) {
-          const player = audio();
-          if (!player.src) player.play().catch(() => {});
-        }
-      },
-    };
-  }, [mcp, baseSpeaker]);
   // Micro de claude.ai si offert, sinon la reconnaissance vocale du téléphone.
   const phoneListener = useMemo(() => (dictation ? null : deviceListener()), [dictation]);
   const navigate = useNavigate();
