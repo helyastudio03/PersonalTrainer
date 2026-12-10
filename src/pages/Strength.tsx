@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { v4 as uuid } from 'uuid';
 import type { UseAppData } from '../lib/useAppData';
-import type { AppData, StrengthSession } from '../types';
+import type { StrengthSession } from '../types';
 import { Button, EmptyState } from '../components/ui';
 import {
   formatMonthLabel,
@@ -15,16 +15,8 @@ import { SessionCard } from '../components/SessionCard';
 import { SessionForm } from '../components/SessionForm';
 import { TimelineWheels } from '../components/TimelineWheels';
 import { UndoToast } from '../components/UndoToast';
-import {
-  exerciseFromTarget,
-  exercisesToSave,
-  loadDraft,
-  markAllSuggested,
-  newDraft,
-  prefillFromHistory,
-  saveDraft,
-  type SessionDraft,
-} from '../lib/sessionDraft';
+import { buildSuggestedDraft, exercisesToSave, markAllSuggested, newDraft } from '../lib/sessionDraft';
+import type { SessionDraftStore } from '../lib/useSessionDraft';
 import {
   buildTimelineWheels,
   dateForWheel,
@@ -40,25 +32,7 @@ function chipClassName(active: boolean) {
   }`;
 }
 
-// Séance pré-remplie avec les exercices du jour suggéré du programme actif.
-function buildSuggestedDraft(data: AppData): SessionDraft {
-  const activeProgram = data.programs.find((p) => p.id === data.activeProgramId);
-  if (!activeProgram) return newDraft();
-  const suggestedDay = suggestNextProgramDay(activeProgram, data.strengthSessions);
-  const exercises = suggestedDay
-    ? activeProgram.strengthTargets.filter((t) => t.dayId === suggestedDay.id).map((t) => exerciseFromTarget(t))
-    : [];
-  return prefillFromHistory(
-    newDraft({
-      programId: activeProgram.id,
-      name: suggestedDay?.name.trim() ?? '',
-      ...(exercises.length > 0 ? { exercises, activeExerciseId: exercises[0].id } : {}),
-    }),
-    data.strengthSessions,
-  );
-}
-
-export default function Strength({ appData }: { appData: UseAppData }) {
+export default function Strength({ appData, draftStore }: { appData: UseAppData; draftStore: SessionDraftStore }) {
   const {
     data,
     addStrengthSession,
@@ -78,9 +52,14 @@ export default function Strength({ appData }: { appData: UseAppData }) {
   const startRequested = navState?.startSession === true;
   // Jour touché dans le calendrier de l'accueil : on ouvre l'historique à cette date.
   const [dateRequested] = useState(() => navState?.goToDate ?? null);
-  const [draft, setDraft] = useState<SessionDraft | null>(
-    () => loadDraft() ?? (startRequested ? buildSuggestedDraft(data) : null),
-  );
+  // La séance en cours est partagée avec l'assistant (et gardée sur l'appareil).
+  const { draft, setDraft } = draftStore;
+  const startHandled = useRef(false);
+  useEffect(() => {
+    if (startHandled.current) return;
+    startHandled.current = true;
+    if (startRequested && !draft) setDraft(buildSuggestedDraft(data));
+  }, [startRequested, draft, data, setDraft]);
   const [confirmingClear, setConfirmingClear] = useState(false);
   const exerciseMuscleGroups = useMemo(
     () => getExerciseMuscleGroups(data),
@@ -91,10 +70,6 @@ export default function Strength({ appData }: { appData: UseAppData }) {
     [data.strengthSessions],
   );
   const [programFilter, setProgramFilter] = useState<string[]>([]);
-
-  useEffect(() => {
-    saveDraft(draft);
-  }, [draft]);
 
   useEffect(() => {
     // On oublie la demande pour qu'un retour arrière ne relance pas de séance.

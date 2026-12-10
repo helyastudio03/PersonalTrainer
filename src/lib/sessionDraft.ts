@@ -1,7 +1,7 @@
 import { v4 as uuid } from 'uuid';
-import type { ProgramExerciseTarget, StrengthExerciseEntry, StrengthSession, StrengthSet } from '../types';
+import type { AppData, ProgramExerciseTarget, StrengthExerciseEntry, StrengthSession, StrengthSet } from '../types';
 import { todayLocal } from './dates';
-import { getLastPerformance } from './records';
+import { getLastPerformance, suggestNextProgramDay } from './records';
 
 // Séance en cours de saisie. Elle est gardée dans le navigateur à chaque
 // modification pour ne rien perdre si la page se recharge (verrouillage du
@@ -190,6 +190,24 @@ export function toggleSetDone(draft: SessionDraft, setId: string): SessionDraft 
     ? draft.doneSetIds.filter((id) => id !== setId)
     : [...draft.doneSetIds, setId];
   return { ...draft, doneSetIds };
+}
+
+// Séance pré-remplie avec les exercices du jour suggéré du programme actif.
+export function buildSuggestedDraft(data: AppData): SessionDraft {
+  const activeProgram = data.programs.find((p) => p.id === data.activeProgramId);
+  if (!activeProgram) return newDraft();
+  const suggestedDay = suggestNextProgramDay(activeProgram, data.strengthSessions);
+  const exercises = suggestedDay
+    ? activeProgram.strengthTargets.filter((t) => t.dayId === suggestedDay.id).map((t) => exerciseFromTarget(t))
+    : [];
+  return prefillFromHistory(
+    newDraft({
+      programId: activeProgram.id,
+      name: suggestedDay?.name.trim() ?? '',
+      ...(exercises.length > 0 ? { exercises, activeExerciseId: exercises[0].id } : {}),
+    }),
+    data.strengthSessions,
+  );
 }
 
 /**
