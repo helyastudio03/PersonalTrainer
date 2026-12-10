@@ -42,7 +42,7 @@ export function RestTimer({
     return () => window.clearTimeout(close);
   }, [finished, endsAt]);
 
-  const buttonClass = 'h-10 min-w-12 px-2 rounded-lg text-sm font-semibold active:opacity-70';
+  const buttonClass = 'h-10 min-w-12 px-2 rounded-lg text-sm font-semibold whitespace-nowrap active:opacity-70';
 
   return (
     <div
@@ -60,7 +60,7 @@ export function RestTimer({
           <span className="flex-1 font-semibold">Repos terminé — c'est reparti !</span>
         ) : (
           <>
-            <span className="text-sm text-ash-300">Repos</span>
+            <span className="hidden min-[360px]:inline text-sm text-ash-300">Repos</span>
             <span className="flex-1 text-2xl font-bold tabular-nums">{formatRest(remaining)}</span>
             <button type="button" className={`${buttonClass} bg-white/15`} onClick={() => onAdjust(-15)}>
               −15 s

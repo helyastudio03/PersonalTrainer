@@ -205,7 +205,7 @@ export default function Records({
           )}
           {exerciseEntries.map(([exerciseName, exerciseRecords]) => (
             <Card key={exerciseName}>
-              <h2 className="font-semibold mb-2 flex items-center gap-2">
+              <h2 className="font-semibold mb-1 flex items-center gap-2">
                 <span
                   className="w-1 self-stretch rounded-full shrink-0"
                   style={{ backgroundColor: getMuscleGroupColor(exerciseMuscleGroups[exerciseName]) }}
@@ -228,32 +228,24 @@ export default function Records({
                   </span>
                 )}
               </h2>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="text-left text-ash-600 border-b border-ash-200">
-                      <th className="py-1 pr-3">Reps</th>
-                      <th className="py-1 pr-3">Poids</th>
-                      <th className="py-1">Date</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {exerciseRecords.map((r) => (
-                      <tr key={r.reps} className="border-b border-ash-100">
-                        <td className="py-1 pr-3 font-medium">{r.reps}</td>
-                        <td className="py-1.5 pr-3">
-                          {r.maxWeight} kg
-                          {r.lastWeight < r.maxWeight && (
-                            <span className="block text-xs text-ash-500">
-                              ↘ {r.lastWeight}kg le {formatShortDate(r.lastDate)}
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-1 text-ash-600 whitespace-nowrap">{formatShortDate(r.date)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              {/* Une ligne par nombre de répétitions ; « ↘ » à droite si la dernière tentative est en dessous. */}
+              <div className="grid grid-cols-[2rem_4.25rem_4.25rem_1fr] items-baseline text-sm">
+                <span className="pr-2 text-[11px] font-semibold text-ash-500">Reps</span>
+                <span className="pr-2 text-[11px] font-semibold text-ash-500">Poids</span>
+                <span className="pr-2 text-[11px] font-semibold text-ash-500">Date</span>
+                <span />
+                {exerciseRecords.map((r) => (
+                  <div key={r.reps} className="contents">
+                    <span className="self-stretch py-0.5 pr-2 border-t border-ash-100 font-semibold tabular-nums">{r.reps}</span>
+                    <span className="self-stretch py-0.5 pr-2 border-t border-ash-100 whitespace-nowrap">{r.maxWeight} kg</span>
+                    <span className="self-stretch py-0.5 pr-2 border-t border-ash-100 text-ash-600 whitespace-nowrap">
+                      {formatShortDate(r.date)}
+                    </span>
+                    <span className="self-stretch py-0.5 border-t border-ash-100 text-right text-[11px] min-[400px]:text-xs leading-5 text-ash-500 whitespace-nowrap">
+                      {r.lastWeight < r.maxWeight && `↘ ${r.lastWeight}kg le ${formatShortDate(r.lastDate)}`}
+                    </span>
+                  </div>
+                ))}
               </div>
             </Card>
           ))}

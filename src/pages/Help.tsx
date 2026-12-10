@@ -109,6 +109,9 @@ export default function Help({ appData }: { appData: UseAppData }) {
           <strong>▶ Démarrer la séance</strong> prépare le prochain jour du programme actif, exercices
           déjà remplis ; <strong>+ Séance vierge</strong> part de zéro. Un exercice à la fois est ouvert :
           règle poids et répétitions avec – / +, puis <strong>Série faite ✓</strong> passe à la suivante.
+          En haut, une ligne « nom · date ✎ » : touche-la pour changer la date, le nom, le programme ou
+          le jour. Après la dernière série, le gros bouton devient <strong>Terminer la séance ✓</strong>{' '}
+          et enregistre directement.
           Le bouton <strong>⋯</strong> d'un exercice donne le reste : ajouter ou retirer une série, noter
           un ressenti, voir le détail de la dernière fois, retirer l'exercice. <strong>Annuler</strong>{' '}
           abandonne la séance, avec quelques secondes pour revenir en arrière.

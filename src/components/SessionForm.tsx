@@ -54,6 +54,8 @@ export function SessionForm({
 }) {
   const selectedProgram = data.programs.find((p) => p.id === draft.programId);
   const [showDays, setShowDays] = useState(() => !draft.exercises.some((e) => e.exerciseName.trim()));
+  // En-tête déplié d'office pour une séance encore vide (rien à faire d'autre que la régler).
+  const [showDetails, setShowDetails] = useState(() => !draft.exercises.some((e) => e.exerciseName.trim()));
   const [pendingDayId, setPendingDayId] = useState<string | null>(null);
   // Exercice dont le menu « ⋯ » (séries, ressenti, dernière fois, retirer) est ouvert.
   const [moreOpenId, setMoreOpenId] = useState<string | null>(null);
@@ -152,6 +154,7 @@ export function SessionForm({
     );
     setPendingDayId(null);
     setShowDays(false);
+    setShowDetails(false);
   }
 
   function requestDay(dayId: string) {
@@ -195,12 +198,29 @@ export function SessionForm({
   return (
     <Card className="space-y-3">
       <div className="flex items-center justify-between gap-2 min-h-11">
-        <h2 className="text-base font-semibold">Nouvelle séance</h2>
-        <Button variant="secondary" className="h-11 px-4" onClick={onCancel}>
+        {/* Date, nom, programme et choix du jour repliés sur une ligne : les exercices d'abord. */}
+        <h2 className="min-w-0">
+        <button
+          type="button"
+          aria-expanded={showDetails}
+          aria-label={`Séance ${draft.name.trim() || 'sans nom'} du ${formatShortDate(draft.date)} : modifier date, nom, programme ou jour`}
+          onClick={() => setShowDetails((v) => !v)}
+          className="min-w-0 min-h-11 flex items-center gap-1.5 text-left"
+        >
+          <span className="text-base font-semibold truncate">{draft.name.trim() || 'Nouvelle séance'}</span>
+          <span className="shrink-0 text-sm text-ash-500">· {formatShortDate(draft.date)}</span>
+          <span aria-hidden className="shrink-0 text-ember-600">
+            {showDetails ? '▴' : '✎'}
+          </span>
+        </button>
+        </h2>
+        <Button variant="secondary" className="h-11 px-4 shrink-0" onClick={onCancel}>
           Annuler
         </Button>
       </div>
 
+      {showDetails && (
+      <>
       <div className="grid grid-cols-2 gap-2">
         <div>
           <Label>Date</Label>
@@ -298,6 +318,8 @@ export function SessionForm({
             </div>
           )}
         </div>
+      )}
+      </>
       )}
 
       <div className="space-y-2">
@@ -444,7 +466,7 @@ export function SessionForm({
               )}
 
               {ex.sets.length > 0 && (
-                <div className="grid grid-cols-[2.75rem_1fr_1fr] gap-x-1.5 gap-y-1.5 items-center">
+                <div className="grid grid-cols-[2.25rem_1fr_1fr] gap-x-1 min-[400px]:grid-cols-[2.75rem_1fr_1fr] min-[400px]:gap-x-1.5 gap-y-1.5 items-center">
                   <span />
                   <span className="text-xs font-semibold text-ash-500 text-center">Reps</span>
                   <span className="text-xs font-semibold text-ash-500 text-center">Poids (kg)</span>
@@ -507,10 +529,17 @@ export function SessionForm({
                   {supersetNext ? ` → ${supersetNext.exerciseName.trim() || 'suivant'}` : ''}
                 </Button>
               ) : (
-                nextExercise && (
+                nextExercise ? (
                   <Button className="w-full h-12 text-base" onClick={setDone}>
                     Exercice suivant : {nextExercise.exerciseName.trim() || 'sans nom'} →
                   </Button>
+                ) : (
+                  // Tout est fait : on enregistre d'ici, sans descendre en bas du formulaire.
+                  ex.sets.length > 0 && (
+                    <Button className="w-full h-12 text-base" onClick={() => setNothingToSave(!onSubmit())}>
+                      Terminer la séance ✓
+                    </Button>
+                  )
                 )
               )}
 
