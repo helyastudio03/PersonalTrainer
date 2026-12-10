@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { v4 as uuid } from 'uuid';
 import type { AppData, MuscleGroup, Program, StrengthSession } from '../types';
 import { normalizeExerciseName } from './records';
+import { renameExercise as renameExerciseInData } from './programs';
 import { loadData, saveData } from './storage';
 
 export function useAppData() {
@@ -78,6 +79,11 @@ export function useAppData() {
     });
   }, []);
 
+  /** Renomme un exercice partout (programmes, séances, variantes, groupe choisi). */
+  const renameExercise = useCallback((from: string, to: string) => {
+    setData((d) => renameExerciseInData(d, from, to));
+  }, []);
+
   const replaceData = useCallback((newData: AppData) => {
     setData(newData);
   }, []);
@@ -94,6 +100,7 @@ export function useAppData() {
     deleteStrengthSession,
     clearStrengthSessions,
     setExerciseMuscleGroup,
+    renameExercise,
     replaceData,
   };
 }

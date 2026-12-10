@@ -13,6 +13,8 @@ import {
   listAllExerciseNames,
 } from '../lib/records';
 import { generateFakeSessions } from '../lib/fakeData';
+import { getInvalidRepRangeIds } from '../lib/programs';
+import { RenameExerciseDialog } from '../components/RenameExerciseDialog';
 import { getMuscleGroupColor } from '../lib/muscleColors';
 
 const EXERCISE_DATALIST_ID = 'known-exercise-names';
@@ -214,12 +216,19 @@ function ProgramCard({
   );
 }
 
-export default function Programs({ appData }: { appData: UseAppData }) {
+export default function Programs({
+  appData,
+  onRenameExercise,
+}: {
+  appData: UseAppData;
+  onRenameExercise: (from: string, to: string) => void;
+}) {
   const { data, addProgram, updateProgram, deleteProgram, setActiveProgram, addStrengthSession } = appData;
   const [draft, setDraft] = useState(emptyDraft());
   const [showForm, setShowForm] = useState(false);
   const [editingProgram, setEditingProgram] = useState<Program | null>(null);
   const [variantsPopup, setVariantsPopup] = useState<string | null>(null);
+  const [showRename, setShowRename] = useState(false);
   const [drag, setDrag] = useState<{ id: string; dayId: string } | null>(null);
   const draggingTargetId = drag?.id ?? null;
 
@@ -377,8 +386,11 @@ export default function Programs({ appData }: { appData: UseAppData }) {
     setDraft((d) => ({ ...d, strengthTargets: d.strengthTargets.filter((t) => t.id !== id) }));
   }
 
+  const invalidRepRangeIds = getInvalidRepRangeIds(draft.strengthTargets);
+  const canSubmit = draft.name.trim() !== '' && invalidRepRangeIds.size === 0;
+
   function submit() {
-    if (!draft.name.trim()) return;
+    if (!canSubmit) return;
     if (editingProgram) {
       updateProgram({ ...editingProgram, ...draft });
     } else {
@@ -399,9 +411,14 @@ export default function Programs({ appData }: { appData: UseAppData }) {
 
       <div className="flex justify-between items-center">
         <h1 className="text-xl font-bold">Programmes</h1>
-        <Button onClick={() => (showForm ? cancelForm() : startCreate())}>
-          {showForm ? 'Annuler' : '+ Nouveau programme'}
-        </Button>
+        <div className="flex flex-wrap gap-2 justify-end">
+          <Button variant="secondary" onClick={() => setShowRename(true)}>
+            ✎ Renommer un exercice
+          </Button>
+          <Button onClick={() => (showForm ? cancelForm() : startCreate())}>
+            {showForm ? 'Annuler' : '+ Nouveau programme'}
+          </Button>
+        </div>
       </div>
 
       {showForm && (
@@ -509,7 +526,8 @@ export default function Programs({ appData }: { appData: UseAppData }) {
                             onValueChange={(n) => updateStrengthTarget(t.id, { targetSets: n })}
                           />
                           <NumberInput
-                            className="col-span-1"
+                            className={`col-span-1 ${invalidRepRangeIds.has(t.id) ? 'ring-2 ring-red-500' : ''}`}
+                            aria-invalid={invalidRepRangeIds.has(t.id)}
                             min={1}
                             placeholder="Reps min"
                             title="Répétitions min"
@@ -517,7 +535,8 @@ export default function Programs({ appData }: { appData: UseAppData }) {
                             onValueChange={(n) => updateStrengthTarget(t.id, { targetRepsMin: n })}
                           />
                           <NumberInput
-                            className="col-span-1"
+                            className={`col-span-1 ${invalidRepRangeIds.has(t.id) ? 'ring-2 ring-red-500' : ''}`}
+                            aria-invalid={invalidRepRangeIds.has(t.id)}
                             min={1}
                             placeholder="Reps max"
                             title="Répétitions max"
@@ -559,8 +578,19 @@ export default function Programs({ appData }: { appData: UseAppData }) {
 
           <VolumeChart strengthTargets={draft.strengthTargets} />
 
+          {invalidRepRangeIds.size > 0 && (
+            <p role="alert" className="text-sm text-red-700">
+              Répétitions : le minimum doit être inférieur ou égal au maximum (
+              {draft.strengthTargets
+                .filter((t) => invalidRepRangeIds.has(t.id))
+                .map((t) => t.exerciseName || 'exercice sans nom')
+                .join(', ')}
+              ).
+            </p>
+          )}
+
           <div className="flex gap-2">
-            <Button onClick={submit} disabled={!draft.name.trim()}>
+            <Button onClick={submit} disabled={!canSubmit}>
               {editingProgram ? 'Enregistrer les modifications' : 'Enregistrer le programme'}
             </Button>
             <Button variant="secondary" onClick={cancelForm}>
@@ -589,6 +619,10 @@ export default function Programs({ appData }: { appData: UseAppData }) {
             />
           ))}
         </div>
+      )}
+
+      {showRename && (
+        <RenameExerciseDialog data={data} onRename={onRenameExercise} onClose={() => setShowRename(false)} />
       )}
 
       {variantsPopup && (
