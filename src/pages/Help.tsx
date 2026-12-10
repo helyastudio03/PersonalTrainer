@@ -151,7 +151,7 @@ export default function Help({ appData }: { appData: UseAppData }) {
       <Section title="Progression et Records">
         <p>
           <strong>Progression</strong> trace une courbe par séance : Reps (une courbe par poids), Poids (une
-          par nombre de reps), Poids x Reps ou 1RM estimé. <strong>Records</strong> donne le meilleur poids
+          par nombre de reps), Poids x Reps ou 1RM (estimé à partir du meilleur set). <strong>Records</strong> donne le meilleur poids
           pour chaque nombre de reps, les records récents en premier ; « ↘ » indique que la dernière
           tentative est restée en dessous.
         </p>

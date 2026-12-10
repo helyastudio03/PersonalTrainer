@@ -233,7 +233,7 @@ export const PROGRESSION_METRIC_LABELS: Record<ProgressionMetric, string> = {
   volume: 'Poids x Reps',
   weight: 'Poids',
   reps: 'Reps',
-  e1rm: '1RM estimé',
+  e1rm: '1RM',
   sets: 'Volume (sets)',
 };
 
