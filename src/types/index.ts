@@ -69,6 +69,9 @@ export interface AppData {
   programs: Program[];
   strengthSessions: StrengthSession[];
   activeProgramId?: string;
+  // Groupe musculaire choisi à la main pour les exercices qu'aucun programme ne
+  // permet de rattacher (clé : nom normalisé, cf. normalizeExerciseName).
+  exerciseMuscleGroups?: Record<string, MuscleGroup>;
 }
 
 export const emptyAppData: AppData = {

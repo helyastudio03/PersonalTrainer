@@ -54,6 +54,7 @@ export default function Dashboard({ appData }: { appData: UseAppData }) {
         programs: parsed.programs,
         strengthSessions: parsed.strengthSessions,
         activeProgramId: parsed.activeProgramId,
+        exerciseMuscleGroups: parsed.exerciseMuscleGroups ?? {},
       });
     } catch {
       setImportError("Fichier invalide : impossible d'importer ces données.");
@@ -74,7 +75,7 @@ export default function Dashboard({ appData }: { appData: UseAppData }) {
     ? suggestNextProgramDay(activeProgram, data.strengthSessions)
     : null;
 
-  const exerciseMuscleGroups = getExerciseMuscleGroups(data.programs);
+  const exerciseMuscleGroups = getExerciseMuscleGroups(data);
   const targetVolume = activeProgram ? getWeeklySetsByMuscleGroup(activeProgram.strengthTargets) : [];
   const actualVolume = getActualWeeklySetsByMuscleGroup(data.strengthSessions, exerciseMuscleGroups);
   const actualByGroup = new Map(actualVolume.map((v) => [v.muscleGroup, v.weeklySets]));

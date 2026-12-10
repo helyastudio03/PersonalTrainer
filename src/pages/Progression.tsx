@@ -15,8 +15,10 @@ import type { UseAppData } from '../lib/useAppData';
 import type { SharedExerciseFilters } from '../lib/useSharedFilters';
 import type { MuscleGroup } from '../types';
 import { Card, EmptyState, IconButton, Input, Label, RECORD_COLOR } from '../components/ui';
+import { ResetMuscleGroupButton, UngroupedExercises } from '../components/UngroupedExercises';
 import {
   getExerciseMuscleGroups,
+  getManuallyGroupedExercises,
   getProgressionLines,
   listStrengthExerciseNames,
   mergeProgressionLines,
@@ -95,7 +97,7 @@ export default function Progression({
   appData: UseAppData;
   filters: SharedExerciseFilters;
 }) {
-  const { data } = appData;
+  const { data, setExerciseMuscleGroup } = appData;
   const { selectedExercises, setSelectedExercises, dateFrom, setDateFrom, dateTo, setDateTo } = filters;
 
   const allExerciseNames = useMemo(
@@ -103,9 +105,10 @@ export default function Progression({
     [data.strengthSessions],
   );
   const exerciseMuscleGroups = useMemo(
-    () => getExerciseMuscleGroups(data.programs),
-    [data.programs],
+    () => getExerciseMuscleGroups(data),
+    [data],
   );
+  const manuallyGrouped = useMemo(() => getManuallyGroupedExercises(data), [data]);
   const availableMuscleGroups = useMemo(() => {
     const set = new Set<MuscleGroup>();
     allExerciseNames.forEach((name) => {
@@ -225,42 +228,34 @@ export default function Progression({
                       {names.map((name) => {
                         const active = activeExercises.includes(name);
                         return (
-                          <button
-                            key={name}
-                            type="button"
-                            onClick={() => toggleExercise(name)}
-                            className={chipClassName(active)}
-                          >
-                            {name}
-                          </button>
+                          <span key={name} className="inline-flex items-center">
+                            <button
+                              type="button"
+                              onClick={() => toggleExercise(name)}
+                              className={chipClassName(active)}
+                            >
+                              {name}
+                            </button>
+                            {manuallyGrouped.has(name) && (
+                              <ResetMuscleGroupButton
+                                name={name}
+                                onReset={(n) => setExerciseMuscleGroup(n, undefined)}
+                              />
+                            )}
+                          </span>
                         );
                       })}
                     </div>
                   </div>
                 );
               })}
-              {exercisesByGroup.ungrouped.length > 0 && (
-                <div className="border border-ash-200 rounded-lg p-2 space-y-1.5">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-ash-500">
-                    Sans groupe
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {exercisesByGroup.ungrouped.map((name) => {
-                      const active = activeExercises.includes(name);
-                      return (
-                        <button
-                          key={name}
-                          type="button"
-                          onClick={() => toggleExercise(name)}
-                          className={chipClassName(active)}
-                        >
-                          {name}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
+              <UngroupedExercises
+                names={exercisesByGroup.ungrouped}
+                isActive={(name) => activeExercises.includes(name)}
+                onToggle={toggleExercise}
+                onAssign={setExerciseMuscleGroup}
+                chipClassName={chipClassName}
+              />
             </div>
           )}
         </div>

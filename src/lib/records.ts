@@ -1,4 +1,4 @@
-import type { MuscleGroup, Program, ProgramDay, StrengthSession, StrengthSet } from '../types';
+import type { AppData, MuscleGroup, Program, ProgramDay, StrengthSession, StrengthSet } from '../types';
 
 export function formatRepRange(min: number, max: number): string {
   return min === max ? `${min}` : `${min}-${max}`;
@@ -410,16 +410,70 @@ export function mergeProgressionLines(lines: ProgressionLine[]): MultiLineProgre
   return [...byLabel.values()].sort((a, b) => a.label.localeCompare(b.label));
 }
 
-// Déduit le groupe musculaire de chaque exercice à partir des programmes,
-// pour permettre de filtrer les exercices par groupe musculaire.
-export function getExerciseMuscleGroups(programs: Program[]): Record<string, MuscleGroup> {
-  const map: Record<string, MuscleGroup> = {};
-  for (const program of programs) {
+// Nom d'exercice comparable : sans majuscules, accents ni espaces superflus
+// ("Développé  Couché " et "developpe couche" désignent le même exercice).
+export function normalizeExerciseName(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+type MuscleGroupSources = Pick<AppData, 'programs' | 'strengthSessions' | 'exerciseMuscleGroups'>;
+
+// Déduit le groupe musculaire de chaque exercice (nom exact tel que saisi dans
+// les programmes et les séances), par ordre de priorité :
+//   1. un programme contient un exercice de même nom (normalisé) ;
+//   2. l'exercice est une variante d'un exercice dont le groupe est connu ;
+//   3. le groupe a été choisi à la main (page Records / Progression).
+// Les exercices introuvables sont absents du résultat ("Sans groupe").
+export function getExerciseMuscleGroups(data: MuscleGroupSources): Record<string, MuscleGroup> {
+  return resolveExerciseMuscleGroups(data).groups;
+}
+
+// Exercices dont le groupe vient uniquement d'un choix manuel (et peut donc être retiré).
+export function getManuallyGroupedExercises(data: MuscleGroupSources): Set<string> {
+  return resolveExerciseMuscleGroups(data).manual;
+}
+
+function resolveExerciseMuscleGroups(data: MuscleGroupSources) {
+  const fromPrograms = new Map<string, MuscleGroup>();
+  const names = new Set<string>();
+  for (const program of data.programs) {
     for (const target of program.strengthTargets) {
-      if (target.exerciseName.trim()) map[target.exerciseName] = target.muscleGroup;
+      const key = normalizeExerciseName(target.exerciseName);
+      if (!key) continue;
+      fromPrograms.set(key, target.muscleGroup);
+      names.add(target.exerciseName);
     }
   }
-  return map;
+
+  const variantOf = new Map<string, string>();
+  for (const session of data.strengthSessions) {
+    for (const entry of session.exercises) {
+      const key = normalizeExerciseName(entry.exerciseName);
+      if (!key) continue;
+      names.add(entry.exerciseName);
+      if (entry.variantOf && !variantOf.has(key)) variantOf.set(key, normalizeExerciseName(entry.variantOf));
+    }
+  }
+
+  const manualGroups = data.exerciseMuscleGroups ?? {};
+  const direct = (key: string) => fromPrograms.get(key) ?? manualGroups[key];
+
+  const groups: Record<string, MuscleGroup> = {};
+  const manual = new Set<string>();
+  for (const name of names) {
+    const key = normalizeExerciseName(name);
+    const parent = variantOf.get(key);
+    const group = fromPrograms.get(key) ?? (parent ? direct(parent) : undefined) ?? manualGroups[key];
+    if (!group) continue;
+    groups[name] = group;
+    if (!fromPrograms.has(key) && !(parent && direct(parent))) manual.add(name);
+  }
+  return { groups, manual };
 }
 
 // Volume hebdomadaire par groupe musculaire, déduit du programme (chaque jour

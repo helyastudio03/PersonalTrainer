@@ -397,8 +397,8 @@ export default function Strength({ appData }: { appData: UseAppData }) {
   const [showForm, setShowForm] = useState(false);
   const [confirmingClear, setConfirmingClear] = useState(false);
   const exerciseMuscleGroups = useMemo(
-    () => getExerciseMuscleGroups(data.programs),
-    [data.programs],
+    () => getExerciseMuscleGroups(data),
+    [data],
   );
   const recordsByExerciseDate = useMemo(
     () => getRecordsByExerciseDate(data.strengthSessions),

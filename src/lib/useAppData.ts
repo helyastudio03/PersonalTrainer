@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { v4 as uuid } from 'uuid';
-import type { AppData, Program, StrengthSession } from '../types';
+import type { AppData, MuscleGroup, Program, StrengthSession } from '../types';
+import { normalizeExerciseName } from './records';
 import { loadData, saveData } from './storage';
 
 export function useAppData() {
@@ -64,6 +65,18 @@ export function useAppData() {
     setData((d) => ({ ...d, strengthSessions: [] }));
   }, []);
 
+  /** Choisit (ou retire, avec undefined) le groupe musculaire d'un exercice hors programme. */
+  const setExerciseMuscleGroup = useCallback((exerciseName: string, muscleGroup: MuscleGroup | undefined) => {
+    const key = normalizeExerciseName(exerciseName);
+    if (!key) return;
+    setData((d) => {
+      const next = { ...d.exerciseMuscleGroups };
+      if (muscleGroup) next[key] = muscleGroup;
+      else delete next[key];
+      return { ...d, exerciseMuscleGroups: next };
+    });
+  }, []);
+
   const replaceData = useCallback((newData: AppData) => {
     setData(newData);
   }, []);
@@ -78,6 +91,7 @@ export function useAppData() {
     updateStrengthSession,
     deleteStrengthSession,
     clearStrengthSessions,
+    setExerciseMuscleGroup,
     replaceData,
   };
 }

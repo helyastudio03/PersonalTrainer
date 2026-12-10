@@ -12,6 +12,7 @@ export function loadData(): AppData {
       programs: parsed.programs ?? [],
       strengthSessions: parsed.strengthSessions ?? [],
       activeProgramId: parsed.activeProgramId,
+      exerciseMuscleGroups: parsed.exerciseMuscleGroups ?? {},
     };
   } catch {
     return structuredClone(emptyAppData);

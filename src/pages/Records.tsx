@@ -3,8 +3,10 @@ import type { UseAppData } from '../lib/useAppData';
 import type { SharedExerciseFilters } from '../lib/useSharedFilters';
 import type { MuscleGroup } from '../types';
 import { Card, EmptyState, IconButton, Input, Label } from '../components/ui';
+import { ResetMuscleGroupButton, UngroupedExercises } from '../components/UngroupedExercises';
 import {
   getExerciseMuscleGroups,
+  getManuallyGroupedExercises,
   getStrengthPRsByRepWeight,
   listStrengthExerciseNames,
 } from '../lib/records';
@@ -25,13 +27,14 @@ export default function Records({
   appData: UseAppData;
   filters: SharedExerciseFilters;
 }) {
-  const { data } = appData;
+  const { data, setExerciseMuscleGroup } = appData;
   const { selectedExercises, setSelectedExercises, dateFrom, setDateFrom, dateTo, setDateTo } = filters;
 
   const exerciseMuscleGroups = useMemo(
-    () => getExerciseMuscleGroups(data.programs),
-    [data.programs],
+    () => getExerciseMuscleGroups(data),
+    [data],
   );
+  const manuallyGrouped = useMemo(() => getManuallyGroupedExercises(data), [data]);
   const availableMuscleGroups = useMemo(() => {
     const set = new Set<MuscleGroup>();
     listStrengthExerciseNames(data.strengthSessions).forEach((name) => {
@@ -159,38 +162,33 @@ export default function Records({
                     </button>
                     <div className="flex flex-wrap gap-1.5">
                       {names.map((name) => (
-                        <button
-                          key={name}
-                          type="button"
-                          onClick={() => toggleExercise(name)}
-                          className={chipClassName(selectedExercises.includes(name))}
-                        >
-                          {name}
-                        </button>
+                        <span key={name} className="inline-flex items-center">
+                          <button
+                            type="button"
+                            onClick={() => toggleExercise(name)}
+                            className={chipClassName(selectedExercises.includes(name))}
+                          >
+                            {name}
+                          </button>
+                          {manuallyGrouped.has(name) && (
+                            <ResetMuscleGroupButton
+                              name={name}
+                              onReset={(n) => setExerciseMuscleGroup(n, undefined)}
+                            />
+                          )}
+                        </span>
                       ))}
                     </div>
                   </div>
                 );
               })}
-              {exercisesByGroup.ungrouped.length > 0 && (
-                <div className="border border-ash-200 rounded-lg p-2 space-y-1.5">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-ash-500">
-                    Sans groupe
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {exercisesByGroup.ungrouped.map((name) => (
-                      <button
-                        key={name}
-                        type="button"
-                        onClick={() => toggleExercise(name)}
-                        className={chipClassName(selectedExercises.includes(name))}
-                      >
-                        {name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
+              <UngroupedExercises
+                names={exercisesByGroup.ungrouped}
+                isActive={(name) => selectedExercises.includes(name)}
+                onToggle={toggleExercise}
+                onAssign={setExerciseMuscleGroup}
+                chipClassName={chipClassName}
+              />
             </div>
           </div>
         )}
