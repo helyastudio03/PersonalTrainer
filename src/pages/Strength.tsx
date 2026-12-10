@@ -271,7 +271,8 @@ export default function Strength({ appData, draftStore }: { appData: UseAppData;
           )}
         </div>
       )}
-      {sortedSessions.length === 0 ? (
+      {/* Pendant la saisie, seule la séance en cours est affichée. */}
+      {draft ? null : sortedSessions.length === 0 ? (
         <EmptyState>Aucune séance de musculation enregistrée.</EmptyState>
       ) : (
         <>
@@ -340,7 +341,7 @@ export default function Strength({ appData, draftStore }: { appData: UseAppData;
         </>
       )}
 
-      {sortedSessions.length > 0 && (
+      {!draft && sortedSessions.length > 0 && (
         <div className="pt-4 border-t border-ash-200">
           {confirmingClear ? (
             <div role="alert" className="bg-red-50 border border-red-200 rounded-lg p-3 space-y-2">
@@ -363,7 +364,7 @@ export default function Strength({ appData, draftStore }: { appData: UseAppData;
           )}
         </div>
       )}
-      <div ref={spacerRef} aria-hidden />
+      {!draft && <div ref={spacerRef} aria-hidden />}
       {undo && (
         <UndoToast
           key={undo.key}

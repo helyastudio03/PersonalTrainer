@@ -468,7 +468,7 @@ export function SessionForm({
                 <div className="grid grid-cols-[2.25rem_1fr_1fr] gap-x-1 min-[400px]:grid-cols-[2.75rem_1fr_1fr] min-[400px]:gap-x-1.5 gap-y-1.5 items-center">
                   <span />
                   <span className="text-xs font-semibold text-ash-500 text-center">Reps</span>
-                  <span className="text-xs font-semibold text-ash-500 text-center">Poids (kg)</span>
+                  <span className="text-xs font-semibold text-ash-500 text-center">kg</span>
                   {ex.sets.map((s, i) => {
                     const lastSet = lastPerformance?.sets[i];
                     const done = draft.doneSetIds.includes(s.id);

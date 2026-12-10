@@ -229,7 +229,7 @@ export function SessionCard({
                 <div className="grid grid-cols-[1.75rem_1fr_1fr] gap-1.5 items-center">
                   <span />
                   <span className="text-xs font-semibold text-ash-500 text-center">Reps</span>
-                  <span className="text-xs font-semibold text-ash-500 text-center">Poids (kg)</span>
+                  <span className="text-xs font-semibold text-ash-500 text-center">kg</span>
                   {exerciseDraft.map((s, i) => (
                     <div key={s.id} className="contents">
                       <span className="text-xs text-ash-500 text-center">#{i + 1}</span>
