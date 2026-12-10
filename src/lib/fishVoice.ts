@@ -5,11 +5,11 @@
 /** Nom du connecteur dans claude.ai, tel que déclaré pour la page. */
 export const FISH_SERVER = 'Fish MCP';
 export const FISH_TOOL = 'text_to_speech';
-/** Voix publique « GB法国人 » : instructeur militaire français qui hurle ses ordres. */
-export const FISH_VOICE = '9c49bff7e0844be9a133a904b176f4ef';
+/** Voix publique « CoD: WAW German Voice 0 » : soldat de jeu vidéo, énervé et rapide. */
+export const FISH_VOICE = '7281251dd3e94e84a50d1db7ee355740';
 /** Limite par lecture de l'offre gratuite de Fish Audio (en octets UTF-8). */
 const MAX_BYTES = 480;
-const DIRECTION = '[furious, shouting] ';
+const DIRECTION = '[angry] [shouting] [german accent] ';
 
 const bytes = (text: string) => new TextEncoder().encode(text).length;
 

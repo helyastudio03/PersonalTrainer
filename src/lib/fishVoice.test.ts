@@ -5,7 +5,7 @@ const bytes = (t: string) => new TextEncoder().encode(t).length;
 
 describe('fishText', () => {
   it('ajoute la consigne de ton', () => {
-    expect(fishText('Bouge !')).toBe('[furious, shouting] Bouge !');
+    expect(fishText('Bouge !')).toBe('[angry] [shouting] [german accent] Bouge !');
   });
   it('coupe à la dernière phrase entière sous la limite', () => {
     const long = Array.from({ length: 40 }, (_, i) => `Phrase numéro ${i} à répéter !`).join(' ');
