@@ -1,11 +1,9 @@
 // Version déployée (Next.js / Vercel) : hors de claude.ai, l'assistant passe
-// par le serveur de l'application. Les clés restent côté serveur :
-//  - /api/chat : la réponse de Claude (les outils, eux, tournent ici, dans le
-//    navigateur, sur les données du téléphone) ;
-//  - /api/tts : la voix Fish Audio, renvoyée en MP3 et jouée avec new Audio().
-// La dictée reste celle du navigateur (voice.ts).
+// par le serveur de l'application, /api/chat, qui garde la clé côté serveur.
+// Les outils, eux, tournent ici, dans le navigateur, sur les données du
+// téléphone. La voix et la dictée sont celles du navigateur (voice.ts).
 
-import type { Capabilities, SampleApi, SampleInput, SampleOptions, TtsApi } from './claudeRuntime';
+import type { Capabilities, SampleApi, SampleInput, SampleOptions } from './claudeRuntime';
 
 type Block = { type: string; [key: string]: unknown };
 type Turn = { role: 'user' | 'assistant'; content: string | Block[] };
@@ -83,75 +81,4 @@ export const serverSample: SampleApi = async (input: SampleInput, opts: SampleOp
   return { text, truncated: true };
 };
 
-// Un seul lecteur audio, « réveillé » pendant un toucher : sur iPhone, un son
-// ne peut partir qu'après une action de l'utilisateur.
-let player: HTMLAudioElement | null = null;
-const getPlayer = () => (player ??= new Audio());
-// Un échantillon de silence (WAV) pour le réveil.
-const SILENCE =
-  'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
-
-let current: { controller: AbortController; reject: (e: unknown) => void } | null = null;
-
-/** Même contrat que le `tts` de claude.ai : se résout une fois la réponse entièrement dite. */
-export const serverTts: TtsApi = {
-  speak(text) {
-    serverTts.stop();
-    const controller = new AbortController();
-    return new Promise<void>((resolve, reject) => {
-      current = { controller, reject };
-      fetch('/api/tts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text }),
-        signal: controller.signal,
-      })
-        .then(async (res) => {
-          if (!res.ok) {
-            const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-            throw failure(typeof data.code === 'string' ? data.code : 'upstream_error', String(data.error ?? res.statusText));
-          }
-          return res.blob();
-        })
-        .then((blob) => {
-          if (controller.signal.aborted) return;
-          const url = URL.createObjectURL(blob);
-          const audio = getPlayer();
-          const done = () => URL.revokeObjectURL(url);
-          audio.onended = () => {
-            done();
-            if (current?.controller === controller) current = null;
-            resolve();
-          };
-          audio.onerror = () => {
-            done();
-            reject(failure('audio', 'Lecture impossible.'));
-          };
-          audio.src = url;
-          return audio.play().catch(() => {
-            done();
-            throw failure('audio', 'Lecture bloquée par le navigateur.');
-          });
-        })
-        .catch((error: unknown) => {
-          if (!controller.signal.aborted) reject(error);
-        });
-    });
-  },
-  stop() {
-    if (current) {
-      current.controller.abort();
-      current.reject(failure('stopped', 'Lecture arrêtée.'));
-      current = null;
-    }
-    if (player) player.pause();
-  },
-  unlock() {
-    const audio = getPlayer();
-    if (audio.src && !audio.paused) return;
-    audio.src = SILENCE;
-    audio.play().catch(() => {});
-  },
-};
-
-export const serverCapabilities: Partial<Capabilities> = { sample: serverSample, tts: serverTts };
+export const serverCapabilities: Partial<Capabilities> = { sample: serverSample };

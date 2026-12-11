@@ -7,7 +7,7 @@ import dynamic from 'next/dynamic';
 import { provideCapabilities } from '../src/lib/claudeRuntime';
 import { serverCapabilities } from '../src/lib/serverRuntime';
 
-// Hors de claude.ai : l'assistant passe par /api/chat et /api/tts.
+// Hors de claude.ai : l'assistant passe par /api/chat ; la voix est celle du téléphone.
 provideCapabilities(serverCapabilities);
 
 const App = dynamic(() => import('../src/App'), { ssr: false });
