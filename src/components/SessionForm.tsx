@@ -5,7 +5,7 @@ import { StepperInput } from './StepperInput';
 import { UndoToast } from './UndoToast';
 import { RestTimer } from './RestTimer';
 import { primeRestAlarm } from '../lib/restAlarm';
-import { findProgramTarget, formatSetsSummary, getLastPerformance, isWeightIncreaseDue } from '../lib/records';
+import { findProgramTarget, getLastPerformance, isWeightIncreaseDue } from '../lib/records';
 import { formatShortDate } from '../lib/dates';
 import { clampRestSeconds, loadRestSeconds, saveRestSeconds } from '../lib/restTimer';
 import { useWakeLock } from '../lib/useWakeLock';
@@ -56,8 +56,6 @@ export function SessionForm({
   // En-tête déplié d'office pour une séance encore vide (rien à faire d'autre que la régler).
   const [showDetails, setShowDetails] = useState(() => !draft.exercises.some((e) => e.exerciseName.trim()));
   const [pendingDayId, setPendingDayId] = useState<string | null>(null);
-  // Exercice dont le menu « ⋯ » (séries, ressenti, dernière fois, retirer) est ouvert.
-  const [moreOpenId, setMoreOpenId] = useState<string | null>(null);
   const [nothingToSave, setNothingToSave] = useState(false);
   const [variantPromptId, setVariantPromptId] = useState<string | null>(null);
   const [variantSelectDraft, setVariantSelectDraft] = useState('');
@@ -379,7 +377,6 @@ export function SessionForm({
                 .map((other) => other.exerciseName),
             ),
           ];
-          const moreOpen = moreOpenId === ex.id;
           const notesInput = (
             <Input
               aria-label={`Notes ${ex.exerciseName.trim() || "de l'exercice"}`}
@@ -402,7 +399,7 @@ export function SessionForm({
               ref={(el) => void (el ? cardRefs.current.set(ex.id, el) : cardRefs.current.delete(ex.id))}
               className="border border-ember-400 bg-white rounded-xl p-2.5 space-y-2 scroll-mt-3"
             >
-              {/* En-tête : nom (modifiable), options ⋯, et ✕ pour retirer l'exercice. */}
+              {/* En-tête : nom (modifiable) et ✕ pour retirer l'exercice. */}
               <div className="flex gap-1 items-center">
                 <input
                   aria-label="Nom de l'exercice"
@@ -413,23 +410,9 @@ export function SessionForm({
                 />
                 <button
                   type="button"
-                  aria-label="Plus d'options pour l'exercice"
-                  aria-expanded={moreOpen}
-                  className={`w-10 h-10 shrink-0 rounded-lg text-xl font-bold ${
-                    moreOpen ? 'bg-ash-200 text-ash-800' : 'text-ash-500 active:bg-ash-100'
-                  }`}
-                  onClick={() => setMoreOpenId(moreOpen ? null : ex.id)}
-                >
-                  ⋯
-                </button>
-                <button
-                  type="button"
                   aria-label={`Retirer ${ex.exerciseName.trim() || "l'exercice"}`}
                   className="w-10 h-10 -mr-1 shrink-0 flex items-center justify-center rounded-full active:bg-red-50"
-                  onClick={() => {
-                    setMoreOpenId(null);
-                    removeExercise(ex.id);
-                  }}
+                  onClick={() => removeExercise(ex.id)}
                 >
                   <span aria-hidden className="text-red-600 text-xl font-bold leading-none">
                     ✕
@@ -470,17 +453,6 @@ export function SessionForm({
                 </div>
               )}
 
-              {moreOpen && (
-                <div className="rounded-lg bg-ash-50 border border-ash-200 p-2 space-y-2">
-                  {lastPerformance && (
-                    <p className="text-xs text-ash-500">
-                      Dernière fois ({formatShortDate(lastPerformance.date)}) :{' '}
-                      {formatSetsSummary(lastPerformance.sets)}
-                    </p>
-                  )}
-                  {notesInput}
-                </div>
-              )}
 
               {ex.sets.length > 0 && (
                 <div className="grid grid-cols-[2.25rem_1fr_1fr] gap-x-1 min-[400px]:grid-cols-[2.75rem_1fr_1fr] min-[400px]:gap-x-1.5 gap-y-1.5 items-center">
@@ -587,8 +559,8 @@ export function SessionForm({
                 )
               )}
 
-              {/* Un ressenti déjà noté reste visible ; sinon il se note depuis « ⋯ ». */}
-              {!!ex.notes && !moreOpen && notesInput}
+              {/* Notes de l'exercice, directement sur la carte. */}
+              {notesInput}
             </div>
           );
         })))}
