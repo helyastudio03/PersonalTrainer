@@ -56,6 +56,8 @@ export function SessionForm({
   // En-tête déplié d'office pour une séance encore vide (rien à faire d'autre que la régler).
   const [showDetails, setShowDetails] = useState(() => !draft.exercises.some((e) => e.exerciseName.trim()));
   const [pendingDayId, setPendingDayId] = useState<string | null>(null);
+  // Saisie hors de l'exercice en cours (notes de séance, en-tête…) : le voile s'efface.
+  const [focusOutside, setFocusOutside] = useState(false);
   const [nothingToSave, setNothingToSave] = useState(false);
   const [variantPromptId, setVariantPromptId] = useState<string | null>(null);
   const [variantSelectDraft, setVariantSelectDraft] = useState('');
@@ -208,7 +210,24 @@ export function SessionForm({
   }
   const activeSetIndex = active && activeCurrentSetId ? active.sets.findIndex((s) => s.id === activeCurrentSetId) : -1;
 
+  // Voile sombre sur tout le reste pendant la saisie d'un exercice. Il laisse passer
+  // les touchers : un autre exercice, l'en-tête ou les notes restent utilisables.
+  const showVeil = !!activeId && !showDetails && !focusOutside;
+
   return (
+    <div
+      onFocusCapture={(e) => {
+        const card = activeId ? cardRefs.current.get(activeId) : undefined;
+        setFocusOutside(!card?.contains(e.target as Node));
+      }}
+      onBlurCapture={() => setFocusOutside(false)}
+    >
+      <div
+        aria-hidden
+        className={`fixed inset-0 z-20 bg-black/45 pointer-events-none transition-opacity duration-200 ${
+          showVeil ? 'opacity-100' : 'opacity-0'
+        }`}
+      />
     <Card className="space-y-3">
       <div className="flex items-center justify-between gap-2 min-h-11">
         {/* Date, nom, programme et choix du jour repliés sur une ligne : les exercices d'abord. */}
@@ -397,7 +416,7 @@ export function SessionForm({
             <div
               key={ex.id}
               ref={(el) => void (el ? cardRefs.current.set(ex.id, el) : cardRefs.current.delete(ex.id))}
-              className="border border-ember-400 bg-white rounded-xl p-2.5 space-y-2 scroll-mt-3"
+              className="relative z-[25] border border-ember-400 bg-white rounded-xl p-2.5 space-y-2 scroll-mt-3"
             >
               {/* En-tête : nom (modifiable) et ✕ pour retirer l'exercice. */}
               <div className="flex gap-1 items-center">
@@ -670,5 +689,6 @@ export function SessionForm({
           );
         })()}
     </Card>
+    </div>
   );
 }
