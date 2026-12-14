@@ -172,6 +172,7 @@ function draftSummary(ctx: AssistantContext, draft: SessionDraft) {
           numero: i + 1,
           reps: s.reps,
           poids_kg: s.weightKg,
+          ...(s.effort ? { effort: s.effort } : {}),
           etat: draft.doneSetIds.includes(s.id) ? 'faite' : isSuggested(draft, s.id) ? 'proposée (dernière fois)' : 'à faire',
         })),
       })),

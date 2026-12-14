@@ -1,4 +1,5 @@
-import { EFFORTS, effortOf, isEffort } from '../lib/effort';
+import { effortOf } from '../lib/effort';
+import { EffortSelect } from '../components/EffortSelect';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { v4 as uuid } from 'uuid';
@@ -711,24 +712,11 @@ export default function Programs({
                             </label>
                             <label className="space-y-0.5">
                               <span className="block text-[11px] text-ash-500 text-center whitespace-nowrap">Effort</span>
-                              {/* Liste fermée (BF, MF, TF, 0 à 3+ RIR) ; « — » : pas d'effort visé. */}
-                              <select
-                                className="w-full h-11 rounded-lg border border-ash-300 bg-white text-base text-center px-0 appearance-none focus:outline-none focus:ring-2 focus:ring-ember-500"
-                                value={effortOf(t) ?? ''}
-                                onChange={(e) =>
-                                  updateStrengthTarget(t.id, {
-                                    targetEffort: isEffort(e.target.value) ? e.target.value : undefined,
-                                    targetRIR: undefined,
-                                  })
-                                }
-                              >
-                                <option value="">—</option>
-                                {EFFORTS.map((effort) => (
-                                  <option key={effort} value={effort}>
-                                    {effort}
-                                  </option>
-                                ))}
-                              </select>
+                              <EffortSelect
+                                label="Effort"
+                                value={effortOf(t)}
+                                onChange={(effort) => updateStrengthTarget(t.id, { targetEffort: effort, targetRIR: undefined })}
+                              />
                             </label>
                           </div>
                         </div>

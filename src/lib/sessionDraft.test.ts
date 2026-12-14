@@ -156,6 +156,15 @@ describe('pré-remplissage avec la dernière fois', () => {
     expect(saved[0].sets.map((s) => [s.reps, s.weightKg])).toEqual([[6, 100], [5, 102.5]]);
   });
 
+  it("l'effort d'un set est enregistré, et n'est jamais repris de la dernière fois", () => {
+    const { draft, squat } = fresh();
+    let d = prefillFromHistory(draft, history);
+    expect(d.exercises[0].sets.every((s) => s.effort === undefined)).toBe(true);
+    d = markCurrentSetDone(d);
+    d = updateDraftSet(d, squat.id, squat.sets[0].id, { effort: 'MF' });
+    expect(exercisesToSave(d)[0].sets[0]).toMatchObject({ reps: 6, weightKg: 100, effort: 'MF' });
+  });
+
   it('décocher une série pré-remplie la remet en suggestion', () => {
     const { draft, squat } = fresh();
     const d = toggleSetDone(toggleSetDone(prefillFromHistory(draft, history), squat.sets[0].id), squat.sets[0].id);

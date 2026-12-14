@@ -4,6 +4,7 @@ import type { UseAppData } from '../lib/useAppData';
 import type { MuscleGroup, Program, StrengthExerciseEntry, StrengthSession, StrengthSet } from '../types';
 import { Button, Card, Input, RECORD_COLOR, RecordStar } from './ui';
 import { StepperInput } from './StepperInput';
+import { EffortSelect } from './EffortSelect';
 import { formatShortDate } from '../lib/dates';
 import { formatSetsSummary } from '../lib/records';
 import type { GroupRecordBreak } from '../lib/records';
@@ -232,10 +233,11 @@ export function SessionCard({
             return (
               <div key={e.id} className="col-span-full border-2 border-ember-400 rounded-lg p-2 space-y-2">
                 <p className="font-semibold">{e.exerciseName}</p>
-                <div className="grid grid-cols-[1.75rem_1fr_1fr] gap-1.5 items-center">
+                <div className="grid grid-cols-[1.5rem_1fr_1fr_2.75rem] gap-1 min-[400px]:grid-cols-[1.75rem_1fr_1fr_3.5rem] min-[400px]:gap-1.5 items-center">
                   <span />
                   <span className="text-xs font-semibold text-ash-500 text-center">Reps</span>
                   <span className="text-xs font-semibold text-ash-500 text-center">kg</span>
+                  <span className="text-xs font-semibold text-ash-500 text-center">Effort</span>
                   {exerciseDraft.map((s, i) => (
                     <div key={s.id} className="contents">
                       <span className="text-xs text-ash-500 text-center">#{i + 1}</span>
@@ -253,6 +255,11 @@ export function SessionCard({
                         decimal
                         placeholder="kg"
                         onChange={(weightKg) => updateDraftSet(s.id, { weightKg })}
+                      />
+                      <EffortSelect
+                        label={`Effort set ${i + 1}`}
+                        value={s.effort}
+                        onChange={(effort) => updateDraftSet(s.id, { effort })}
                       />
                     </div>
                   ))}

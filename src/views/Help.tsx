@@ -138,7 +138,7 @@ export default function Help({ appData }: { appData: UseAppData }) {
           fait un <strong>superset</strong> : on les enchaîne, le repos vient à la fin du tour.
         </p>
         <p>
-          <strong>Effort</strong> visé : <strong>BF</strong> au-delà de l'échec, <strong>MF</strong> échec
+          <strong>Effort</strong> (visé dans le programme, réalisé sur chaque set en séance) : <strong>BF</strong> au-delà de l'échec, <strong>MF</strong> échec
           musculaire (la rep ne passe pas), <strong>TF</strong> échec technique (la rep passe, mais la
           technique se dégrade), <strong>0 à 3+ RIR</strong> reps gardées en réserve.
         </p>

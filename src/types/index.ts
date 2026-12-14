@@ -53,6 +53,8 @@ export interface StrengthSet {
   id: string;
   reps: number;
   weightKg: number;
+  // Effort réalisé sur ce set (optionnel) : BF, MF, TF, 0RIR… (voir lib/effort).
+  effort?: Effort;
 }
 
 export interface StrengthExerciseEntry {

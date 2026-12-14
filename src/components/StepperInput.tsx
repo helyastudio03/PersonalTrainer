@@ -47,7 +47,7 @@ export function StepperInput({
     onChange(rounded);
   }
 
-  const buttonBase = 'w-7 min-[400px]:w-10 shrink-0 flex items-center justify-center text-xl select-none';
+  const buttonBase = 'w-6 min-[360px]:w-7 min-[400px]:w-10 shrink-0 flex items-center justify-center text-xl select-none';
   const buttonClass = `${buttonBase} text-ash-500 bg-white active:bg-ash-100`;
   const plusClass = highlightPlus
     ? `${buttonBase} font-bold text-white bg-ember-500 active:bg-ember-600`
@@ -81,7 +81,7 @@ export function StepperInput({
         }}
         onBlur={() => setText(format(value, decimal))}
         onFocus={(e) => e.target.select()}
-        className={`min-w-0 flex-1 px-0 text-center text-base tabular-nums tracking-tight bg-white focus:outline-none placeholder:font-normal placeholder:text-ash-400 ${
+        className={`min-w-0 flex-1 px-0 text-center text-sm min-[360px]:text-base tabular-nums tracking-tight bg-white focus:outline-none placeholder:font-normal placeholder:text-ash-400 ${
           muted ? 'font-normal text-ash-400' : 'font-semibold'
         }`}
       />

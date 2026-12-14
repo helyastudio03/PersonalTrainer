@@ -6,6 +6,17 @@
 export const EFFORTS = ['BF', 'MF', 'TF', '0RIR', '1RIR', '2RIR', '3+RIR'] as const;
 export type Effort = (typeof EFFORTS)[number];
 
+/** Libellés de la liste de choix (« MF : muscular failure »). */
+export const EFFORT_LABELS: Record<Effort, string> = {
+  BF: 'BF : beyond failure',
+  MF: 'MF : muscular failure',
+  TF: 'TF : technical failure',
+  '0RIR': '0RIR : 0 rep in reserve',
+  '1RIR': '1RIR : 1 rep in reserve',
+  '2RIR': '2RIR : 2 reps in reserve',
+  '3+RIR': '3+RIR : 3+ reps in reserve',
+};
+
 export function isEffort(value: unknown): value is Effort {
   return typeof value === 'string' && (EFFORTS as readonly string[]).includes(value);
 }

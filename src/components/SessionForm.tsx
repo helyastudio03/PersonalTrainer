@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { AppData, StrengthExerciseEntry, StrengthSet } from '../types';
 import { Button, Card, Input, Label } from './ui';
 import { StepperInput } from './StepperInput';
+import { EffortSelect } from './EffortSelect';
+import { effortOf } from '../lib/effort';
 import { UndoToast } from './UndoToast';
 import { RestTimer } from './RestTimer';
 import { primeRestAlarm } from '../lib/restAlarm';
@@ -474,10 +476,11 @@ export function SessionForm({
 
 
               {ex.sets.length > 0 && (
-                <div className="grid grid-cols-[2.25rem_1fr_1fr] gap-x-1 min-[400px]:grid-cols-[2.75rem_1fr_1fr] min-[400px]:gap-x-1.5 gap-y-1.5 items-center">
+                <div className="grid grid-cols-[2rem_1fr_1fr_2.75rem] gap-x-1 min-[400px]:grid-cols-[2.75rem_1fr_1fr_3.5rem] min-[400px]:gap-x-1.5 gap-y-1.5 items-center">
                   <span />
                   <span className="text-[11px] font-medium text-ash-400 text-center leading-none">Reps</span>
                   <span className="text-[11px] font-medium text-ash-400 text-center leading-none">kg</span>
+                  <span className="text-[11px] font-medium text-ash-400 text-center leading-none">Effort</span>
                   {ex.sets.map((s, i) => {
                     const lastSet = lastPerformance?.sets[i];
                     const done = draft.doneSetIds.includes(s.id);
@@ -527,6 +530,13 @@ export function SessionForm({
                           // poids du set n'a pas dépassé celui de la dernière fois.
                           highlightPlus={increaseDue && s.weightKg <= (lastSet?.weightKg ?? 0)}
                           onChange={(weightKg) => updateSet(ex.id, s.id, { weightKg })}
+                        />
+                        {/* Effort réalisé ; en gris, celui visé par le programme. */}
+                        <EffortSelect
+                          label={`Effort set ${i + 1}`}
+                          value={s.effort}
+                          hint={target ? effortOf(target) : undefined}
+                          onChange={(effort) => updateSet(ex.id, s.id, { effort })}
                         />
                       </div>
                     );
