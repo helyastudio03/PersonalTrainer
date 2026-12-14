@@ -45,7 +45,7 @@ export function StepperInput({
   }
 
   const buttonClass =
-    'w-7 min-[400px]:w-10 shrink-0 flex items-center justify-center text-xl font-bold text-ash-700 bg-ash-100 active:bg-ash-300 select-none';
+    'w-7 min-[400px]:w-10 shrink-0 flex items-center justify-center text-xl text-ash-500 bg-white active:bg-ash-100 select-none';
 
   return (
     <div className="flex h-11 rounded-lg border border-ash-300 overflow-hidden focus-within:ring-2 focus-within:ring-ember-500">

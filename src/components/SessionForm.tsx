@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { AppData, StrengthExerciseEntry, StrengthSet } from '../types';
 import { Button, Card, Input, Label } from './ui';
 import { StepperInput } from './StepperInput';
+import { UndoToast } from './UndoToast';
 import { RestTimer } from './RestTimer';
 import { primeRestAlarm } from '../lib/restAlarm';
 import { formatSetsSummary, getLastPerformance } from '../lib/records';
@@ -115,12 +116,29 @@ export function SessionForm({
     updateExercises((ex) => ex.map((e) => (e.id === exerciseId ? { ...e, sets: e.sets.slice(0, -1) } : e)));
   }
 
+  // Exercice retiré, récupérable quelques secondes (« Annuler »).
+  const [removed, setRemoved] = useState<{ exercise: StrengthExerciseEntry; index: number } | null>(null);
+
   function removeExercise(id: string) {
+    const index = draft.exercises.findIndex((e) => e.id === id);
+    if (index === -1) return;
+    setRemoved({ exercise: draft.exercises[index], index });
     onChange((d) => ({
       ...d,
       exercises: d.exercises.filter((e) => e.id !== id),
       activeExerciseId: d.activeExerciseId === id ? undefined : d.activeExerciseId,
     }));
+  }
+
+  function restoreExercise() {
+    if (!removed) return;
+    const { exercise, index } = removed;
+    onChange((d) => {
+      if (d.exercises.some((e) => e.id === exercise.id)) return d;
+      const exercises = [...d.exercises];
+      exercises.splice(Math.min(index, exercises.length), 0, exercise);
+      return { ...d, exercises, activeExerciseId: exercise.id };
+    });
   }
 
   function addExercise(exercise: StrengthExerciseEntry) {
@@ -211,9 +229,13 @@ export function SessionForm({
           </span>
         </button>
         </h2>
-        <Button variant="secondary" className="h-11 px-4 shrink-0" onClick={onCancel}>
+        <button
+          type="button"
+          className="h-11 px-3 -mr-1 shrink-0 rounded-lg text-sm font-medium text-ash-600 active:bg-ash-100"
+          onClick={onCancel}
+        >
           Annuler
-        </Button>
+        </button>
       </div>
 
       {showDetails && (
@@ -374,13 +396,14 @@ export function SessionForm({
             <div
               key={ex.id}
               ref={(el) => void (el ? cardRefs.current.set(ex.id, el) : cardRefs.current.delete(ex.id))}
-              className="border-2 border-ember-400 rounded-xl p-2.5 space-y-2 scroll-mt-3"
+              className="border border-ember-400 bg-white rounded-xl p-2.5 space-y-2 scroll-mt-3"
             >
-              <div className="flex gap-2 items-center">
-                <Input
+              {/* En-tête : nom (modifiable), options ⋯, et ✕ pour retirer l'exercice. */}
+              <div className="flex gap-1 items-center">
+                <input
                   aria-label="Nom de l'exercice"
-                  className="h-11 text-base font-semibold"
-                  placeholder="Nom de l'exercice (ex: Squat)"
+                  className="flex-1 min-w-0 h-10 px-1.5 -ml-1 rounded-lg bg-transparent text-base font-semibold border border-transparent focus:border-ash-300 focus:bg-white focus:outline-none placeholder:text-ash-400 placeholder:font-normal"
+                  placeholder="Nom de l'exercice"
                   value={ex.exerciseName}
                   onChange={(e) => patchExercise(ex.id, { exerciseName: e.target.value })}
                 />
@@ -388,12 +411,25 @@ export function SessionForm({
                   type="button"
                   aria-label="Plus d'options pour l'exercice"
                   aria-expanded={moreOpen}
-                  className={`w-11 h-11 shrink-0 rounded-lg text-xl font-bold ${
+                  className={`w-10 h-10 shrink-0 rounded-lg text-xl font-bold ${
                     moreOpen ? 'bg-ash-200 text-ash-800' : 'text-ash-500 active:bg-ash-100'
                   }`}
                   onClick={() => setMoreOpenId(moreOpen ? null : ex.id)}
                 >
                   ⋯
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Retirer ${ex.exerciseName.trim() || "l'exercice"}`}
+                  className="w-10 h-10 -mr-1 shrink-0 flex items-center justify-center rounded-full active:bg-red-50"
+                  onClick={() => {
+                    setMoreOpenId(null);
+                    removeExercise(ex.id);
+                  }}
+                >
+                  <span aria-hidden className="w-7 h-7 rounded-full bg-red-600 text-white text-sm font-bold flex items-center justify-center">
+                    ✕
+                  </span>
                 </button>
               </div>
 
@@ -463,16 +499,6 @@ export function SessionForm({
                     </div>
                   </div>
                   {notesInput}
-                  <button
-                    type="button"
-                    className="w-full h-11 rounded-lg text-sm font-semibold text-red-700 active:bg-red-50"
-                    onClick={() => {
-                      setMoreOpenId(null);
-                      removeExercise(ex.id);
-                    }}
-                  >
-                    Retirer l'exercice
-                  </button>
                 </div>
               )}
 
@@ -529,9 +555,13 @@ export function SessionForm({
               )}
 
               {ex.sets.length === 0 && (
-                <Button variant="secondary" className="w-full h-11" onClick={() => addSet(ex.id)}>
+                <button
+                  type="button"
+                  className="w-full h-10 rounded-lg text-sm font-medium text-ember-700 active:bg-ember-50"
+                  onClick={() => addSet(ex.id)}
+                >
                   + Set
-                </Button>
+                </button>
               )}
 
               {activeCurrentSetId ? (
@@ -561,9 +591,13 @@ export function SessionForm({
         })))}
       </div>
 
-      <Button variant="secondary" className="w-full h-11" onClick={() => addExercise(emptyExercise())}>
+      <button
+        type="button"
+        className="w-full h-11 rounded-lg border border-dashed border-ash-300 text-sm font-medium text-ash-600 active:bg-ash-100"
+        onClick={() => addExercise(emptyExercise())}
+      >
         + Ajouter un exercice
-      </Button>
+      </button>
 
       <Input
         className="h-11 text-base placeholder:text-ash-400"
@@ -588,6 +622,16 @@ export function SessionForm({
           <div aria-hidden className="h-16" />
           <RestTimer endsAt={draft.restEndsAt} onAdjust={adjustRest} onDismiss={stopRest} />
         </>
+      )}
+
+      {removed && (
+        <UndoToast
+          key={removed.exercise.id}
+          message={`${removed.exercise.exerciseName.trim() || 'Exercice'} retiré`}
+          onUndo={restoreExercise}
+          onClose={() => setRemoved(null)}
+          offsetRem={draft.restEndsAt ? 3.75 : 0}
+        />
       )}
 
       {variantPromptId &&
