@@ -521,15 +521,21 @@ export function SessionForm({
                             onChange((d) => toggleSetDone(d, s.id));
                             if (!done && !supersetNextExercise(draft, ex.id, s.id)) startRest();
                           }}
-                          className={`h-11 rounded-lg text-sm font-bold ${
-                            done
-                              ? 'bg-green-600 text-white'
-                              : current
-                                ? 'bg-ember-100 text-ember-700 ring-2 ring-ember-400'
-                                : 'bg-ash-100 text-ash-500'
-                          }`}
+                          className="h-11 flex items-center justify-center rounded-lg active:bg-ash-100"
                         >
-                          {done ? '✓' : `#${i + 1}`}
+                          {/* Petit rond : numéro du set, cerclé pour le set en cours, ✓ vert une fois fait. */}
+                          <span
+                            aria-hidden
+                            className={`w-8 h-8 rounded-full flex items-center justify-center text-sm tabular-nums ${
+                              done
+                                ? 'bg-green-600 text-white font-semibold'
+                                : current
+                                  ? 'border-2 border-ember-500 text-ember-700 font-semibold'
+                                  : 'border border-ash-300 text-ash-500'
+                            }`}
+                          >
+                            {done ? '✓' : i + 1}
+                          </span>
                         </button>
                         <StepperInput
                           label={`Répétitions set ${i + 1}`}
