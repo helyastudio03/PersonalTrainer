@@ -1,4 +1,4 @@
-import { addDays, todayLocal, toLocalDateString } from './dates';
+import { todayLocal, toLocalDateString } from './dates';
 import type { AppData, MuscleGroup, Program, ProgramDay, StrengthSession, StrengthSet } from '../types';
 import { formatDecimal, formatWeightReps } from './format';
 
@@ -6,168 +6,122 @@ export function formatRepRange(min: number, max: number): string {
   return min === max ? `${min}` : `${min}-${max}`;
 }
 
-// Liste les séries d'une entrée, poids d'abord, en regroupant les séries
-// consécutives au même poids (ex: "67,5kg × 8-8-6   70kg × 5"), puisque c'est
-// le cas la plupart du temps.
-export function formatSetsSummary(sets: StrengthSet[]): string {
-  if (sets.length === 0) return '';
-  const groups: { weightKg: number; reps: number[] }[] = [];
-  for (const s of sets) {
-    const last = groups[groups.length - 1];
-    if (last && last.weightKg === s.weightKg) {
-      last.reps.push(s.reps);
-    } else {
-      groups.push({ weightKg: s.weightKg, reps: [s.reps] });
-    }
-  }
-  return groups.map((g) => formatWeightReps(g.weightKg, g.reps)).join('   ');
+// Un groupe de séries : les séries consécutives d'un exercice au même poids
+// (« 67,5kg × 8-8-6 »). C'est l'unité des records et de la progression.
+export interface SetGroup {
+  weightKg: number;
+  reps: number[];
 }
 
-// Records personnels par couple (répétitions, poids): pour chaque exercice
-// et chaque nombre de répétitions déjà réalisé, le poids maximal soulevé,
-// ainsi que le précédent record (pour afficher une tendance de progression).
-export interface RepWeightRecord {
+export function groupSets(sets: StrengthSet[]): SetGroup[] {
+  const groups: SetGroup[] = [];
+  for (const s of sets) {
+    const last = groups[groups.length - 1];
+    if (last && last.weightKg === s.weightKg) last.reps.push(s.reps);
+    else groups.push({ weightKg: s.weightKg, reps: [s.reps] });
+  }
+  return groups;
+}
+
+export function totalReps(reps: number[]): number {
+  return reps.reduce((sum, r) => sum + r, 0);
+}
+
+// Liste les séries d'une entrée, poids d'abord, groupe par groupe
+// (ex: "67,5kg × 8-8-6   70kg × 5").
+export function formatSetsSummary(sets: StrengthSet[]): string {
+  return groupSets(sets)
+    .map((g) => formatWeightReps(g.weightKg, g.reps))
+    .join('   ');
+}
+
+// Records par groupe de séries. Deux groupes se comparent s'ils ont le même
+// poids et le même nombre de séries ; le meilleur est celui qui totalise le
+// plus de reps (8-7-6 bat 8-7-5 au même poids).
+export interface GroupRecord {
   exerciseName: string;
-  reps: number;
-  maxWeight: number;
+  weightKg: number;
+  reps: number[]; // le meilleur groupe
   date: string;
-  previousMaxWeight: number | null;
-  lastWeight: number;
+  lastReps: number[]; // la dernière tentative (même poids, même nombre de séries)
   lastDate: string;
 }
 
-export function getStrengthPRsByRepWeight(sessions: StrengthSession[]): RepWeightRecord[] {
-  const byKey = new Map<string, { exerciseName: string; reps: number; weightKg: number; date: string }[]>();
+// Un record battu : ce jour-là, le groupe a dépassé le meilleur d'avant.
+export interface GroupRecordBreak {
+  exerciseName: string;
+  date: string;
+  weightKg: number;
+  previousReps: number[];
+  reps: number[];
+}
 
-  for (const session of sessions) {
+type GroupOccurrence = { exerciseName: string; date: string; weightKg: number; reps: number[] };
+
+function byDate<T extends { date: string }>(items: T[]): T[] {
+  return [...items].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// Tous les groupes réalisés, rangés par exercice, poids et nombre de séries,
+// dans l'ordre des dates.
+function groupOccurrences(sessions: StrengthSession[]): GroupOccurrence[][] {
+  const byKey = new Map<string, GroupOccurrence[]>();
+  for (const session of byDate(sessions)) {
     for (const entry of session.exercises) {
-      for (const set of entry.sets) {
-        const key = `${entry.exerciseName}__${set.reps}`;
-        const point = { exerciseName: entry.exerciseName, reps: set.reps, weightKg: set.weightKg, date: session.date };
+      for (const g of groupSets(entry.sets)) {
+        const key = `${entry.exerciseName}__${g.weightKg}__${g.reps.length}`;
+        const occurrence = { exerciseName: entry.exerciseName, date: session.date, ...g };
         const list = byKey.get(key);
-        if (list) list.push(point);
-        else byKey.set(key, [point]);
+        if (list) list.push(occurrence);
+        else byKey.set(key, [occurrence]);
       }
     }
   }
+  return [...byKey.values()];
+}
 
-  const records: RepWeightRecord[] = [];
-  for (const points of byKey.values()) {
-    const sorted = [...points].sort((a, b) => a.date.localeCompare(b.date));
-
-    let maxWeight = -Infinity;
-    let maxDate = '';
-    let previousMaxWeight: number | null = null;
-
-    for (const p of sorted) {
-      if (p.weightKg > maxWeight) {
-        previousMaxWeight = maxWeight === -Infinity ? null : maxWeight;
-        maxWeight = p.weightKg;
-        maxDate = p.date;
+function scanGroupRecords(sessions: StrengthSession[]) {
+  const records: GroupRecord[] = [];
+  const breaks: GroupRecordBreak[] = [];
+  for (const occurrences of groupOccurrences(sessions)) {
+    let best = occurrences[0];
+    for (const o of occurrences.slice(1)) {
+      if (totalReps(o.reps) > totalReps(best.reps)) {
+        breaks.push({ exerciseName: o.exerciseName, date: o.date, weightKg: o.weightKg, previousReps: best.reps, reps: o.reps });
+        best = o;
       }
     }
-
-    const last = sorted[sorted.length - 1];
-
+    const last = occurrences[occurrences.length - 1];
     records.push({
-      exerciseName: sorted[0].exerciseName,
-      reps: sorted[0].reps,
-      maxWeight,
-      date: maxDate,
-      previousMaxWeight,
-      lastWeight: last.weightKg,
+      exerciseName: best.exerciseName,
+      weightKg: best.weightKg,
+      reps: best.reps,
+      date: best.date,
+      lastReps: last.reps,
       lastDate: last.date,
     });
   }
-
-  return records.sort((a, b) => {
-    const nameCmp = a.exerciseName.localeCompare(b.exerciseName);
-    return nameCmp !== 0 ? nameCmp : a.reps - b.reps;
-  });
+  return { records, breaks };
 }
 
-// Records personnels par couple (poids, répétitions): pour chaque exercice
-// et chaque poids déjà soulevé, le nombre maximal de répétitions réalisées,
-// ainsi que le précédent record (pour le fil "records récents").
-export interface WeightRepsRecord {
-  exerciseName: string;
-  weightKg: number;
-  maxReps: number;
-  date: string;
-  previousMaxReps: number | null;
+export function getGroupRecords(sessions: StrengthSession[]): GroupRecord[] {
+  return scanGroupRecords(sessions).records.sort(
+    (a, b) =>
+      a.exerciseName.localeCompare(b.exerciseName) ||
+      a.weightKg - b.weightKg ||
+      a.reps.length - b.reps.length,
+  );
 }
 
-export function getStrengthPRsByWeightReps(sessions: StrengthSession[]): WeightRepsRecord[] {
-  const byKey = new Map<string, { exerciseName: string; weightKg: number; reps: number; date: string }[]>();
-
-  for (const session of sessions) {
-    for (const entry of session.exercises) {
-      for (const set of entry.sets) {
-        const key = `${entry.exerciseName}__${set.weightKg}`;
-        const point = { exerciseName: entry.exerciseName, weightKg: set.weightKg, reps: set.reps, date: session.date };
-        const list = byKey.get(key);
-        if (list) list.push(point);
-        else byKey.set(key, [point]);
-      }
-    }
-  }
-
-  const records: WeightRepsRecord[] = [];
-  for (const points of byKey.values()) {
-    const sorted = [...points].sort((a, b) => a.date.localeCompare(b.date));
-
-    let maxReps = -Infinity;
-    let maxDate = '';
-    let previousMaxReps: number | null = null;
-
-    for (const p of sorted) {
-      if (p.reps > maxReps) {
-        previousMaxReps = maxReps === -Infinity ? null : maxReps;
-        maxReps = p.reps;
-        maxDate = p.date;
-      }
-    }
-
-    records.push({
-      exerciseName: sorted[0].exerciseName,
-      weightKg: sorted[0].weightKg,
-      maxReps,
-      date: maxDate,
-      previousMaxReps,
-    });
-  }
-
-  return records.sort((a, b) => {
-    const nameCmp = a.exerciseName.localeCompare(b.exerciseName);
-    return nameCmp !== 0 ? nameCmp : a.weightKg - b.weightKg;
-  });
-}
-
-// Regroupe les records (poids, reps) effectivement battus (progression par
-// rapport au précédent record, donc previousMaxReps non nul) par exercice et
-// par date, pour afficher une étoile sur les séries concernées et détailler
-// quel(s) record(s) ont été battus ce jour-là (page Séances).
-export function getRecordsByExerciseDate(sessions: StrengthSession[]): Map<string, WeightRepsRecord[]> {
-  const map = new Map<string, WeightRepsRecord[]>();
-  for (const r of getStrengthPRsByWeightReps(sessions)) {
-    if (r.previousMaxReps === null) continue;
+// Records battus, par exercice et par date (« Squat__2026-01-19 »), pour
+// l'étoile de l'historique des séances.
+export function getRecordsByExerciseDate(sessions: StrengthSession[]): Map<string, GroupRecordBreak[]> {
+  const map = new Map<string, GroupRecordBreak[]>();
+  for (const r of scanGroupRecords(sessions).breaks) {
     const key = `${r.exerciseName}__${r.date}`;
     const list = map.get(key);
     if (list) list.push(r);
     else map.set(key, [r]);
-  }
-  return map;
-}
-
-// Même regroupement, mais uniquement par date (tous exercices confondus),
-// pour le résumé "records récents" de l'accueil.
-export function getRecordsByDate(sessions: StrengthSession[]): Map<string, WeightRepsRecord[]> {
-  const map = new Map<string, WeightRepsRecord[]>();
-  for (const r of getStrengthPRsByWeightReps(sessions)) {
-    if (r.previousMaxReps === null) continue;
-    const list = map.get(r.date);
-    if (list) list.push(r);
-    else map.set(r.date, [r]);
   }
   return map;
 }
@@ -222,19 +176,16 @@ export function getLastPerformance(
   return { date: last.date, sets: entry.sets };
 }
 
-// Courbes de progression : poids × reps de la meilleure série, ou détail
-// par poids/répétitions (une courbe par poids réalisé, ou par nombre de
-// répétitions réalisé), par séance ou agrégées par semaine, ou 1RM estimé.
+// Courbes de progression, par groupe de séries : reps du groupe à chaque
+// poids, poids du groupe le plus lourd, ou 1RM estimé (meilleure série).
 
-export type ProgressionMetric = 'volume' | 'reps' | 'weight' | 'e1rm' | 'sets';
+export type ProgressionMetric = 'reps' | 'weight' | 'e1rm';
 export type ProgressionPeriod = 'session' | 'week';
 
 export const PROGRESSION_METRIC_LABELS: Record<ProgressionMetric, string> = {
-  volume: 'Poids x Reps',
   weight: 'Poids',
   reps: 'Reps',
   e1rm: '1RM',
-  sets: 'Volume (sets)',
 };
 
 /** Au-delà, l'estimation du 1RM n'est plus fiable : ces séries sont ignorées. */
@@ -263,171 +214,100 @@ export function startOfWeek(dateStr: string): string {
 export interface ProgressionPoint {
   label: string; // date de séance, ou date de début de semaine
   value: number;
+  detail?: string; // groupe de séries correspondant (« 8-7-6 »), pour l'info-bulle
   isRecord: boolean; // nouveau maximum jamais atteint jusqu'à ce point
 }
 
-// Une courbe du graphique de progression: soit le volume total d'un
-// exercice, soit un exercice décomposé par poids (courbe des reps à ce
-// poids) ou par répétitions (courbe du poids à ce nombre de reps).
+// Une courbe du graphique de progression.
 export interface ProgressionLine {
   key: string; // clé unique (dataKey du graphique)
   label: string; // libellé affiché (légende, info-bulle)
   points: ProgressionPoint[];
 }
 
-function withRunningRecord(points: { label: string; value: number }[]): ProgressionPoint[] {
+type RawPoint = { date: string; value: number; detail?: string };
+
+// Un point par séance (ou par semaine) : le meilleur de la période, puis
+// marque chaque nouveau maximum comme record.
+function toLine(key: string, label: string, raw: RawPoint[], period: ProgressionPeriod): ProgressionLine {
+  const best = new Map<string, RawPoint>();
+  for (const p of raw) {
+    const k = period === 'session' ? p.date : startOfWeek(p.date);
+    const current = best.get(k);
+    if (!current || p.value > current.value) best.set(k, p);
+  }
   let runningMax = -Infinity;
-  return points.map((p) => {
-    const isRecord = p.value > runningMax;
-    if (isRecord) runningMax = p.value;
-    return { ...p, isRecord };
+  const points = [...best.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([label, p]) => {
+      const isRecord = p.value > runningMax;
+      if (isRecord) runningMax = p.value;
+      return { label, value: p.value, ...(p.detail !== undefined && { detail: p.detail }), isRecord };
+    });
+  return { key, label, points };
+}
+
+function entriesOf(sessions: StrengthSession[], exerciseName: string) {
+  return sessions.flatMap((session) =>
+    session.exercises.filter((e) => e.exerciseName === exerciseName).map((entry) => ({ date: session.date, entry })),
+  );
+}
+
+// 1RM estimé de la meilleure série de chaque séance ; une séance sans série
+// exploitable est ignorée.
+function getOneRepMaxLine(sessions: StrengthSession[], exerciseName: string, period: ProgressionPeriod) {
+  const raw: RawPoint[] = [];
+  for (const { date, entry } of entriesOf(sessions, exerciseName)) {
+    for (const set of entry.sets) {
+      const value = estimateOneRepMax(set.weightKg, set.reps);
+      if (value !== null) raw.push({ date, value });
+    }
+  }
+  return toLine(exerciseName, exerciseName, raw, period);
+}
+
+// Poids du groupe le plus lourd de chaque séance.
+function getWeightLine(sessions: StrengthSession[], exerciseName: string, period: ProgressionPeriod) {
+  const raw: RawPoint[] = [];
+  for (const { date, entry } of entriesOf(sessions, exerciseName)) {
+    for (const g of groupSets(entry.sets)) raw.push({ date, value: g.weightKg, detail: g.reps.join('-') });
+  }
+  return toLine(exerciseName, exerciseName, raw, period);
+}
+
+// Une courbe par poids (et par nombre de séries) : le total de reps du
+// groupe à ce poids, séance après séance.
+function getRepsLines(sessions: StrengthSession[], exerciseName: string, period: ProgressionPeriod) {
+  const byKey = new Map<string, { weightKg: number; sets: number; raw: RawPoint[] }>();
+  for (const { date, entry } of entriesOf(sessions, exerciseName)) {
+    for (const g of groupSets(entry.sets)) {
+      const key = `${exerciseName}__${g.weightKg}__${g.reps.length}`;
+      const point = { date, value: totalReps(g.reps), detail: g.reps.join('-') };
+      const bucket = byKey.get(key);
+      if (bucket) bucket.raw.push(point);
+      else byKey.set(key, { weightKg: g.weightKg, sets: g.reps.length, raw: [point] });
+    }
+  }
+  const buckets = [...byKey.entries()].sort((a, b) => a[1].weightKg - b[1].weightKg || a[1].sets - b[1].sets);
+  return buckets.map(([key, { weightKg, sets, raw }]) => {
+    // Le nombre de séries n'apparaît que s'il en existe plusieurs à ce poids.
+    const ambiguous = buckets.filter(([, b]) => b.weightKg === weightKg).length > 1;
+    const label = `${exerciseName} ${formatDecimal(weightKg)}kg${ambiguous ? ` (${sets} séries)` : ''}`;
+    return toLine(key, label, raw, period);
   });
 }
 
-function groupPointsByPeriod(
-  points: { date: string; value: number }[],
-  period: ProgressionPeriod,
-  aggregate: (values: number[]) => number,
-): { label: string; value: number }[] {
-  const byKey = new Map<string, number[]>();
-  for (const p of points) {
-    const key = period === 'session' ? p.date : startOfWeek(p.date);
-    const list = byKey.get(key);
-    if (list) list.push(p.value);
-    else byKey.set(key, [p.value]);
-  }
-  return [...byKey.entries()]
-    .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([label, values]) => ({ label, value: aggregate(values) }));
-}
-
-// Courbe de la meilleure série d'un exercice selon une mesure (poids × reps,
-// ou 1RM estimé), par séance ou par semaine. Une séance sans série
-// mesurable (valeur null) est ignorée.
-function getBestSetLine(
-  sessions: StrengthSession[],
-  exerciseName: string,
-  period: ProgressionPeriod,
-  measure: (weightKg: number, reps: number) => number | null,
-): ProgressionLine {
-  const perSession: { date: string; value: number }[] = [];
-  for (const session of sessions) {
-    const entry = session.exercises.find((e) => e.exerciseName === exerciseName);
-    if (!entry) continue;
-    const values = entry.sets.map((s) => measure(s.weightKg, s.reps)).filter((v): v is number => v !== null);
-    if (values.length === 0) continue;
-    perSession.push({ date: session.date, value: Math.max(...values) });
-  }
-  const points = groupPointsByPeriod(perSession, period, (values) => Math.max(...values));
-  return { key: exerciseName, label: exerciseName, points: withRunningRecord(points) };
-}
-
-// Nombre de séries d'un exercice, par séance ou cumulé par semaine. Pas de
-// record sur cette courbe : faire plus de séries n'est pas un record.
-function getSetCountLine(
-  sessions: StrengthSession[],
-  exerciseNames: string[],
-  period: ProgressionPeriod,
-  key: string,
-  label: string,
-): ProgressionLine {
-  const perSession: { date: string; value: number }[] = [];
-  for (const session of sessions) {
-    const count = session.exercises
-      .filter((e) => exerciseNames.includes(e.exerciseName))
-      .reduce((sum, e) => sum + e.sets.length, 0);
-    if (count > 0) perSession.push({ date: session.date, value: count });
-  }
-  const points = groupPointsByPeriod(perSession, period, (values) => values.reduce((a, b) => a + b, 0));
-  return { key, label, points: points.map((p) => ({ ...p, isRecord: false })) };
-}
-
-// Décompose un exercice en une courbe par valeur fixée d'une dimension
-// (poids ou reps), l'autre dimension étant la valeur tracée. Ex: pour
-// "reps par poids", une courbe par poids réalisé, traçant les reps max
-// atteintes à ce poids au fil du temps.
-function getDecomposedLines(
-  sessions: StrengthSession[],
-  exerciseName: string,
-  period: ProgressionPeriod,
-  bucketOf: (weightKg: number, reps: number) => number,
-  valueOf: (weightKg: number, reps: number) => number,
-  labelSuffix: (bucket: number) => string,
-): ProgressionLine[] {
-  const byBucket = new Map<number, { date: string; value: number }[]>();
-  for (const session of sessions) {
-    const entry = session.exercises.find((e) => e.exerciseName === exerciseName);
-    if (!entry) continue;
-    for (const set of entry.sets) {
-      const bucket = bucketOf(set.weightKg, set.reps);
-      const value = valueOf(set.weightKg, set.reps);
-      const list = byBucket.get(bucket);
-      if (list) list.push({ date: session.date, value });
-      else byBucket.set(bucket, [{ date: session.date, value }]);
-    }
-  }
-
-  return [...byBucket.entries()]
-    .sort((a, b) => a[0] - b[0])
-    .map(([bucket, rawPoints]) => {
-      const points = groupPointsByPeriod(rawPoints, period, (values) => Math.max(...values));
-      return {
-        key: `${exerciseName}__${bucket}`,
-        label: `${exerciseName} ${labelSuffix(bucket)}`,
-        points: withRunningRecord(points),
-      };
-    });
-}
-
-// Calcule les courbes de progression pour une liste d'exercices, selon la
-// métrique choisie: "volume" donne une courbe par exercice, "reps" et
-// "weight" décomposent chaque exercice en une courbe par poids (resp. par
-// nombre de reps) réalisé dans l'historique.
 export function getProgressionLines(
   sessions: StrengthSession[],
   exerciseNames: string[],
   metric: ProgressionMetric,
   period: ProgressionPeriod,
 ): ProgressionLine[] {
-  const lines: ProgressionLine[] = [];
-  if (metric === 'sets') {
-    for (const name of exerciseNames) lines.push(getSetCountLine(sessions, [name], period, name, name));
-    // Avec plusieurs exercices (ex. tout un groupe musculaire), le total aussi.
-    if (exerciseNames.length > 1) {
-      lines.push(getSetCountLine(sessions, exerciseNames, period, '__total__', 'Total'));
-    }
-    return lines;
-  }
-  for (const name of exerciseNames) {
-    if (metric === 'volume') {
-      lines.push(getBestSetLine(sessions, name, period, (weightKg, reps) => weightKg * reps));
-    } else if (metric === 'e1rm') {
-      lines.push(getBestSetLine(sessions, name, period, estimateOneRepMax));
-    } else if (metric === 'reps') {
-      lines.push(
-        ...getDecomposedLines(
-          sessions,
-          name,
-          period,
-          (weightKg) => weightKg,
-          (_weightKg, reps) => reps,
-          (weightKg) => `${formatDecimal(weightKg)}kg`,
-        ),
-      );
-    } else {
-      lines.push(
-        ...getDecomposedLines(
-          sessions,
-          name,
-          period,
-          (_weightKg, reps) => reps,
-          (weightKg) => weightKg,
-          (reps) => `${reps} reps`,
-        ),
-      );
-    }
-  }
-  return lines;
+  return exerciseNames.flatMap((name) => {
+    if (metric === 'e1rm') return [getOneRepMaxLine(sessions, name, period)];
+    if (metric === 'weight') return [getWeightLine(sessions, name, period)];
+    return getRepsLines(sessions, name, period);
+  });
 }
 
 export interface MultiLineProgressionPoint {
@@ -437,7 +317,8 @@ export interface MultiLineProgressionPoint {
 
 // Fusionne plusieurs courbes sur un même axe (une clé par courbe), pour les
 // afficher sur un seul graphique. Le record de chaque courbe à un point
-// donné est stocké sous la clé "<clé>__record" pour marquer les records.
+// donné est stocké sous la clé "<clé>__record" pour marquer les records,
+// et le groupe de séries sous "<clé>__detail".
 export function mergeProgressionLines(lines: ProgressionLine[]): MultiLineProgressionPoint[] {
   const byLabel = new Map<string, MultiLineProgressionPoint>();
 
@@ -447,11 +328,13 @@ export function mergeProgressionLines(lines: ProgressionLine[]): MultiLineProgre
       if (existing) {
         existing[line.key] = point.value;
         existing[`${line.key}__record`] = point.isRecord;
+        if (point.detail !== undefined) existing[`${line.key}__detail`] = point.detail;
       } else {
         byLabel.set(point.label, {
           label: point.label,
           [line.key]: point.value,
           [`${line.key}__record`]: point.isRecord,
+          ...(point.detail !== undefined && { [`${line.key}__detail`]: point.detail }),
         });
       }
     }
@@ -602,19 +485,6 @@ export function getActualWeeklySetsByMuscleGroup(
   return [...totals.entries()]
     .map(([muscleGroup, weeklySets]) => ({ muscleGroup, weeklySets }))
     .sort((a, b) => b.weeklySets - a.weeklySets);
-}
-
-// Records personnels battus récemment (par défaut, les 14 derniers jours),
-// pour mettre en avant la progression sur le tableau de bord.
-export function getRecentPRImprovements(
-  sessions: StrengthSession[],
-  days = 14,
-): WeightRepsRecord[] {
-  const cutoffStr = addDays(todayLocal(), -days);
-
-  return getStrengthPRsByWeightReps(sessions)
-    .filter((r) => r.previousMaxReps !== null && r.date >= cutoffStr)
-    .sort((a, b) => b.date.localeCompare(a.date));
 }
 
 // Clé "aaaa-mm" pour grouper des séances par mois.

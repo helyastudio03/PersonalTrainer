@@ -11,10 +11,9 @@ import {
   getLastPerformance,
   getManuallyGroupedExercises,
   getProgressionLines,
-  getRecordsByDate,
+  getGroupRecords,
   getRecordsByExerciseDate,
-  getStrengthPRsByRepWeight,
-  getStrengthPRsByWeightReps,
+  groupSets,
   getWeeklySetsByMuscleGroup,
   listAllExerciseNames,
   listStrengthExerciseNames,
@@ -69,35 +68,37 @@ describe('startOfWeek (lundi, en heure locale)', () => {
   });
 });
 
-describe('records', () => {
+describe('records par groupe de séries', () => {
   const sessions = [
-    session('2026-01-05', [entry('Squat', [[5, 100], [5, 100], [3, 110]])]),
-    session('2026-01-12', [entry('Squat', [[5, 105], [3, 105]])]),
-    session('2026-01-19', [entry('Squat', [[5, 102.5], [6, 100]])]),
+    session('2026-01-05', [entry('Squat', [[8, 100], [7, 100], [5, 100], [3, 110]])]),
+    session('2026-01-12', [entry('Squat', [[8, 100], [7, 100], [6, 100]])]),
+    session('2026-01-19', [entry('Squat', [[9, 100], [6, 100], [5, 100], [4, 110]])]),
+    session('2026-01-26', [entry('Squat', [[8, 100], [6, 100], [6, 100], [4, 100]])]),
   ];
 
-  it('par répétitions : poids max, précédent record et dernière valeur', () => {
-    const prs = getStrengthPRsByRepWeight(sessions);
-    expect(prs.map((r) => [r.reps, r.maxWeight, r.previousMaxWeight, r.date, r.lastWeight])).toEqual([
-      [3, 110, null, '2026-01-05', 105],
-      [5, 105, 100, '2026-01-12', 102.5],
-      [6, 100, null, '2026-01-19', 100],
+  it('groupSets regroupe les séries consécutives au même poids', () => {
+    expect(groupSets(sessions[0].exercises[0].sets)).toEqual([
+      { weightKg: 100, reps: [8, 7, 5] },
+      { weightKg: 110, reps: [3] },
     ]);
   });
 
-  it('par poids : répétitions max et précédent record', () => {
-    const prs = getStrengthPRsByWeightReps(sessions);
-    expect(prs.map((r) => [r.weightKg, r.maxReps, r.previousMaxReps, r.date])).toEqual([
-      [100, 6, 5, '2026-01-19'],
-      [102.5, 5, null, '2026-01-19'],
-      [105, 5, null, '2026-01-12'],
-      [110, 3, null, '2026-01-05'],
+  it('même poids, même nombre de séries : le plus de reps au total', () => {
+    const prs = getGroupRecords(sessions);
+    expect(prs.map((r) => [r.weightKg, r.reps.join('-'), r.date, r.lastReps.join('-')])).toEqual([
+      [100, '8-7-6', '2026-01-12', '9-6-5'], // 9-6-5 (20) ne bat pas 8-7-6 (21)
+      [100, '8-6-6-4', '2026-01-26', '8-6-6-4'], // 4 séries : comparées à part
+      [110, '4', '2026-01-19', '4'],
     ]);
   });
 
-  it('records battus regroupés par exercice/date et par date', () => {
-    expect([...getRecordsByExerciseDate(sessions).keys()]).toEqual(['Squat__2026-01-19']);
-    expect([...getRecordsByDate(sessions).keys()]).toEqual(['2026-01-19']);
+  it('records battus par exercice/date, avec le groupe précédent', () => {
+    const map = getRecordsByExerciseDate(sessions);
+    expect([...map.keys()]).toEqual(['Squat__2026-01-12', 'Squat__2026-01-19']);
+    expect(map.get('Squat__2026-01-12')).toEqual([
+      { exerciseName: 'Squat', date: '2026-01-12', weightKg: 100, previousReps: [8, 7, 5], reps: [8, 7, 6] },
+    ]);
+    expect(map.get('Squat__2026-01-19')![0]).toMatchObject({ weightKg: 110, previousReps: [3], reps: [4] });
   });
 });
 
@@ -129,62 +130,58 @@ describe('historique', () => {
 
 describe('progression', () => {
   const sessions = [
-    session('2026-03-02', [entry('Squat', [[5, 100], [8, 90]])]), // lundi
-    session('2026-03-04', [entry('Squat', [[5, 102.5]])]), // même semaine
-    session('2026-03-09', [entry('Squat', [[5, 100], [8, 95]])]),
+    session('2026-03-02', [entry('Squat', [[8, 100], [7, 100], [5, 100], [8, 90]])]), // lundi
+    session('2026-03-04', [entry('Squat', [[6, 102.5], [6, 102.5]])]), // même semaine
+    session('2026-03-09', [entry('Squat', [[8, 100], [7, 100], [6, 100]])]),
   ];
 
-  it('poids × reps de la meilleure série, par séance, avec records', () => {
-    const [line] = getProgressionLines(sessions, ['Squat'], 'volume', 'session');
-    expect(line.points).toEqual([
-      { label: '2026-03-02', value: 720, isRecord: true },
-      { label: '2026-03-04', value: 512.5, isRecord: false },
-      { label: '2026-03-09', value: 760, isRecord: true },
-    ]);
-  });
-
-  it('par semaine, le maximum de la semaine (semaines datées du lundi)', () => {
-    const [line] = getProgressionLines(sessions, ['Squat'], 'volume', 'week');
-    expect(line.points.map((p) => [p.label, p.value])).toEqual([
-      ['2026-03-02', 720],
-      ['2026-03-09', 760],
-    ]);
-  });
-
-  it('volume en séries : par séance, cumulé par semaine, avec un total', () => {
-    const withCurl = [...sessions, session('2026-03-09', [entry('Leg curl', [[10, 40], [10, 40], [10, 40]])])];
-    const [bySession] = getProgressionLines(withCurl, ['Squat'], 'sets', 'session');
-    expect(bySession.points).toEqual([
-      { label: '2026-03-02', value: 2, isRecord: false },
-      { label: '2026-03-04', value: 1, isRecord: false },
-      { label: '2026-03-09', value: 2, isRecord: false },
-    ]);
-    const byWeek = getProgressionLines(withCurl, ['Squat', 'Leg curl'], 'sets', 'week');
-    expect(byWeek.map((l) => l.label)).toEqual(['Squat', 'Leg curl', 'Total']);
-    expect(byWeek[0].points.map((p) => [p.label, p.value])).toEqual([['2026-03-02', 3], ['2026-03-09', 2]]);
-    expect(byWeek[2].points.map((p) => [p.label, p.value])).toEqual([['2026-03-02', 3], ['2026-03-09', 5]]);
-  });
-
-  it('décomposition : une courbe de poids par nombre de reps', () => {
-    const lines = getProgressionLines(sessions, ['Squat'], 'weight', 'session');
-    expect(lines.map((l) => l.label)).toEqual(['Squat 5 reps', 'Squat 8 reps']);
-    expect(lines[0].points.map((p) => p.value)).toEqual([100, 102.5, 100]);
-  });
-
-  it('décomposition : une courbe de reps par poids', () => {
+  it('reps : une courbe par poids, total de reps du groupe et son détail', () => {
     const lines = getProgressionLines(sessions, ['Squat'], 'reps', 'session');
-    expect(lines.map((l) => l.label)).toEqual(['Squat 90kg', 'Squat 95kg', 'Squat 100kg', 'Squat 102,5kg']);
+    expect(lines.map((l) => l.label)).toEqual(['Squat 90kg', 'Squat 100kg', 'Squat 102,5kg']);
+    expect(lines[1].points).toEqual([
+      { label: '2026-03-02', value: 20, detail: '8-7-5', isRecord: true },
+      { label: '2026-03-09', value: 21, detail: '8-7-6', isRecord: true },
+    ]);
   });
 
-  it('mergeProgressionLines aligne les courbes par libellé', () => {
-    const lines = getProgressionLines(sessions, ['Squat'], 'weight', 'session');
-    const merged = mergeProgressionLines(lines);
+  it('reps : le nombre de séries distingue deux courbes au même poids', () => {
+    const more = [...sessions, session('2026-03-16', [entry('Squat', [[8, 100], [8, 100]])])];
+    const lines = getProgressionLines(more, ['Squat'], 'reps', 'session');
+    expect(lines.map((l) => l.label)).toEqual([
+      'Squat 90kg',
+      'Squat 100kg (2 séries)',
+      'Squat 100kg (3 séries)',
+      'Squat 102,5kg',
+    ]);
+  });
+
+  it('poids : le groupe le plus lourd de chaque séance', () => {
+    const [line] = getProgressionLines(sessions, ['Squat'], 'weight', 'session');
+    expect(line.points).toEqual([
+      { label: '2026-03-02', value: 100, detail: '8-7-5', isRecord: true },
+      { label: '2026-03-04', value: 102.5, detail: '6-6', isRecord: true },
+      { label: '2026-03-09', value: 100, detail: '8-7-6', isRecord: false },
+    ]);
+  });
+
+  it('par semaine, le meilleur de la semaine (semaines datées du lundi)', () => {
+    const [line] = getProgressionLines(sessions, ['Squat'], 'weight', 'week');
+    expect(line.points.map((p) => [p.label, p.value, p.detail])).toEqual([
+      ['2026-03-02', 102.5, '6-6'],
+      ['2026-03-09', 100, '8-7-6'],
+    ]);
+  });
+
+  it('mergeProgressionLines aligne les courbes par libellé, avec le détail', () => {
+    const merged = mergeProgressionLines(getProgressionLines(sessions, ['Squat'], 'reps', 'session'));
     expect(merged[0]).toEqual({
       label: '2026-03-02',
-      'Squat__5': 100,
-      'Squat__5__record': true,
-      'Squat__8': 90,
-      'Squat__8__record': true,
+      'Squat__90__1': 8,
+      'Squat__90__1__record': true,
+      'Squat__90__1__detail': '8',
+      'Squat__100__3': 20,
+      'Squat__100__3__record': true,
+      'Squat__100__3__detail': '8-7-5',
     });
     expect(merged.map((m) => m.label)).toEqual(['2026-03-02', '2026-03-04', '2026-03-09']);
   });

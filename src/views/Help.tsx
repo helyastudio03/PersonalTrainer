@@ -152,11 +152,17 @@ export default function Help({ appData }: { appData: UseAppData }) {
 
       <Section title="Progression et Records">
         <p>
-          <strong>Progression</strong> trace une courbe par séance : Reps (une courbe par poids), Poids (une
-          par nombre de reps) ou 1RM : la charge max estimée pour une seule répétition, à partir du meilleur set (formule
-          d'Epley) ; les sets de plus de {E1RM_MAX_REPS} reps sont ignorés. <strong>Records</strong> donne le meilleur poids
-          pour chaque nombre de reps, les records récents en premier : touche un exercice pour déplier
-          le détail ; « ↘ » indique que la dernière tentative est restée en dessous.
+          Records et progression se suivent par <strong>groupe de séries</strong> : les séries d'un exercice au
+          même poids (« 60kg × 8-7-6 »). À même poids et même nombre de séries, le groupe qui totalise le plus de
+          reps est le record : 8-7-6 bat 8-7-5.
+        </p>
+        <p>
+          <strong>Progression</strong> trace une courbe par séance : Reps (une courbe par poids, le total de reps
+          du groupe), Poids (le groupe le plus lourd) ou 1RM : la charge max estimée pour une seule répétition, à
+          partir du meilleur set (formule d'Epley) ; les sets de plus de {E1RM_MAX_REPS} reps sont ignorés.
+          Toucher un point affiche le groupe de séries. <strong>Records</strong> donne le meilleur groupe à chaque
+          poids, les records récents en premier : touche un exercice pour déplier le détail ; « ↘ » indique que
+          la dernière tentative est restée en dessous.
         </p>
         <p>
           Le menu <strong>Exercices</strong> (recherche ou groupe musculaire) est commun aux deux pages.

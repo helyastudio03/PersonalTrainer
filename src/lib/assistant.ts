@@ -6,10 +6,11 @@ import type { AppData, StrengthSet } from '../types';
 import {
   estimateOneRepMax,
   formatSetsSummary,
-  getStrengthPRsByRepWeight,
+  getGroupRecords,
   listAllExerciseNames,
   normalizeExerciseName,
   suggestNextProgramDay,
+  totalReps,
 } from './records';
 import {
   activeExerciseOf,
@@ -186,9 +187,7 @@ export function exerciseReport(ctx: AssistantContext, spokenName: string) {
   const sessions = ctx.data.strengthSessions
     .filter((s) => s.exercises.some((e) => e.exerciseName === name))
     .sort((a, b) => b.date.localeCompare(a.date));
-  const records = getStrengthPRsByRepWeight(ctx.data.strengthSessions)
-    .filter((r) => r.exerciseName === name)
-    .sort((a, b) => a.reps - b.reps);
+  const records = getGroupRecords(ctx.data.strengthSessions).filter((r) => r.exerciseName === name);
   let best1rm: { kg: number; date: string } | null = null;
   for (const s of sessions) {
     for (const e of s.exercises.filter((x) => x.exerciseName === name)) {
@@ -208,11 +207,13 @@ export function exerciseReport(ctx: AssistantContext, spokenName: string) {
         .map((e) => setText(e.sets))
         .join(' + '),
     })),
-    records_par_reps: records.map((r) => ({
-      reps: r.reps,
-      poids_max_kg: r.maxWeight,
+    // Records par groupe de séries : même poids, même nombre de séries, le plus de reps au total.
+    records_par_groupe: records.map((r) => ({
+      poids_kg: r.weightKg,
+      series: r.reps.join('-'),
       date: r.date,
-      derniere_tentative: r.lastWeight < r.maxWeight ? { poids_kg: r.lastWeight, date: r.lastDate } : null,
+      derniere_tentative:
+        totalReps(r.lastReps) < totalReps(r.reps) ? { series: r.lastReps.join('-'), date: r.lastDate } : null,
     })),
     meilleur_1rm_estime: best1rm,
   };

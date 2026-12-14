@@ -59,9 +59,15 @@ function renderRecordDot(color: string, lineKey: string) {
   };
 }
 
+// Info-bulle : la valeur, et le groupe de séries correspondant (Reps : « 8-7-6 » ;
+// Poids : « 60 kg × 8-7-6 »).
+function formatTooltipValue(metric: ProgressionMetric, value: unknown, detail: unknown) {
+  const n = typeof value === 'number' ? formatDecimal(value) : String(value);
+  if (metric === 'reps') return typeof detail === 'string' ? detail : `${n} reps`;
+  return typeof detail === 'string' ? `${n} kg × ${detail}` : `${n} kg`;
+}
+
 function renderTooltipContent(metric: ProgressionMetric) {
-  const unit =
-    metric === 'reps' ? ' reps' : metric === 'weight' || metric === 'e1rm' ? ' kg' : '';
   return ({ active, label, payload }: TooltipContentProps<ValueType, NameType>) => {
     if (!active || !payload || payload.length === 0) return null;
     return (
@@ -69,8 +75,12 @@ function renderTooltipContent(metric: ProgressionMetric) {
         <p className="font-semibold text-ash-700">{label}</p>
         {payload.map((entry, i) => (
           <p key={typeof entry.dataKey === 'string' ? entry.dataKey : i} style={{ color: entry.color }}>
-            <span className="font-medium">{entry.name}</span> : {typeof entry.value === 'number' ? formatDecimal(entry.value) : entry.value}
-            {unit}
+            <span className="font-medium">{entry.name}</span> :{' '}
+            {formatTooltipValue(
+              metric,
+              entry.value,
+              (entry.payload as Record<string, unknown> | undefined)?.[`${String(entry.dataKey)}__detail`],
+            )}
           </p>
         ))}
       </div>
@@ -187,7 +197,7 @@ export default function Progression({
     <div className="space-y-3">
       <h1 className="sr-only">Progression</h1>
 
-      {/* Métrique : quatre boutons sur une ligne. */}
+      {/* Métrique : trois boutons sur une ligne. */}
       <div className="flex h-11 rounded-lg border border-ash-300 overflow-hidden" role="group" aria-label="Métrique">
         {METRICS.map((m) => (
           <button

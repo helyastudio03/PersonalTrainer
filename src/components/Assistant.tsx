@@ -185,7 +185,7 @@ export default function Assistant({ data, draftStore }: { data: AppData; draftSt
     },
     {
       name: 'historique_exercice',
-      description: "Dernières performances, records par nombre de répétitions et meilleur 1RM estimé d'un exercice.",
+      description: "Dernières performances, records par groupe de séries (même poids, même nombre de séries, le plus de reps au total) et meilleur 1RM estimé d'un exercice.",
       inputSchema: {
         type: 'object',
         properties: { exercice: { type: 'string', description: "Nom de l'exercice, tel que dit par l'utilisateur" } },

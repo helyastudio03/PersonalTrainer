@@ -10,8 +10,9 @@ import { ExerciseGroupPicker } from '../components/ExerciseGroupPicker';
 import {
   getExerciseMuscleGroups,
   getManuallyGroupedExercises,
-  getStrengthPRsByRepWeight,
+  getGroupRecords,
   listStrengthExerciseNames,
+  totalReps,
 } from '../lib/records';
 import { getMuscleGroupColor } from '../lib/muscleColors';
 import { formatShortDate } from '../lib/dates';
@@ -53,7 +54,7 @@ export default function Records({
     return [...set].sort();
   }, [data.strengthSessions, exerciseMuscleGroups]);
 
-  const records = useMemo(() => getStrengthPRsByRepWeight(data.strengthSessions), [data.strengthSessions]);
+  const records = useMemo(() => getGroupRecords(data.strengthSessions), [data.strengthSessions]);
 
   const availableExerciseNames = useMemo(
     () => [...new Set(records.map((r) => r.exerciseName))].sort(),
@@ -171,9 +172,9 @@ export default function Records({
           {exerciseEntries.map(([exerciseName, exerciseRecords]) => (
             <Card key={exerciseName}>
               {(() => {
-                // Replié : le record le plus lourd (à égalité, le plus de reps) ; un toucher déplie le détail.
+                // Replié : le groupe le plus lourd (à égalité, le plus de reps) ; un toucher déplie le détail.
                 const best = exerciseRecords.reduce((b, r) =>
-                  r.maxWeight > b.maxWeight || (r.maxWeight === b.maxWeight && r.reps > b.reps) ? r : b,
+                  r.weightKg > b.weightKg || (r.weightKg === b.weightKg && totalReps(r.reps) > totalReps(b.reps)) ? r : b,
                 );
                 const open = expanded.has(exerciseName);
                 return (
@@ -191,7 +192,7 @@ export default function Records({
                     >
                       <span className="flex-1 min-w-0 truncate font-semibold">{exerciseName}</span>
                       <span className="shrink-0 text-sm font-medium text-ash-600 whitespace-nowrap">
-                        {formatWeightReps(best.maxWeight, best.reps)}
+                        {formatWeightReps(best.weightKg, best.reps)}
                       </span>
                       <span aria-hidden className="shrink-0 text-ash-400 text-sm">{open ? '▴' : '▾'}</span>
                     </button>
@@ -208,22 +209,22 @@ export default function Records({
                   </h2>
                 );
               })()}
-              {/* Une ligne par nombre de répétitions (poids, reps, date) ; « ↘ » à droite si la dernière tentative est en dessous. */}
+              {/* Une ligne par groupe de séries (poids, reps, date) ; « ↘ » à droite si la dernière tentative est en dessous. */}
               {expanded.has(exerciseName) && (
-              <div className="mt-2 grid grid-cols-[4.25rem_2.5rem_4.25rem_1fr] items-baseline text-sm">
-                <span className="pr-2 text-[11px] font-semibold text-ash-500 whitespace-nowrap">Poids (kg)</span>
+              <div className="mt-2 grid grid-cols-[2.75rem_auto_4.25rem_1fr] items-baseline text-sm">
+                <span className="pr-2 text-[11px] font-semibold text-ash-500 whitespace-nowrap">kg</span>
                 <span className="pr-2 text-[11px] font-semibold text-ash-500">Reps</span>
                 <span className="pr-2 text-[11px] font-semibold text-ash-500">Date</span>
                 <span />
                 {exerciseRecords.map((r) => (
-                  <div key={r.reps} className="contents">
-                    <span className="self-stretch py-0.5 pr-2 border-t border-ash-100 whitespace-nowrap">{formatDecimal(r.maxWeight)}</span>
-                    <span className="self-stretch py-0.5 pr-2 border-t border-ash-100 tabular-nums">{r.reps}</span>
+                  <div key={`${r.weightKg}__${r.reps.length}`} className="contents">
+                    <span className="self-stretch py-0.5 pr-2 border-t border-ash-100 whitespace-nowrap">{formatDecimal(r.weightKg)}</span>
+                    <span className="self-stretch py-0.5 pr-2 border-t border-ash-100 tabular-nums whitespace-nowrap">{r.reps.join('-')}</span>
                     <span className="self-stretch py-0.5 pr-2 border-t border-ash-100 text-ash-600 whitespace-nowrap">
                       {formatShortDate(r.date)}
                     </span>
                     <span className="self-stretch py-0.5 border-t border-ash-100 text-right text-[11px] min-[400px]:text-xs leading-5 text-ash-500 whitespace-nowrap">
-                      {r.lastWeight < r.maxWeight && `↘ ${formatDecimal(r.lastWeight)} le ${formatShortDate(r.lastDate)}`}
+                      {totalReps(r.lastReps) < totalReps(r.reps) && `↘ ${r.lastReps.join('-')} le ${formatShortDate(r.lastDate)}`}
                     </span>
                   </div>
                 ))}

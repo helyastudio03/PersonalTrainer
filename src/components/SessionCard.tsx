@@ -6,7 +6,7 @@ import { Button, Card, Input, RECORD_COLOR, RecordStar } from './ui';
 import { StepperInput } from './StepperInput';
 import { formatShortDate } from '../lib/dates';
 import { formatSetsSummary } from '../lib/records';
-import type { WeightRepsRecord } from '../lib/records';
+import type { GroupRecordBreak } from '../lib/records';
 import { getMuscleGroupColor } from '../lib/muscleColors';
 import { formatDecimal } from '../lib/format';
 import { supersetBlocks } from '../lib/supersets';
@@ -29,7 +29,7 @@ export function SessionCard({
   session: StrengthSession;
   programs: Program[];
   exerciseMuscleGroups: Record<string, MuscleGroup>;
-  recordsByExerciseDate: Map<string, WeightRepsRecord[]>;
+  recordsByExerciseDate: Map<string, GroupRecordBreak[]>;
   updateStrengthSession: UseAppData['updateStrengthSession'];
   deleteStrengthSession: UseAppData['deleteStrengthSession'];
   onDuplicate: (session: StrengthSession) => void;
@@ -323,7 +323,7 @@ export function SessionCard({
                 role={records.length > 0 ? 'img' : undefined}
                 aria-label={
                   records.length > 0
-                    ? `Record : ${records.map((r) => `${formatDecimal(r.weightKg)} kg, ${r.previousMaxReps}→${r.maxReps} reps`).join(' ; ')}`
+                    ? `Record : ${records.map((r) => `${formatDecimal(r.weightKg)} kg, ${r.previousReps.join('-')} → ${r.reps.join('-')}`).join(' ; ')}`
                     : undefined
                 }
               >
