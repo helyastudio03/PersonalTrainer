@@ -130,14 +130,6 @@ export default function Progression({
     } else shared.setSelectedExercises(update);
   };
 
-  const lastSessionNames = useMemo(() => {
-    const last = data.strengthSessions.reduce<(typeof data.strengthSessions)[number] | null>(
-      (best, x) => (!best || x.date >= best.date ? x : best),
-      null,
-    );
-    return [...new Set((last?.exercises ?? []).map((e) => e.exerciseName).filter((n) => n.trim()))];
-  }, [data.strengthSessions]);
-
   const allExerciseNames = useMemo(
     () => listStrengthExerciseNames(data.strengthSessions),
     [data.strengthSessions],
@@ -157,10 +149,8 @@ export default function Progression({
   }, [allExerciseNames, exerciseMuscleGroups]);
 
   const [metric, setMetric] = useState<ProgressionMetric>('e1rm');
-  const [pickerOpen, setPickerOpen] = useState(false);
 
   const activeExercises = selectedExercises.filter((name) => allExerciseNames.includes(name));
-  const chipNames = [...new Set([...lastSessionNames, ...activeExercises])];
 
   const exercisesByGroup = useMemo(() => {
     const map = new Map<MuscleGroup, string[]>();
@@ -232,7 +222,7 @@ export default function Progression({
               <XAxis dataKey="label" fontSize={11} minTickGap={16} tickFormatter={formatAxisLabel} />
               <YAxis fontSize={11} width={44} allowDecimals={false} tickFormatter={(v: number) => formatDecimal(v)} />
               <Tooltip content={renderTooltipContent(metric)} />
-              {/* Une seule courbe : son nom est déjà sur la pastille choisie. */}
+              {/* Une seule courbe : son nom est déjà dans le choix des exercices. */}
               {lines.length > 1 && <Legend wrapperStyle={{ fontSize: 12 }} />}
               {lines.map((line, i) => {
                 const color = LINE_COLORS[i % LINE_COLORS.length];
@@ -256,43 +246,8 @@ export default function Progression({
         )}
       </Card>
 
-      {/* Pastilles : les exercices de la dernière séance (et ceux choisis ailleurs),
-          un toucher pour voir sa courbe ; « Autre… » ouvre la liste complète. */}
+      {/* Choix des exercices, toujours ouvert sous la courbe. */}
       {allExerciseNames.length > 0 && (
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Exercices">
-          {chipNames.map((name) => {
-            const active = activeExercises.length === 1 && activeExercises[0] === name;
-            const alsoShown = activeExercises.length > 1 && activeExercises.includes(name);
-            return (
-              <button
-                key={name}
-                type="button"
-                aria-pressed={active || alsoShown}
-                onClick={() => setSelectedExercises([name])}
-                className={`text-sm min-h-9 px-3 rounded-full border ${
-                  active
-                    ? 'bg-ember-600 text-ash-100 border-transparent'
-                    : alsoShown
-                      ? 'bg-ember-100 text-ember-800 border-ember-300'
-                      : 'border-ash-300 text-ash-700 bg-white'
-                }`}
-              >
-                {name}
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            aria-expanded={pickerOpen}
-            onClick={() => setPickerOpen((v) => !v)}
-            className="text-sm min-h-9 px-3 rounded-full border border-dashed border-ash-400 text-ash-600 bg-transparent"
-          >
-            {pickerOpen ? 'Fermer ▴' : 'Autre… ▾'}
-          </button>
-        </div>
-      )}
-
-      {pickerOpen && allExerciseNames.length > 0 && (
         <Card className="space-y-3">
           <ExerciseSearch
             names={allExerciseNames}

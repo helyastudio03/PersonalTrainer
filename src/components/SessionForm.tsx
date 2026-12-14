@@ -478,30 +478,6 @@ export function SessionForm({
                       {formatSetsSummary(lastPerformance.sets)}
                     </p>
                   )}
-                  {/* Nombre de sets : − / + compacts. */}
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-ash-600">Sets</span>
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        aria-label="Retirer le dernier set"
-                        disabled={ex.sets.length === 0}
-                        onClick={() => removeLastSet(ex.id)}
-                        className="w-9 h-9 rounded-full border border-ash-300 bg-white text-lg leading-none text-ash-700 active:bg-ash-100 disabled:opacity-30"
-                      >
-                        −
-                      </button>
-                      <span className="w-7 text-center font-semibold tabular-nums">{ex.sets.length}</span>
-                      <button
-                        type="button"
-                        aria-label="Ajouter un set"
-                        onClick={() => addSet(ex.id)}
-                        className="w-9 h-9 rounded-full border border-ash-300 bg-white text-lg leading-none text-ash-700 active:bg-ash-100"
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
                   {notesInput}
                 </div>
               )}
@@ -567,15 +543,29 @@ export function SessionForm({
                 </div>
               )}
 
-              {ex.sets.length === 0 && (
+              {/* Nombre de sets, sous la liste : un set imprévu s'ajoute d'un toucher. */}
+              <div className="flex items-center justify-center gap-1">
                 <button
                   type="button"
-                  className="h-8 px-2 -ml-2 rounded-lg text-sm font-medium text-ember-700 active:bg-ember-50"
-                  onClick={() => addSet(ex.id)}
+                  aria-label="Retirer le dernier set"
+                  disabled={ex.sets.length === 0}
+                  onClick={() => removeLastSet(ex.id)}
+                  className="w-9 h-9 rounded-full text-xl leading-none text-ash-500 active:bg-ash-100 disabled:opacity-30"
                 >
-                  + Set
+                  −
                 </button>
-              )}
+                <span className="min-w-14 text-center text-sm text-ash-600 tabular-nums">
+                  {ex.sets.length} set{ex.sets.length > 1 ? 's' : ''}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Ajouter un set"
+                  onClick={() => addSet(ex.id)}
+                  className="w-9 h-9 rounded-full text-xl leading-none text-ash-500 active:bg-ash-100"
+                >
+                  +
+                </button>
+              </div>
 
               {activeCurrentSetId ? (
                 <Button ref={doneButtonRef} className="w-full h-12 text-base" onClick={setDone}>
