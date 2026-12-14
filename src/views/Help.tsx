@@ -142,7 +142,7 @@ export default function Help({ appData }: { appData: UseAppData }) {
 
       <Section title="Programmes">
         <p>
-          Touche <strong>Programme : …</strong> sur Séances. Un programme regroupe des jours (Upper,
+          Touche <strong>Programme …</strong> en haut de Séances. Un programme regroupe des jours (Upper,
           Lower…) avec leurs exercices ; le programme <strong>actif</strong> (interrupteur sur sa carte,
           quand il y en a plusieurs) sert à proposer la prochaine séance. Dans <strong>Modifier</strong>, touche
           un jour pour voir ses exercices, puis un exercice pour régler ses sets et reps ; ⠿ le déplace. Le

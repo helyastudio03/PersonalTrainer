@@ -21,7 +21,7 @@ const icon = (d: string) => (
 
 // Barre d'onglets en bas de l'écran (usage au téléphone, à portée de pouce).
 // Séances sert d'accueil. Programmes, peu visité une fois le programme fait,
-// s'ouvre depuis Séances (« Programme : … »).
+// s'ouvre depuis Séances (« Programme … », au-dessus du bouton Démarrer).
 const navItems: NavItem[] = [
   { to: '/', label: 'Séances', end: true, icon: icon('M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10') },
   { to: '/progression', label: 'Progression', icon: icon('M4 19h16M5 15l4-4 3 3 6-7M14 7h4v4') },

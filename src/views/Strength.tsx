@@ -225,30 +225,33 @@ export default function Strength({ appData, draftStore }: { appData: UseAppData;
           }}
         />
       ) : (
-        <div className="space-y-0.5">
+        <div className="space-y-1.5">
+          {/* Le programme actif, en intitulé : un toucher ouvre la page Programmes. */}
+          <Link
+            to="/programmes"
+            className="min-h-8 px-0.5 flex items-center gap-1 text-sm text-ash-500 active:text-ember-700"
+          >
+            {activeProgram ? (
+              <span className="truncate">
+                Programme <span className="font-medium text-ash-700">{activeProgram.name}</span>
+              </span>
+            ) : (
+              <span className="truncate">Choisir un programme</span>
+            )}
+            <span aria-hidden className="shrink-0">›</span>
+          </Link>
           <Button className="w-full h-12 text-base" onClick={startSuggestedSession}>
             {suggestedDay ? `▶ Démarrer la séance « ${suggestedDay.name.trim()} »` : '+ Nouvelle séance'}
           </Button>
-          <div className="flex items-center justify-between gap-2 text-sm text-ash-600">
-            <Link to="/programmes" className="min-w-0 min-h-9 px-0.5 flex items-center active:text-ember-700">
-              {activeProgram ? (
-                <span className="truncate">
-                  Programme : <span className="font-medium underline underline-offset-2">{activeProgram.name}</span>
-                </span>
-              ) : (
-                <span className="truncate underline underline-offset-2">Choisir un programme</span>
-              )}
-            </Link>
-            {activeProgram && (
-              <button
-                type="button"
-                className="shrink-0 min-h-9 px-0.5 underline underline-offset-2 active:text-ember-700"
-                onClick={() => setDraft(newDraft())}
-              >
-                Séance vierge
-              </button>
-            )}
-          </div>
+          {activeProgram && (
+            <button
+              type="button"
+              className="w-full h-10 rounded-lg border border-dashed border-ash-300 text-sm font-medium text-ash-600 active:bg-ash-100"
+              onClick={() => setDraft(newDraft())}
+            >
+              + Séance vierge
+            </button>
+          )}
         </div>
       )}
       {/* Pendant la saisie, seule la séance en cours est affichée. */}
