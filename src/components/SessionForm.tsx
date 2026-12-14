@@ -5,7 +5,7 @@ import { StepperInput } from './StepperInput';
 import { UndoToast } from './UndoToast';
 import { RestTimer } from './RestTimer';
 import { primeRestAlarm } from '../lib/restAlarm';
-import { formatSetsSummary, getLastPerformance } from '../lib/records';
+import { findProgramTarget, formatRepRange, formatSetsSummary, getLastPerformance, isWeightIncreaseDue } from '../lib/records';
 import { formatShortDate } from '../lib/dates';
 import { clampRestSeconds, loadRestSeconds, saveRestSeconds } from '../lib/restTimer';
 import { useWakeLock } from '../lib/useWakeLock';
@@ -346,6 +346,10 @@ export function SessionForm({
           const isActive = ex.id === activeId;
           const doneCount = ex.sets.filter((s) => draft.doneSetIds.includes(s.id)).length;
           const allDone = ex.sets.length > 0 && doneCount === ex.sets.length;
+          const lastPerformance = ex.exerciseName ? getLastPerformance(data.strengthSessions, ex.exerciseName) : null;
+          // Règle de progression : 1er set de la dernière fois au haut de la fourchette → monter le poids.
+          const target = findProgramTarget(selectedProgram, draft.name, ex.exerciseName);
+          const increaseDue = !!lastPerformance && isWeightIncreaseDue(lastPerformance.sets, target?.targetRepsMax);
 
           if (!isActive) {
             return (
@@ -358,6 +362,9 @@ export function SessionForm({
                   }`}
                 >
                   <span className="font-medium truncate">{ex.exerciseName.trim() || 'Exercice sans nom'}</span>
+                  {increaseDue && doneCount === 0 && (
+                    <span className="shrink-0 ml-auto text-xs font-semibold text-ember-700">↑ poids</span>
+                  )}
                   <span className={`shrink-0 text-sm ${allDone ? 'text-green-700 font-semibold' : 'text-ash-500'}`}>
                     {allDone ? '✓ ' : ''}
                     {doneCount}/{ex.sets.length} sets
@@ -367,7 +374,6 @@ export function SessionForm({
             );
           }
 
-          const lastPerformance = ex.exerciseName ? getLastPerformance(data.strengthSessions, ex.exerciseName) : null;
           const otherNames = [
             ...new Set(
               draft.exercises
@@ -432,6 +438,13 @@ export function SessionForm({
                   </span>
                 </button>
               </div>
+
+              {increaseDue && target && lastPerformance && (
+                <p className="-mt-1 px-0.5 text-sm text-ember-700">
+                  <span className="font-semibold">↑ Monte le poids</span> : {lastPerformance.sets.find((s) => s.reps > 0)?.reps}{' '}
+                  reps au 1er set la dernière fois ({formatRepRange(target.targetRepsMin, target.targetRepsMax)})
+                </p>
+              )}
 
               {isOffProgram && otherNames.length > 0 && (
                 <div className="text-sm">

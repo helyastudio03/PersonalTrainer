@@ -16,7 +16,6 @@ import type { UseAppData } from '../lib/useAppData';
 import { lastLoggedExercise, selectionWithDefault, type SharedExerciseFilters } from '../lib/useSharedFilters';
 import type { MuscleGroup } from '../types';
 import { Card, EmptyState, RECORD_COLOR } from '../components/ui';
-import { FilterPanel } from '../components/FilterPanel';
 import { ExerciseSearch } from '../components/ExerciseSearch';
 import { ExerciseGroupPicker } from '../components/ExerciseGroupPicker';
 import {
@@ -158,8 +157,10 @@ export default function Progression({
   }, [allExerciseNames, exerciseMuscleGroups]);
 
   const [metric, setMetric] = useState<ProgressionMetric>('e1rm');
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const activeExercises = selectedExercises.filter((name) => allExerciseNames.includes(name));
+  const chipNames = [...new Set([...lastSessionNames, ...activeExercises])];
 
   const exercisesByGroup = useMemo(() => {
     const map = new Map<MuscleGroup, string[]>();
@@ -231,7 +232,8 @@ export default function Progression({
               <XAxis dataKey="label" fontSize={11} minTickGap={16} tickFormatter={formatAxisLabel} />
               <YAxis fontSize={11} width={44} allowDecimals={false} tickFormatter={(v: number) => formatDecimal(v)} />
               <Tooltip content={renderTooltipContent(metric)} />
-              <Legend wrapperStyle={{ fontSize: 12 }} />
+              {/* Une seule courbe : son nom est déjà sur la pastille choisie. */}
+              {lines.length > 1 && <Legend wrapperStyle={{ fontSize: 12 }} />}
               {lines.map((line, i) => {
                 const color = LINE_COLORS[i % LINE_COLORS.length];
                 const pointCount = series.filter((row) => row[line.key] != null).length;
@@ -254,65 +256,66 @@ export default function Progression({
         )}
       </Card>
 
-      {/* Raccourcis : les exercices de la dernière séance, un toucher pour voir sa courbe. */}
-      {lastSessionNames.length > 0 && (
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Exercices de la dernière séance">
-          {lastSessionNames.map((name) => {
+      {/* Pastilles : les exercices de la dernière séance (et ceux choisis ailleurs),
+          un toucher pour voir sa courbe ; « Autre… » ouvre la liste complète. */}
+      {allExerciseNames.length > 0 && (
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Exercices">
+          {chipNames.map((name) => {
             const active = activeExercises.length === 1 && activeExercises[0] === name;
+            const alsoShown = activeExercises.length > 1 && activeExercises.includes(name);
             return (
               <button
                 key={name}
                 type="button"
-                aria-pressed={active}
+                aria-pressed={active || alsoShown}
                 onClick={() => setSelectedExercises([name])}
                 className={`text-sm min-h-9 px-3 rounded-full border ${
-                  active ? 'bg-ember-600 text-ash-100 border-transparent' : 'border-ash-300 text-ash-700 bg-white'
+                  active
+                    ? 'bg-ember-600 text-ash-100 border-transparent'
+                    : alsoShown
+                      ? 'bg-ember-100 text-ember-800 border-ember-300'
+                      : 'border-ash-300 text-ash-700 bg-white'
                 }`}
               >
                 {name}
               </button>
             );
           })}
+          <button
+            type="button"
+            aria-expanded={pickerOpen}
+            onClick={() => setPickerOpen((v) => !v)}
+            className="text-sm min-h-9 px-3 rounded-full border border-dashed border-ash-400 text-ash-600 bg-transparent"
+          >
+            {pickerOpen ? 'Fermer ▴' : 'Autre… ▾'}
+          </button>
         </div>
       )}
 
-
-      <FilterPanel
-        summary={
-          activeExercises.length === 0
-            ? 'aucun exercice'
-            : activeExercises.length <= 2
-              ? activeExercises.join(', ')
-              : `${activeExercises.length} exercices`
-        }
-      >
-        {allExerciseNames.length === 0 ? (
-          <p className="text-xs text-ash-500">Aucun exercice enregistré.</p>
-        ) : (
-          <>
-            <ExerciseSearch
-              names={allExerciseNames}
-              selected={activeExercises}
-              onPick={(name) => setSelectedExercises((prev) => [...new Set([...prev, name])])}
-              onRemove={toggleExercise}
-              emptyLabel="Aucun exercice choisi"
+      {pickerOpen && allExerciseNames.length > 0 && (
+        <Card className="space-y-3">
+          <ExerciseSearch
+            names={allExerciseNames}
+            selected={activeExercises}
+            onPick={(name) => setSelectedExercises((prev) => [...new Set([...prev, name])])}
+            onRemove={toggleExercise}
+            emptyLabel="Aucun exercice choisi"
+          />
+          <div>
+            <ExerciseGroupPicker
+              groupOrder={availableMuscleGroups}
+              byGroup={exercisesByGroup.map}
+              ungrouped={exercisesByGroup.ungrouped}
+              manuallyGrouped={manuallyGrouped}
+              isActive={(name) => activeExercises.includes(name)}
+              onToggleExercise={toggleExercise}
+              onToggleGroup={toggleMuscleGroup}
+              onAssign={setExerciseMuscleGroup}
+              chipClassName={chipClassName}
             />
-            <div>
-              <ExerciseGroupPicker
-                groupOrder={availableMuscleGroups}
-                byGroup={exercisesByGroup.map}
-                ungrouped={exercisesByGroup.ungrouped}
-                manuallyGrouped={manuallyGrouped}
-                isActive={(name) => activeExercises.includes(name)}
-                onToggleExercise={toggleExercise}
-                onToggleGroup={toggleMuscleGroup}
-                onAssign={setExerciseMuscleGroup}
-                chipClassName={chipClassName}
-              />
-            </div>
-          </>
-        )}
-      </FilterPanel>
+          </div>
+        </Card>
+      )}
 
     </div>
   );

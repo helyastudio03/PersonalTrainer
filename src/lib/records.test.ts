@@ -3,6 +3,8 @@ import type { Program } from '../types';
 import { entry, session } from '../test/fixtures';
 import {
   estimateOneRepMax,
+  findProgramTarget,
+  isWeightIncreaseDue,
   formatMonthLabel,
   formatRepRange,
   formatSetsSummary,
@@ -258,5 +260,38 @@ describe('1RM estimé', () => {
       { label: '2026-03-02', value: 116.5, isRecord: true },
       { label: '2026-03-09', value: 121, isRecord: true },
     ]);
+  });
+});
+
+describe('monter le poids', () => {
+  const program: Program = {
+    id: 'p',
+    name: 'P',
+    createdAt: '2026-01-01',
+    days: [
+      { id: 'd1', name: 'Torso 1' },
+      { id: 'd2', name: 'Torso 2' },
+    ],
+    strengthTargets: [
+      { id: 't1', dayId: 'd1', exerciseName: 'Dips', muscleGroup: 'Pectoraux', targetSets: 3, targetRepsMin: 5, targetRepsMax: 8 },
+      { id: 't2', dayId: 'd2', exerciseName: 'Dips', muscleGroup: 'Pectoraux', targetSets: 3, targetRepsMin: 8, targetRepsMax: 12 },
+    ],
+  };
+
+  it("prend l'objectif du jour suivi, sinon le premier du programme", () => {
+    expect(findProgramTarget(program, 'Torso 2', 'dips')?.id).toBe('t2');
+    expect(findProgramTarget(program, '', 'Dips')?.id).toBe('t1');
+    expect(findProgramTarget(program, 'Torso 1', 'Squat')).toBeUndefined();
+    expect(findProgramTarget(undefined, 'Torso 1', 'Dips')).toBeUndefined();
+  });
+
+  it('se déclenche quand le 1er set atteint le haut de la fourchette', () => {
+    const sets = (...reps: number[]) => reps.map((r, i) => ({ id: String(i), reps: r, weightKg: 20 }));
+    expect(isWeightIncreaseDue(sets(8, 7, 6), 8)).toBe(true);
+    expect(isWeightIncreaseDue(sets(9, 8, 8), 8)).toBe(true);
+    expect(isWeightIncreaseDue(sets(7, 7, 7), 8)).toBe(false);
+    expect(isWeightIncreaseDue(sets(0, 8), 8)).toBe(true);
+    expect(isWeightIncreaseDue([], 8)).toBe(false);
+    expect(isWeightIncreaseDue(sets(8), undefined)).toBe(false);
   });
 });

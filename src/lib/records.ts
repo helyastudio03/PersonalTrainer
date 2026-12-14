@@ -1,5 +1,13 @@
 import { todayLocal, toLocalDateString } from './dates';
-import type { AppData, MuscleGroup, Program, ProgramDay, StrengthSession, StrengthSet } from '../types';
+import type {
+  AppData,
+  MuscleGroup,
+  Program,
+  ProgramDay,
+  ProgramExerciseTarget,
+  StrengthSession,
+  StrengthSet,
+} from '../types';
 import { formatDecimal, formatWeightReps } from './format';
 
 export function formatRepRange(min: number, max: number): string {
@@ -174,6 +182,32 @@ export function getLastPerformance(
 
   const entry = last.exercises.find((e) => e.exerciseName === exerciseName)!;
   return { date: last.date, sets: entry.sets };
+}
+
+/**
+ * Objectif de l'exercice dans le programme : de préférence celui du jour suivi
+ * (même nom de jour que la séance), sinon le premier du programme.
+ */
+export function findProgramTarget(
+  program: Program | undefined,
+  dayName: string,
+  exerciseName: string,
+): ProgramExerciseTarget | undefined {
+  if (!program) return undefined;
+  const name = normalizeExerciseName(exerciseName);
+  if (!name) return undefined;
+  const matches = program.strengthTargets.filter((t) => normalizeExerciseName(t.exerciseName) === name);
+  const day = program.days.find((d) => d.name.trim() === dayName.trim());
+  return matches.find((t) => t.dayId === day?.id) ?? matches[0];
+}
+
+/**
+ * Règle de progression : quand le 1er set de la dernière fois a atteint le haut
+ * de la fourchette de reps, c'est le moment de monter le poids.
+ */
+export function isWeightIncreaseDue(lastSets: StrengthSet[], targetRepsMax: number | undefined): boolean {
+  const first = lastSets.find((s) => s.reps > 0);
+  return !!first && !!targetRepsMax && targetRepsMax > 0 && first.reps >= targetRepsMax;
 }
 
 // Courbes de progression, par groupe de séries : reps du groupe à chaque

@@ -33,6 +33,17 @@ function chipClassName(active: boolean) {
   }`;
 }
 
+// « sam. 12 déc. 2026 » (date au format AAAA-MM-JJ, lue en heure locale).
+function formatWheelDate(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('fr-FR', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
 export default function Strength({ appData, draftStore }: { appData: UseAppData; draftStore: SessionDraftStore }) {
   const {
     data,
@@ -137,6 +148,7 @@ export default function Strength({ appData, draftStore }: { appData: UseAppData;
   // défilement de la liste, et tourner une roulette fait défiler la liste.
   const historyDates = useMemo(() => distinctDatesDesc(filteredHistory.map((s) => s.date)), [filteredHistory]);
   const [pickedDate, setPickedDate] = useState<string | null>(null);
+  const [wheelsOpen, setWheelsOpen] = useState(false);
   const selectedDate = pickedDate && historyDates.includes(pickedDate) ? pickedDate : historyDates[0];
   const wheels = selectedDate ? buildTimelineWheels(historyDates, selectedDate) : null;
   const bandRef = useRef<HTMLDivElement>(null);
@@ -290,9 +302,24 @@ export default function Strength({ appData, draftStore }: { appData: UseAppData;
             {wheels && (
               <div
                 ref={bandRef}
-                className="sticky top-0 z-10 -mx-3 px-3 pt-1 pb-1.5 bg-white/95 backdrop-blur border-b border-ash-200 shadow-sm"
+                className="sticky top-0 z-10 -mx-3 px-3 bg-white/95 backdrop-blur border-b border-ash-200 shadow-sm"
               >
-                <TimelineWheels wheels={wheels} onChange={goToDate} />
+                {/* Replié : une ligne avec la date affichée ; un toucher ouvre les roulettes. */}
+                <button
+                  type="button"
+                  aria-expanded={wheelsOpen}
+                  aria-label={`Date : ${formatWheelDate(selectedDate!)}. ${wheelsOpen ? 'Masquer' : 'Choisir une date'}`}
+                  onClick={() => setWheelsOpen((v) => !v)}
+                  className="w-full h-9 flex items-center justify-center gap-1.5 text-sm font-semibold text-ash-700 active:text-ember-700"
+                >
+                  {formatWheelDate(selectedDate!)}
+                  <span aria-hidden className="text-xs text-ash-500">{wheelsOpen ? '▴' : '▾'}</span>
+                </button>
+                {wheelsOpen && (
+                  <div className="pb-1.5">
+                    <TimelineWheels wheels={wheels} onChange={goToDate} />
+                  </div>
+                )}
               </div>
             )}
             {monthGroups.map((group) => (

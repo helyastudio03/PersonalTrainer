@@ -561,42 +561,7 @@ export default function Programs({
                         {dayTargets.length} exo{dayTargets.length > 1 ? 's' : ''}
                         <span aria-hidden>{dayOpen ? '▴' : '▾'}</span>
                       </button>
-                      <button
-                        type="button"
-                        className="shrink-0 w-10 h-10 flex items-center justify-center rounded-full active:bg-red-50"
-                        onClick={() => (dayTargets.length > 0 ? setConfirmingDayId(day.id) : removeDay(day.id))}
-                        title="Supprimer le jour"
-                        aria-label="Supprimer le jour"
-                      >
-                        <span aria-hidden className="text-red-600 text-xl font-bold leading-none">
-                          ✕
-                        </span>
-                      </button>
                     </div>
-                    {confirmingDayId === day.id && (
-                      <div role="alert" className="bg-red-50 border border-red-200 rounded-lg p-2 space-y-2">
-                        <p className="text-sm font-semibold text-red-700">
-                          Supprimer « {day.name || 'ce jour'} » et ses {dayTargets.length} exercice
-                          {dayTargets.length > 1 ? 's' : ''} ?
-                        </p>
-                        <div className="flex gap-2">
-                          <Button
-                            variant="danger"
-                            className="h-11 flex-1"
-                            onClick={() => {
-                              removeDay(day.id);
-                              setConfirmingDayId(null);
-                            }}
-                          >
-                            Supprimer
-                          </Button>
-                          <Button variant="secondary" className="h-11 flex-1" onClick={() => setConfirmingDayId(null)}>
-                            Garder
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-
                     {dayOpen && (
                     <>
                     <div className="space-y-1.5">
@@ -835,6 +800,39 @@ export default function Programs({
                     >
                       + Exercice
                     </button>
+                    {/* Supprimer le jour : dans le jour déplié, à l'écart, avec confirmation s'il a des exercices. */}
+                    {confirmingDayId !== day.id && (
+                      <button
+                        type="button"
+                        className="h-9 px-1 rounded-lg text-sm font-medium text-red-700 active:bg-red-50"
+                        onClick={() => (dayTargets.length > 0 ? setConfirmingDayId(day.id) : removeDay(day.id))}
+                      >
+                        Supprimer le jour
+                      </button>
+                    )}
+                    {confirmingDayId === day.id && (
+                      <div role="alert" className="bg-red-50 border border-red-200 rounded-lg p-2 space-y-2">
+                        <p className="text-sm font-semibold text-red-700">
+                          Supprimer « {day.name || 'ce jour'} » et ses {dayTargets.length} exercice
+                          {dayTargets.length > 1 ? 's' : ''} ?
+                        </p>
+                        <div className="flex gap-2">
+                          <Button
+                            variant="danger"
+                            className="h-11 flex-1"
+                            onClick={() => {
+                              removeDay(day.id);
+                              setConfirmingDayId(null);
+                            }}
+                          >
+                            Supprimer
+                          </Button>
+                          <Button variant="secondary" className="h-11 flex-1" onClick={() => setConfirmingDayId(null)}>
+                            Garder
+                          </Button>
+                        </div>
+                      </div>
+                    )}
                     </>
                     )}
                   </div>

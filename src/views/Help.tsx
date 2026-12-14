@@ -9,11 +9,23 @@ import { MUSCLE_GROUPS } from '../types';
 import { getMuscleGroupColor } from '../lib/muscleColors';
 import { E1RM_MAX_REPS } from '../lib/records';
 
+// Section repliable : l'aide tient en une liste de titres, un toucher ouvre le texte.
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
   return (
-    <Card className="space-y-2">
-      <h2 className="font-semibold text-ash-800">{title}</h2>
-      <div className="text-sm text-ash-700 space-y-2">{children}</div>
+    <Card className="p-0!">
+      <h2>
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+          className="w-full min-h-12 px-3 flex items-center justify-between gap-2 text-left font-semibold text-ash-800"
+        >
+          {title}
+          <span aria-hidden className="text-sm text-ash-500">{open ? '▴' : '▾'}</span>
+        </button>
+      </h2>
+      {open && <div className="px-3 pb-3 text-sm text-ash-700 space-y-2">{children}</div>}
     </Card>
   );
 }
@@ -121,66 +133,51 @@ export default function Help({ appData }: { appData: UseAppData }) {
 
       <Section title="Séances">
         <p>
-          <strong>▶ Démarrer la séance</strong> prépare le prochain jour du programme actif, pré-rempli
-          avec ce que tu as fait la dernière fois (en gris). Règle poids et reps avec – / +, puis{' '}
-          <strong>Set fait ✓</strong> : le minuteur de repos démarre et on passe au set suivant. Une
-          valeur grise ne compte qu'une fois le set coché ou modifié. À la fin,{' '}
-          <strong>Terminer la séance ✓</strong> enregistre.
+          <strong>▶ Démarrer la séance</strong> prépare le prochain jour du programme, pré-rempli en gris avec
+          la dernière fois. Règle avec – / +, puis <strong>Set fait ✓</strong> lance le repos. Une valeur grise
+          ne compte qu'une fois cochée ou modifiée. <strong>Terminer la séance ✓</strong> enregistre.
         </p>
         <p>
-          Le bouton <strong>⋯</strong> d'un exercice permet d'ajouter ou retirer un set, prendre
-          des notes ou retirer l'exercice. La ligne « nom · date ✎ » en haut change la date ou le jour.
-          <strong> Annuler</strong> abandonne la séance (récupérable quelques secondes).
+          <strong>↑ poids</strong> sur un exercice : la dernière fois, le 1er set a atteint le haut de la
+          fourchette du programme, c'est le moment de monter la charge.
         </p>
         <p>
-          Dans l'historique, <Star /> signale un record battu sur l'exercice. Les roulettes
-          Mois / Jour font remonter dans le temps. Le ⋯ d'une séance permet de la refaire, de la
-          supprimer, ou de la <strong>modifier</strong> : on peut alors toucher un exercice pour corriger
-          ses sets. Pendant une séance, les onglets du bas sont masqués.
+          <strong>⋯</strong> sur un exercice : sets en plus ou en moins, notes ; ✕ le retire. Dans
+          l'historique, <Star /> marque un record ; la date en haut ouvre les roulettes pour remonter le
+          temps ; le ⋯ d'une séance la refait, la modifie ou la supprime.
         </p>
       </Section>
 
       <Section title="Programmes">
         <p>
-          Touche <strong>Programme …</strong> en haut de Séances. Un programme regroupe des jours (Upper,
-          Lower…) avec leurs exercices ; le programme <strong>actif</strong> (interrupteur sur sa carte,
-          quand il y en a plusieurs) sert à proposer la prochaine séance. Dans <strong>Modifier</strong>, touche
-          un jour pour voir ses exercices, puis un exercice pour régler ses sets et reps ; ⠿ le déplace. Le
-          maillon entre deux exercices crée un <strong>superset</strong> (encadré pointillé) : en séance, on
-          enchaîne ses exercices sans repos, le minuteur part à la fin du tour. Pour supprimer un programme,
-          ouvre <strong>Modifier</strong> : le bouton est tout en bas.
+          Touche <strong>Programme …</strong> en haut de Séances. Le programme <strong>actif</strong> propose
+          la prochaine séance. Dans <strong>Modifier</strong> : touche un jour, puis un exercice pour régler
+          sets et reps ; ⠿ le déplace ; le maillon entre deux exercices en fait un <strong>superset</strong>{' '}
+          (enchaînés sans repos). Supprimer un jour ou le programme se fait en bas de l'écran.
         </p>
       </Section>
 
       <Section title="Progression et Records">
         <p>
-          Records et progression se suivent par <strong>groupe de séries</strong> : les séries d'un exercice au
-          même poids (« 60kg × 8-7-6 »). À même poids et même nombre de séries, le groupe qui totalise le plus de
-          reps est le record : 8-7-6 bat 8-7-5.
+          Tout se suit par <strong>groupe de séries</strong> au même poids (« 60kg × 8-7-6 ») : à même poids et
+          même nombre de séries, le plus de reps au total gagne, 8-7-6 bat 8-7-5.
         </p>
         <p>
-          <strong>Progression</strong> trace une courbe par séance : Reps (une courbe par poids, le total de reps
-          du groupe), Poids (le groupe le plus lourd) ou 1RM : la charge max estimée pour une seule répétition, à
-          partir du meilleur set (formule d'Epley) ; les sets de plus de {E1RM_MAX_REPS} reps sont ignorés.
-          Toucher un point affiche le groupe de séries. <strong>Records</strong> donne le meilleur groupe à chaque
-          poids, les records récents en premier : touche un exercice pour déplier le détail ; « ↘ » indique que
-          la dernière tentative est restée en dessous.
+          <strong>Progression</strong> : Reps (une courbe par poids), Poids (le groupe le plus lourd) ou 1RM
+          (charge max estimée sur le meilleur set, formule d'Epley, sets de plus de {E1RM_MAX_REPS} reps
+          ignorés). Les pastilles choisissent l'exercice ; <strong>Autre…</strong> ouvre la liste complète.
         </p>
         <p>
-          Le menu <strong>Exercices</strong> (recherche ou groupe musculaire) est commun aux deux pages.
-          Sous la courbe, les exercices de la dernière séance s'affichent en un toucher ; dans Records,
-          l'icône ↗ d'un exercice ouvre sa courbe.
+          <strong>Records</strong> : touche un exercice pour le détail par poids ; « ↘ » indique que la
+          dernière tentative est restée en dessous ; ↗ ouvre sa courbe.
         </p>
       </Section>
 
       <Section title="Assistant">
         <p>
-          La bulle en haut de l'écran ouvre un assistant à qui écrire ou parler : « que dois-je faire
-          aujourd'hui ? », « squat 100 kilos 8 reps »… Il ne modifie rien seul : chaque proposition se
-          confirme d'un toucher ou d'un « oui » (« non » l'écarte). Avec <strong>Lire à voix haute</strong>{' '}
-          et le micro, la séance se note sans rien taper : après une demande dictée, le micro se rouvre
-          seul à la fin de la réponse (pour un « oui », un « non » ou la suite) ; un silence l'arrête. Sans assistant disponible, la bulle n'apparaît
-          pas.
+          La bulle en haut ouvre un assistant à qui écrire ou parler : « que dois-je faire aujourd'hui ? »,
+          « squat 100 kilos 8 reps »… Chaque proposition se confirme d'un toucher ou d'un « oui ». Avec{' '}
+          <strong>Lire à voix haute</strong> et le micro, la séance se note sans rien taper.
         </p>
       </Section>
 
@@ -200,9 +197,8 @@ export default function Help({ appData }: { appData: UseAppData }) {
 
       <Section title="Tes données">
         <p>
-          Elles sont enregistrées en ligne et suivent sur tes autres appareils ; le petit nuage en haut
-          indique l'état (hors ligne, les saisies partent dès que possible). Pour garder une copie,
-          exporte-les ci-dessous.
+          Enregistrées en ligne, elles suivent sur tes autres appareils ; le nuage en haut indique l'état.
+          Pour garder une copie, exporte-les ci-dessous.
         </p>
       </Section>
 
