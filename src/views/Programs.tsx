@@ -4,7 +4,7 @@ import { v4 as uuid } from 'uuid';
 import type { UseAppData } from '../lib/useAppData';
 import type { MuscleGroup, Program, ProgramDay, ProgramExerciseTarget } from '../types';
 import { MUSCLE_GROUPS } from '../types';
-import { Button, Card, EmptyState, Input, Label, NumberInput } from '../components/ui';
+import { Button, Card, EmptyState, Input, NumberInput } from '../components/ui';
 import {
   formatRepRange,
   formatSetsSummary,
@@ -149,13 +149,21 @@ function ProgramCard({
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-1.5">
-          <Button variant="secondary" className="h-11" onClick={onEdit}>
-            Modifier
-          </Button>
-          <Button variant="danger" className="h-11" onClick={() => setConfirmingDelete(true)}>
+        <div className="flex gap-1 -mx-1">
+          <button
+            type="button"
+            className="h-10 px-3 rounded-lg text-sm font-semibold text-ember-700 active:bg-ember-50"
+            onClick={onEdit}
+          >
+            ✎ Modifier
+          </button>
+          <button
+            type="button"
+            className="h-10 px-3 rounded-lg text-sm font-medium text-red-700 active:bg-red-50"
+            onClick={() => setConfirmingDelete(true)}
+          >
             Supprimer
-          </Button>
+          </button>
         </div>
       )}
 
@@ -272,6 +280,9 @@ export default function Programs({
   const [variantsPopup, setVariantsPopup] = useState<string | null>(null);
   const [pendingRenames, setPendingRenames] = useState<ExerciseRename[] | null>(null);
   const [confirmingDayId, setConfirmingDayId] = useState<string | null>(null);
+  // Jours dépliés, et exercice ouvert en édition (les autres tiennent sur une ligne).
+  const [openDayIds, setOpenDayIds] = useState<Set<string>>(() => new Set());
+  const [openTargetId, setOpenTargetId] = useState<string | null>(null);
   const [drag, setDrag] = useState<{ id: string; dayId: string } | null>(null);
   const draggingTargetId = drag?.id ?? null;
 
@@ -322,7 +333,18 @@ export default function Programs({
   function startCreate() {
     setEditingProgram(null);
     setDraft(emptyDraft());
+    setOpenDayIds(new Set());
+    setOpenTargetId(null);
     setShowForm(true);
+  }
+
+  function toggleDay(dayId: string) {
+    setOpenDayIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(dayId)) next.delete(dayId);
+      else next.add(dayId);
+      return next;
+    });
   }
 
   function startEdit(program: Program) {
@@ -333,6 +355,9 @@ export default function Programs({
       days: program.days,
       strengthTargets: program.strengthTargets,
     });
+    // Un seul jour : déplié d'office ; sinon tout replié, un toucher ouvre un jour.
+    setOpenDayIds(new Set(program.days.length === 1 ? [program.days[0].id] : []));
+    setOpenTargetId(null);
     setShowForm(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -344,10 +369,12 @@ export default function Programs({
   }
 
   function addDay() {
+    const id = uuid();
     setDraft((d) => ({
       ...d,
-      days: [...d.days, { id: uuid(), name: `Jour ${d.days.length + 1}` }],
+      days: [...d.days, { id, name: `Jour ${d.days.length + 1}` }],
     }));
+    setOpenDayIds((prev) => new Set(prev).add(id));
   }
 
   function updateDayName(dayId: string, name: string) {
@@ -376,6 +403,7 @@ export default function Programs({
       targetRepsMax: 8,
     };
     setDraft((d) => ({ ...d, strengthTargets: [...d.strengthTargets, target] }));
+    setOpenTargetId(target.id);
   }
 
   function updateStrengthTarget(id: string, patch: Partial<ProgramExerciseTarget>) {
@@ -484,59 +512,63 @@ export default function Programs({
 
       {showForm && (
         <Card className="space-y-3">
-          <h2 className="text-sm font-semibold text-ash-600">
-            {editingProgram ? `Modifier "${editingProgram.name}"` : 'Nouveau programme'}
-          </h2>
-          <div>
-            <Label>Nom du programme</Label>
+          <h2 className="sr-only">{editingProgram ? `Modifier ${editingProgram.name}` : 'Nouveau programme'}</h2>
+          <div className="space-y-1.5">
             <Input
+              aria-label="Nom du programme"
               value={draft.name}
-              className="h-11 text-base"
+              className="h-11 text-base font-semibold placeholder:text-ash-400 placeholder:font-normal"
               onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
-              placeholder="ex: Push/Pull/Legs, Full Body..."
+              placeholder="Nom du programme"
             />
-          </div>
-          <div>
-            <Label>Description</Label>
             <Input
+              aria-label="Description"
               value={draft.description}
-              className="h-11 text-base"
+              className="h-11 text-base placeholder:text-ash-400"
               onChange={(e) => setDraft((d) => ({ ...d, description: e.target.value }))}
-              placeholder="optionnel"
+              placeholder="Description (optionnel)"
             />
           </div>
 
           <div className="space-y-2">
-            <div className="flex justify-between items-center">
-              <h3 className="text-sm font-semibold">Jours</h3>
-              <Button variant="secondary" className="h-11 px-4" onClick={addDay}>
-                + Jour
-              </Button>
-            </div>
 
             {draft.days.length === 0 ? (
-              <p className="text-xs text-ash-600">Ajoute un jour pour pouvoir y placer des exercices.</p>
+              <p className="text-xs text-ash-500">Ajoute un jour pour y placer des exercices.</p>
             ) : (
               draft.days.map((day) => {
                 const dayTargets = draft.strengthTargets.filter((t) => t.dayId === day.id);
+                const dayOpen = openDayIds.has(day.id);
                 return (
                   <div key={day.id} className="border border-ash-200 rounded-lg p-2 space-y-2">
-                    <div className="flex gap-2 items-center">
-                      <Input
-                        className="h-11 text-base font-semibold"
+                    {/* En-tête du jour : nom (modifiable), dépli des exercices, ✕ rouge. */}
+                    <div className="flex gap-1 items-center">
+                      <input
+                        className="flex-1 min-w-0 h-10 px-1.5 rounded-lg bg-transparent text-base font-semibold border border-transparent focus:border-ash-300 focus:bg-white focus:outline-none placeholder:text-ash-400 placeholder:font-normal"
                         value={day.name}
                         onChange={(e) => updateDayName(day.id, e.target.value)}
-                        placeholder="Nom du jour (ex: Jour 1 - Push)"
+                        placeholder="Nom du jour"
                         aria-label="Nom du jour"
                       />
                       <button
                         type="button"
-                        className="shrink-0 w-11 h-11 rounded-lg text-red-600 active:bg-red-50"
+                        aria-expanded={dayOpen}
+                        aria-label={`${dayOpen ? 'Replier' : 'Déplier'} ${day.name || 'le jour'}`}
+                        onClick={() => toggleDay(day.id)}
+                        className="shrink-0 h-10 px-2 rounded-lg flex items-center gap-1 text-sm text-ash-500 active:bg-ash-100"
+                      >
+                        {dayTargets.length} exo{dayTargets.length > 1 ? 's' : ''}
+                        <span aria-hidden>{dayOpen ? '▴' : '▾'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="shrink-0 w-10 h-10 flex items-center justify-center rounded-full active:bg-red-50"
                         onClick={() => (dayTargets.length > 0 ? setConfirmingDayId(day.id) : removeDay(day.id))}
                         title="Supprimer le jour"
                         aria-label="Supprimer le jour"
                       >
-                        ✕
+                        <span aria-hidden className="w-7 h-7 rounded-full bg-red-600 text-white text-sm font-bold flex items-center justify-center">
+                          ✕
+                        </span>
                       </button>
                     </div>
                     {confirmingDayId === day.id && (
@@ -563,11 +595,13 @@ export default function Programs({
                       </div>
                     )}
 
-                    <div className="space-y-2">
+                    {dayOpen && (
+                    <>
+                    <div className="space-y-1.5">
                       {supersetBlocks(dayTargets).map((block, blockIndex, blocks) => {
                         const draggingBlock = block.some((t) => t.id === draggingTargetId);
                         const linkButton = (t: ProgramExerciseTarget, linked: boolean) => (
-                          <div className="flex justify-center">
+                          <div className="flex justify-center -my-1">
                             <button
                               type="button"
                               onClick={() => toggleLinkWithNext(t.id)}
@@ -576,15 +610,24 @@ export default function Programs({
                                   ? `Délier ${t.exerciseName || 'cet exercice'} du suivant`
                                   : `Lier ${t.exerciseName || 'cet exercice'} au suivant en superset`
                               }
-                              className={`h-9 px-3 rounded-full text-xs font-semibold ${
-                                linked ? 'text-ash-500 active:bg-ash-100' : 'text-ember-700 active:bg-ember-50'
+                              title={linked ? 'Délier' : 'Lier en superset'}
+                              className={`h-7 px-3 rounded-full text-xs ${
+                                linked ? 'text-ash-500 active:bg-ash-100' : 'text-ash-400 active:bg-ember-50'
                               }`}
                             >
-                              {linked ? '✂ Délier' : '🔗 Lier au suivant'}
+                              {linked ? (
+                                '✂'
+                              ) : (
+                                <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" />
+                                  <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />
+                                </svg>
+                              )}
                             </button>
                           </div>
                         );
-                        const renderCard = (t: ProgramExerciseTarget) => (
+                        const renderCard = (t: ProgramExerciseTarget) =>
+                          openTargetId === t.id || !t.exerciseName.trim() || invalidRepRangeIds.has(t.id) ? (
                         <div
                           key={t.id}
                           data-target-row={t.id}
@@ -595,21 +638,9 @@ export default function Programs({
                               : 'bg-white border-ash-200'
                           }`}
                         >
-                          <div className="flex gap-1.5 items-center">
-                            <button
-                              type="button"
-                              className={`shrink-0 w-11 h-11 flex items-center justify-center rounded-lg text-lg text-ash-400 bg-ash-100 select-none touch-none focus-visible:outline-2 focus-visible:outline-ember-500 ${
-                                draggingTargetId === t.id ? 'cursor-grabbing' : 'cursor-grab'
-                              }`}
-                              title="Glisser pour réordonner (ou flèches haut/bas)"
-                              aria-label={`Déplacer ${t.exerciseName || 'l’exercice'} (flèches haut/bas)`}
-                              onPointerDown={(e) => startDrag(e, t.id, day.id)}
-                              onKeyDown={(e) => onHandleKeyDown(e, t.id)}
-                            >
-                              ⠿
-                            </button>
+                          <div className="flex gap-1 items-center">
                             <Input
-                              className="h-11 text-base font-medium"
+                              className="flex-1 min-w-0 h-11 text-base font-medium"
                               placeholder="Exercice (ex: Développé couché)"
                               aria-label="Exercice"
                               list={EXERCISE_DATALIST_ID}
@@ -624,11 +655,21 @@ export default function Programs({
                             />
                             <button
                               type="button"
-                              className="shrink-0 w-11 h-11 rounded-lg text-red-600 active:bg-red-50"
+                              className="shrink-0 w-9 h-11 rounded-lg text-ash-500 active:bg-ash-100"
+                              aria-label={`Replier ${t.exerciseName || 'l’exercice'}`}
+                              onClick={() => setOpenTargetId(null)}
+                            >
+                              ▴
+                            </button>
+                            <button
+                              type="button"
+                              className="shrink-0 w-10 h-11 flex items-center justify-center rounded-full active:bg-red-50"
                               aria-label={`Retirer ${t.exerciseName || 'l’exercice'}`}
                               onClick={() => removeStrengthTarget(t.id)}
                             >
-                              ✕
+                              <span aria-hidden className="w-7 h-7 rounded-full bg-red-600 text-white text-sm font-bold flex items-center justify-center">
+                                ✕
+                              </span>
                             </button>
                           </div>
                           {(() => {
@@ -672,7 +713,7 @@ export default function Programs({
                           })()}
                           <div className="grid grid-cols-4 gap-1.5">
                             <label className="space-y-0.5">
-                              <span className="block text-xs text-ash-500 text-center">Sets</span>
+                              <span className="block text-[11px] text-ash-500 text-center whitespace-nowrap">Sets</span>
                               <NumberInput
                                 className="h-11 text-base text-center px-1"
                                 min={1}
@@ -681,7 +722,7 @@ export default function Programs({
                               />
                             </label>
                             <label className="space-y-0.5">
-                              <span className="block text-xs text-ash-500 text-center">Reps min</span>
+                              <span className="block text-[11px] text-ash-500 text-center whitespace-nowrap">Reps min</span>
                               <NumberInput
                                 className={`h-11 text-base text-center px-1 ${invalidRepRangeIds.has(t.id) ? 'ring-2 ring-red-500' : ''}`}
                                 aria-invalid={invalidRepRangeIds.has(t.id)}
@@ -691,7 +732,7 @@ export default function Programs({
                               />
                             </label>
                             <label className="space-y-0.5">
-                              <span className="block text-xs text-ash-500 text-center">Reps max</span>
+                              <span className="block text-[11px] text-ash-500 text-center whitespace-nowrap">Reps max</span>
                               <NumberInput
                                 className={`h-11 text-base text-center px-1 ${invalidRepRangeIds.has(t.id) ? 'ring-2 ring-red-500' : ''}`}
                                 aria-invalid={invalidRepRangeIds.has(t.id)}
@@ -701,7 +742,7 @@ export default function Programs({
                               />
                             </label>
                             <label className="space-y-0.5">
-                              <span className="block text-xs text-ash-500 text-center">RIR</span>
+                              <span className="block text-[11px] text-ash-500 text-center whitespace-nowrap">RIR</span>
                               <Input
                                 className="h-11 text-base text-center px-1"
                                 type="number"
@@ -719,6 +760,46 @@ export default function Programs({
                             </label>
                           </div>
                         </div>
+                        ) : (
+                          // Replié : une ligne « nom · 3 × 6-8 », un toucher l'ouvre.
+                          <div
+                            key={t.id}
+                            data-target-row={t.id}
+                            data-day-id={day.id}
+                            className={`rounded-lg border flex items-center transition-shadow ${
+                              draggingBlock ? 'bg-ember-50 shadow-md border-ember-300' : 'bg-white border-ash-200'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              className={`shrink-0 w-9 h-11 flex items-center justify-center text-lg text-ash-300 select-none touch-none focus-visible:outline-2 focus-visible:outline-ember-500 ${
+                                draggingTargetId === t.id ? 'cursor-grabbing' : 'cursor-grab'
+                              }`}
+                              title="Glisser pour réordonner (ou flèches haut/bas)"
+                              aria-label={`Déplacer ${t.exerciseName || 'l’exercice'} (flèches haut/bas)`}
+                              onPointerDown={(e) => startDrag(e, t.id, day.id)}
+                              onKeyDown={(e) => onHandleKeyDown(e, t.id)}
+                            >
+                              ⠿
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Modifier ${t.exerciseName}`}
+                              onClick={() => setOpenTargetId(t.id)}
+                              className="flex-1 min-w-0 h-11 pr-2 flex items-center gap-2 text-left"
+                            >
+                              <span
+                                aria-hidden
+                                className="w-2 h-2 rounded-full shrink-0"
+                                style={{ backgroundColor: getMuscleGroupColor(t.muscleGroup) }}
+                              />
+                              <span className="flex-1 min-w-0 truncate text-sm font-medium">{t.exerciseName}</span>
+                              <span className="shrink-0 text-sm text-ash-500 whitespace-nowrap">
+                                {t.targetSets}{TIMES}{formatRepRange(t.targetRepsMin, t.targetRepsMax)}
+                                {t.targetRIR !== undefined ? ` @${t.targetRIR}` : ''}
+                              </span>
+                            </button>
+                          </div>
                         );
                         const cards = block.map((t, i) => (
                           <Fragment key={t.id}>
@@ -745,13 +826,26 @@ export default function Programs({
                       })}
                     </div>
 
-                    <Button variant="secondary" className="w-full h-11" onClick={() => addStrengthTarget(day.id)}>
+                    <button
+                      type="button"
+                      className="w-full h-10 rounded-lg border border-dashed border-ash-300 text-sm font-medium text-ash-600 active:bg-ash-100"
+                      onClick={() => addStrengthTarget(day.id)}
+                    >
                       + Exercice
-                    </Button>
+                    </button>
+                    </>
+                    )}
                   </div>
                 );
               })
             )}
+            <button
+              type="button"
+              className="w-full h-11 rounded-lg border border-dashed border-ash-300 text-sm font-medium text-ash-600 active:bg-ash-100"
+              onClick={addDay}
+            >
+              + Jour
+            </button>
           </div>
 
           <VolumeChart strengthTargets={draft.strengthTargets} />
@@ -771,9 +865,13 @@ export default function Programs({
             <Button className="w-full h-12 text-base" onClick={submit} disabled={!canSubmit}>
               {editingProgram ? 'Enregistrer les modifications' : 'Enregistrer le programme'}
             </Button>
-            <Button variant="secondary" className="w-full h-11" onClick={cancelForm}>
+            <button
+              type="button"
+              className="w-full h-11 rounded-lg text-sm font-medium text-ash-600 active:bg-ash-100"
+              onClick={cancelForm}
+            >
               Annuler
-            </Button>
+            </button>
           </div>
         </Card>
       )}
