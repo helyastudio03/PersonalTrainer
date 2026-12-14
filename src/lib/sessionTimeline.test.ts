@@ -24,6 +24,11 @@ describe('buildTimelineWheels', () => {
     expect([w.year, w.month, w.day]).toEqual(['2026', '2026-12', '2026-12-10']);
   });
 
+  it('ajoute le nom de la séance après le jour', () => {
+    const w = buildTimelineWheels(dates, '2026-12-10', { '2026-12-10': 'Torso 2' });
+    expect(w.days.map((o) => o.label)).toEqual(['jeu. 10 · Torso 2', 'mar. 8', 'mar. 1']);
+  });
+
   it('les jours proposés sont ceux du mois sélectionné', () => {
     expect(buildTimelineWheels(dates, '2026-11-26').days.map((o) => o.value)).toEqual(['2026-11-30', '2026-11-26']);
   });

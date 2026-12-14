@@ -43,7 +43,12 @@ function uniqueBy(dates: string[], key: (d: string) => string): string[] {
  * Options des trois roulettes pour la date sélectionnée. Les jours sont
  * ceux du mois sélectionné. `datesDesc` doit venir de distinctDatesDesc et contenir `selected`.
  */
-export function buildTimelineWheels(datesDesc: string[], selected: string): TimelineWheels {
+export function buildTimelineWheels(
+  datesDesc: string[],
+  selected: string,
+  // Nom de la séance de chaque date (« Torso 2 »), ajouté après le jour.
+  namesByDate: Record<string, string> = {},
+): TimelineWheels {
   const year = yearOf(selected);
   const month = monthOf(selected);
   const inYear = datesDesc.filter((d) => yearOf(d) === year);
@@ -53,7 +58,9 @@ export function buildTimelineWheels(datesDesc: string[], selected: string): Time
     months: uniqueBy(inYear, monthOf).map((m) => ({ value: m, label: MONTHS[Number(m.slice(5, 7)) - 1] })),
     days: inMonth.map((d) => ({
       value: d,
-      label: `${WEEKDAYS[new Date(`${d}T00:00:00`).getDay()]} ${Number(d.slice(8, 10))}`,
+      label: `${WEEKDAYS[new Date(`${d}T00:00:00`).getDay()]} ${Number(d.slice(8, 10))}${
+        namesByDate[d] ? ` · ${namesByDate[d]}` : ''
+      }`,
     })),
     year,
     month,

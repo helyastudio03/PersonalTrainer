@@ -246,13 +246,14 @@ export default function Progression({
         )}
       </Card>
 
-      {/* Choix des exercices, toujours ouvert sous la courbe. */}
+      {/* Choix des exercices, toujours ouvert sous la courbe : un toucher remplace l'exercice
+          affiché ; toucher un groupe musculaire affiche tous ses exercices (comparaison). */}
       {allExerciseNames.length > 0 && (
         <Card className="space-y-3">
           <ExerciseSearch
             names={allExerciseNames}
             selected={activeExercises}
-            onPick={(name) => setSelectedExercises((prev) => [...new Set([...prev, name])])}
+            onPick={(name) => setSelectedExercises([name])}
             onRemove={toggleExercise}
             emptyLabel="Aucun exercice choisi"
           />
@@ -263,7 +264,7 @@ export default function Progression({
               ungrouped={exercisesByGroup.ungrouped}
               manuallyGrouped={manuallyGrouped}
               isActive={(name) => activeExercises.includes(name)}
-              onToggleExercise={toggleExercise}
+              onToggleExercise={(name) => setSelectedExercises([name])}
               onToggleGroup={toggleMuscleGroup}
               onAssign={setExerciseMuscleGroup}
               chipClassName={chipClassName}

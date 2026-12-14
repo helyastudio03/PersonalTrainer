@@ -150,7 +150,17 @@ export default function Strength({ appData, draftStore }: { appData: UseAppData;
   const [pickedDate, setPickedDate] = useState<string | null>(null);
   const [wheelsOpen, setWheelsOpen] = useState(false);
   const selectedDate = pickedDate && historyDates.includes(pickedDate) ? pickedDate : historyDates[0];
-  const wheels = selectedDate ? buildTimelineWheels(historyDates, selectedDate) : null;
+  // Nom de la séance par date (plusieurs le même jour : « A + B »), affiché dans la roulette Jour.
+  const namesByDate = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const s of [...filteredHistory].sort((a, b) => a.date.localeCompare(b.date))) {
+      const name = s.name?.trim();
+      if (!name) continue;
+      map[s.date] = map[s.date] ? `${map[s.date]} + ${name}` : name;
+    }
+    return map;
+  }, [filteredHistory]);
+  const wheels = selectedDate ? buildTimelineWheels(historyDates, selectedDate, namesByDate) : null;
   const bandRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const spacerRef = useRef<HTMLDivElement>(null);

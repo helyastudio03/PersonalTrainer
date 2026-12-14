@@ -99,7 +99,8 @@ export function TimelineWheels({
   // Une seule année : sa roulette n'apporte rien, Mois et Jour prennent la place.
   const showYears = wheels.years.length > 1;
   return (
-    <div className={`grid gap-1 ${showYears ? 'grid-cols-3' : 'grid-cols-2'}`}>
+    // La roulette Jour, qui porte aussi le nom de la séance, a plus de place.
+    <div className={`grid gap-1 ${showYears ? 'grid-cols-[3fr_4fr_6fr]' : 'grid-cols-[2fr_3fr]'}`}>
       {showYears && (
         <Wheel label="Année" options={wheels.years} value={wheels.year} onChange={(v) => onChange('year', v)} />
       )}
