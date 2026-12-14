@@ -68,7 +68,7 @@ describe('parseAppData (import)', () => {
     const raw = JSON.parse(readFileSync('programme.json', 'utf8'));
     const data = parseAppData(raw)!;
     expect(data.programs).toHaveLength(1);
-    expect(data.strengthSessions).toHaveLength(24);
+    expect(data.strengthSessions).toHaveLength(raw.strengthSessions.length);
     expect(data.activeProgramId).toBe(raw.activeProgramId);
   });
 });
