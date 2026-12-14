@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { Button, Card, RECORD_COLOR, RecordStar } from '../components/ui';
 import type { AppData } from '../types';
 import type { UseAppData } from '../lib/useAppData';
-import { BackupCard } from '../components/BackupCard';
 import { getSuggestions, isNewUser } from '../lib/suggestions';
 import { MUSCLE_GROUPS } from '../types';
 import { getMuscleGroupColor } from '../lib/muscleColors';
@@ -27,17 +26,6 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       </h2>
       {open && <div className="px-3 pb-3 text-sm text-ash-700 space-y-2">{children}</div>}
     </Card>
-  );
-}
-
-function GroupDivider({ label }: { label: string }) {
-  return (
-    <div className="flex items-center gap-3 pt-2">
-      <span className="text-xs font-semibold uppercase tracking-wide text-ash-500 whitespace-nowrap">
-        {label}
-      </span>
-      <div className="h-px bg-ash-300 flex-1" />
-    </div>
   );
 }
 
@@ -81,8 +69,7 @@ function ClearHistoryCard({ appData }: { appData: UseAppData }) {
       ) : (
         <>
           <p className="text-sm text-ash-700">
-            Efface toutes les séances enregistrées (les programmes sont gardés). Exporte d'abord tes données
-            si tu veux pouvoir les récupérer.
+            Efface toutes les séances enregistrées. Les programmes sont gardés.
           </p>
           <Button variant="danger" className="w-full h-11" onClick={() => setConfirming(true)}>
             Supprimer l'historique
@@ -133,51 +120,41 @@ export default function Help({ appData }: { appData: UseAppData }) {
 
       <Section title="Séances">
         <p>
-          <strong>▶ Démarrer la séance</strong> prépare le prochain jour du programme, pré-rempli en gris avec
-          la dernière fois. Règle avec – / +, puis <strong>Set fait ✓</strong> lance le repos. Une valeur grise
-          ne compte qu'une fois cochée ou modifiée. <strong>Terminer la séance ✓</strong> enregistre.
+          Les valeurs en gris reprennent la dernière fois : elles ne comptent qu'une fois le set coché ou
+          modifié.
         </p>
         <p>
-          <strong>↑ poids</strong> sur un exercice : la dernière fois, le 1er set a atteint le haut de la
-          fourchette du programme, c'est le moment de monter la charge.
+          Un <strong>+</strong> de poids en surbrillance : la dernière fois, le 1er set a atteint le haut de la
+          fourchette du programme. C'est le moment de monter la charge.
         </p>
         <p>
-          <strong>⋯</strong> sur un exercice : sets en plus ou en moins, notes ; ✕ le retire. Dans
-          l'historique, <Star /> marque un record ; la date en haut ouvre les roulettes pour remonter le
-          temps ; le ⋯ d'une séance la refait, la modifie ou la supprime.
+          <Star /> dans l'historique : un record battu.
         </p>
       </Section>
 
       <Section title="Programmes">
         <p>
-          Touche <strong>Programme …</strong> en haut de Séances. Le programme <strong>actif</strong> propose
-          la prochaine séance. Dans <strong>Modifier</strong> : touche un jour, puis un exercice pour régler
-          sets et reps ; ⠿ le déplace ; le maillon entre deux exercices en fait un <strong>superset</strong>{' '}
-          (enchaînés sans repos). Supprimer un jour ou le programme se fait en bas de l'écran.
+          Le programme <strong>actif</strong> propose la prochaine séance. Le maillon entre deux exercices en
+          fait un <strong>superset</strong> : on les enchaîne, le repos vient à la fin du tour.
         </p>
       </Section>
 
       <Section title="Progression et Records">
         <p>
-          Tout se suit par <strong>groupe de séries</strong> au même poids (« 60kg × 8-7-6 ») : à même poids et
-          même nombre de séries, le plus de reps au total gagne, 8-7-6 bat 8-7-5.
+          Tout se compare par <strong>groupe de séries</strong> au même poids : à nombre de séries égal, le
+          plus de reps au total gagne (8-7-6 bat 8-7-5).
         </p>
         <p>
-          <strong>Progression</strong> : Reps (une courbe par poids), Poids (le groupe le plus lourd) ou 1RM
-          (charge max estimée sur le meilleur set, formule d'Epley, sets de plus de {E1RM_MAX_REPS} reps
-          ignorés). Les pastilles choisissent l'exercice ; <strong>Autre…</strong> ouvre la liste complète.
-        </p>
-        <p>
-          <strong>Records</strong> : touche un exercice pour le détail par poids ; « ↘ » indique que la
-          dernière tentative est restée en dessous ; ↗ ouvre sa courbe.
+          <strong>1RM</strong> : charge estimée pour une seule répétition, à partir du meilleur set (formule
+          d'Epley ; au-delà de {E1RM_MAX_REPS} reps, le set est ignoré). <strong>↘</strong> dans Records : la
+          dernière tentative est restée sous le record.
         </p>
       </Section>
 
       <Section title="Assistant">
         <p>
-          La bulle en haut ouvre un assistant à qui écrire ou parler : « que dois-je faire aujourd'hui ? »,
-          « squat 100 kilos 8 reps »… Chaque proposition se confirme d'un toucher ou d'un « oui ». Avec{' '}
-          <strong>Lire à voix haute</strong> et le micro, la séance se note sans rien taper.
+          La bulle en haut : écris ou dicte (« squat 100 kilos 8 reps »). Rien n'est enregistré sans ta
+          confirmation.
         </p>
       </Section>
 
@@ -195,15 +172,6 @@ export default function Help({ appData }: { appData: UseAppData }) {
         </div>
       </Section>
 
-      <Section title="Tes données">
-        <p>
-          Enregistrées en ligne, elles suivent sur tes autres appareils ; le nuage en haut indique l'état.
-          Pour garder une copie, exporte-les ci-dessous.
-        </p>
-      </Section>
-
-      <GroupDivider label="Sauvegarde" />
-      <BackupCard appData={appData} />
       <ClearHistoryCard appData={appData} />
     </div>
   );

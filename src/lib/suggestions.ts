@@ -8,37 +8,6 @@ export interface Suggestion {
   linkLabel?: string;
 }
 
-const RANDOM_TIPS: Suggestion[] = [
-  {
-    id: 'tip-muscle-filter',
-    text: "Clique sur un groupe musculaire dans les filtres (Progression, Records) pour sélectionner tous ses exercices d'un coup.",
-  },
-  {
-    id: 'tip-variant',
-    text: "Sur Séances, tu peux ajouter un exercice hors programme et le marquer comme variante — il apparaîtra en badge 🔀 sur Programmes.",
-  },
-  {
-    id: 'tip-duplicate-session',
-    text: 'Sur Séances, le bouton ⧉ duplique une séance existante — pratique pour recommencer un entraînement similaire.',
-  },
-  {
-    id: 'tip-duplicate-program',
-    text: 'Sur Programmes, un programme peut être dupliqué pour créer une variante sans repartir de zéro.',
-  },
-  {
-    id: 'tip-export',
-    text: 'Pour garder une copie de côté, exporte tes données de temps en temps (Sauvegarde, en bas de cette page).',
-  },
-  {
-    id: 'tip-records-arrow',
-    text: "Sur Records, une flèche ↘ indique quand la dernière tentative n'a pas retrouvé le niveau du record — survole-la pour le détail.",
-  },
-  {
-    id: 'tip-progression-metrics',
-    text: 'Sur Progression, trois métriques (Reps, Poids, Poids x Reps) donnent des angles différents sur le même exercice.',
-  },
-];
-
 function daysSince(dateStr: string, today: Date): number {
   const d = new Date(dateStr);
   const diffMs = today.getTime() - d.getTime();
@@ -114,11 +83,6 @@ export function getContextualSuggestions(data: AppData, today: Date = new Date()
         });
       }
     }
-  }
-
-  if (suggestions.length === 0) {
-    const tip = RANDOM_TIPS[Math.floor(Math.random() * RANDOM_TIPS.length)];
-    suggestions.push(tip);
   }
 
   return suggestions;

@@ -153,7 +153,7 @@ export default function Layout({
         <div role="alert" className="bg-red-50 border-b border-red-200 text-red-800 text-sm">
           <p className="max-w-xl mx-auto px-4 py-2">
             ⚠️ Le navigateur refuse d'enregistrer les données (stockage plein ou bloqué). Tes dernières
-            modifications seront perdues en fermant la page : exporte tes données depuis l'Aide (Sauvegarde).
+            modifications risquent d'être perdues en fermant la page.
           </p>
         </div>
       )}

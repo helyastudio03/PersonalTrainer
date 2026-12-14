@@ -5,7 +5,7 @@ import { StepperInput } from './StepperInput';
 import { UndoToast } from './UndoToast';
 import { RestTimer } from './RestTimer';
 import { primeRestAlarm } from '../lib/restAlarm';
-import { findProgramTarget, formatRepRange, formatSetsSummary, getLastPerformance, isWeightIncreaseDue } from '../lib/records';
+import { findProgramTarget, formatSetsSummary, getLastPerformance, isWeightIncreaseDue } from '../lib/records';
 import { formatShortDate } from '../lib/dates';
 import { clampRestSeconds, loadRestSeconds, saveRestSeconds } from '../lib/restTimer';
 import { useWakeLock } from '../lib/useWakeLock';
@@ -347,7 +347,8 @@ export function SessionForm({
           const doneCount = ex.sets.filter((s) => draft.doneSetIds.includes(s.id)).length;
           const allDone = ex.sets.length > 0 && doneCount === ex.sets.length;
           const lastPerformance = ex.exerciseName ? getLastPerformance(data.strengthSessions, ex.exerciseName) : null;
-          // Règle de progression : 1er set de la dernière fois au haut de la fourchette → monter le poids.
+          // Règle de progression : 1er set de la dernière fois au haut de la fourchette → monter le poids
+          // (le + des kg est alors mis en surbrillance).
           const target = findProgramTarget(selectedProgram, draft.name, ex.exerciseName);
           const increaseDue = !!lastPerformance && isWeightIncreaseDue(lastPerformance.sets, target?.targetRepsMax);
 
@@ -362,9 +363,6 @@ export function SessionForm({
                   }`}
                 >
                   <span className="font-medium truncate">{ex.exerciseName.trim() || 'Exercice sans nom'}</span>
-                  {increaseDue && doneCount === 0 && (
-                    <span className="shrink-0 ml-auto text-xs font-semibold text-ember-700">↑ poids</span>
-                  )}
                   <span className={`shrink-0 text-sm ${allDone ? 'text-green-700 font-semibold' : 'text-ash-500'}`}>
                     {allDone ? '✓ ' : ''}
                     {doneCount}/{ex.sets.length} sets
@@ -438,13 +436,6 @@ export function SessionForm({
                   </span>
                 </button>
               </div>
-
-              {increaseDue && target && lastPerformance && (
-                <p className="-mt-1 px-0.5 text-sm text-ember-700">
-                  <span className="font-semibold">↑ Monte le poids</span> : {lastPerformance.sets.find((s) => s.reps > 0)?.reps}{' '}
-                  reps au 1er set la dernière fois ({formatRepRange(target.targetRepsMin, target.targetRepsMax)})
-                </p>
-              )}
 
               {isOffProgram && otherNames.length > 0 && (
                 <div className="text-sm">
@@ -565,6 +556,9 @@ export function SessionForm({
                           decimal
                           placeholder={lastSet ? formatDecimal(lastSet.weightKg) : 'kg'}
                           muted={isSuggested(draft, s.id)}
+                          // Moment de monter la charge : le + reste en surbrillance tant que le
+                          // poids du set n'a pas dépassé celui de la dernière fois.
+                          highlightPlus={increaseDue && s.weightKg <= (lastSet?.weightKg ?? 0)}
                           onChange={(weightKg) => updateSet(ex.id, s.id, { weightKg })}
                         />
                       </div>

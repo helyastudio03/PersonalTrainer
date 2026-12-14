@@ -19,6 +19,7 @@ export function StepperInput({
   placeholder,
   label,
   muted = false,
+  highlightPlus = false,
 }: {
   value: number;
   onChange: (value: number) => void;
@@ -28,6 +29,8 @@ export function StepperInput({
   label: string;
   // Valeur proposée (pré-remplie) et pas encore confirmée : affichée en gris.
   muted?: boolean;
+  // Met le bouton + en évidence (moment de monter la charge).
+  highlightPlus?: boolean;
 }) {
   const [text, setText] = useState(format(value, decimal));
   const [shown, setShown] = useState(value);
@@ -44,8 +47,11 @@ export function StepperInput({
     onChange(rounded);
   }
 
-  const buttonClass =
-    'w-7 min-[400px]:w-10 shrink-0 flex items-center justify-center text-xl text-ash-500 bg-white active:bg-ash-100 select-none';
+  const buttonBase = 'w-7 min-[400px]:w-10 shrink-0 flex items-center justify-center text-xl select-none';
+  const buttonClass = `${buttonBase} text-ash-500 bg-white active:bg-ash-100`;
+  const plusClass = highlightPlus
+    ? `${buttonBase} font-bold text-white bg-ember-500 active:bg-ember-600`
+    : buttonClass;
 
   return (
     <div className="flex h-11 rounded-lg border border-ash-300 overflow-hidden focus-within:ring-2 focus-within:ring-ember-500">
@@ -82,8 +88,8 @@ export function StepperInput({
       <button
         type="button"
         tabIndex={-1}
-        aria-label={`${label} : plus ${String(step).replace('.', ',')}`}
-        className={buttonClass}
+        aria-label={`${label} : plus ${String(step).replace('.', ',')}${highlightPlus ? ' (moment de monter le poids)' : ''}`}
+        className={plusClass}
         onClick={() => commit(value + step)}
       >
         +
