@@ -438,15 +438,29 @@ export function SessionForm({
                       {formatSetsSummary(lastPerformance.sets)}
                     </p>
                   )}
-                  <div className="flex gap-2">
-                    <Button variant="secondary" className="h-11 flex-1" onClick={() => addSet(ex.id)}>
-                      + Set
-                    </Button>
-                    {ex.sets.length > 0 && (
-                      <Button variant="secondary" className="h-11 flex-1" onClick={() => removeLastSet(ex.id)}>
-                        − Dernier set
-                      </Button>
-                    )}
+                  {/* Nombre de sets : − / + compacts. */}
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-ash-600">Sets</span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        aria-label="Retirer le dernier set"
+                        disabled={ex.sets.length === 0}
+                        onClick={() => removeLastSet(ex.id)}
+                        className="w-9 h-9 rounded-full border border-ash-300 bg-white text-lg leading-none text-ash-700 active:bg-ash-100 disabled:opacity-30"
+                      >
+                        −
+                      </button>
+                      <span className="w-7 text-center font-semibold tabular-nums">{ex.sets.length}</span>
+                      <button
+                        type="button"
+                        aria-label="Ajouter un set"
+                        onClick={() => addSet(ex.id)}
+                        className="w-9 h-9 rounded-full border border-ash-300 bg-white text-lg leading-none text-ash-700 active:bg-ash-100"
+                      >
+                        +
+                      </button>
+                    </div>
                   </div>
                   {notesInput}
                   <button
