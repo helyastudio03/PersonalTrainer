@@ -427,7 +427,7 @@ export function SessionForm({
                     removeExercise(ex.id);
                   }}
                 >
-                  <span aria-hidden className="w-7 h-7 rounded-full bg-red-600 text-white text-sm font-bold flex items-center justify-center">
+                  <span aria-hidden className="text-red-600 text-xl font-bold leading-none">
                     ✕
                   </span>
                 </button>
