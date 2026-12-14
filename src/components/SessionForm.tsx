@@ -356,11 +356,11 @@ export function SessionForm({
           const moreOpen = moreOpenId === ex.id;
           const notesInput = (
             <Input
-              aria-label="Ressenti"
-              className="h-11 text-base"
+              aria-label={`Notes ${ex.exerciseName.trim() || "de l'exercice"}`}
+              className="h-11 text-base placeholder:text-ash-400"
               value={ex.notes ?? ''}
               onChange={(e) => patchExercise(ex.id, { notes: e.target.value })}
-              placeholder="Ressenti (optionnel) : douleur, facile, dur..."
+              placeholder="Notes"
             />
           );
           const trimmedName = ex.exerciseName.trim();

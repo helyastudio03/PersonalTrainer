@@ -154,8 +154,9 @@ export function SessionCard({
           <Input
             value={metaNotes}
             onChange={(e) => setMetaNotes(e.target.value)}
-            placeholder="Notes (optionnel): fatigue, douleur, ressenti..."
-            className="h-11 text-base"
+            aria-label="Notes de séance"
+            placeholder="Notes"
+            className="h-11 text-base placeholder:text-ash-400"
           />
           <p className="text-xs text-ash-500">Touche un exercice ci-dessous pour corriger ses sets.</p>
           <div className="flex gap-2">
@@ -273,8 +274,9 @@ export function SessionCard({
                 <Input
                   value={exerciseNotesDraft}
                   onChange={(ev) => setExerciseNotesDraft(ev.target.value)}
-                  placeholder="Ressenti (optionnel): douleur, facile, dur..."
-                  className="h-11 text-base"
+                  aria-label={`Notes ${e.exerciseName}`}
+                  placeholder="Notes"
+                  className="h-11 text-base placeholder:text-ash-400"
                 />
                 <div className="flex gap-2">
                   <Button className="h-11 flex-1" onClick={saveExercise}>

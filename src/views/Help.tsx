@@ -128,8 +128,8 @@ export default function Help({ appData }: { appData: UseAppData }) {
           <strong>Terminer la séance ✓</strong> enregistre.
         </p>
         <p>
-          Le bouton <strong>⋯</strong> d'un exercice permet d'ajouter ou retirer un set, noter un
-          ressenti ou retirer l'exercice. La ligne « nom · date ✎ » en haut change la date ou le jour.
+          Le bouton <strong>⋯</strong> d'un exercice permet d'ajouter ou retirer un set, prendre
+          des notes ou retirer l'exercice. La ligne « nom · date ✎ » en haut change la date ou le jour.
           <strong> Annuler</strong> abandonne la séance (récupérable quelques secondes).
         </p>
         <p>
