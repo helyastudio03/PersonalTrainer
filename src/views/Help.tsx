@@ -147,7 +147,8 @@ export default function Help({ appData }: { appData: UseAppData }) {
           quand il y en a plusieurs) sert à proposer la prochaine séance. Dans <strong>Modifier</strong>, touche
           un jour pour voir ses exercices, puis un exercice pour régler ses sets et reps ; ⠿ le déplace. Le
           maillon entre deux exercices crée un <strong>superset</strong> (encadré pointillé) : en séance, on
-          enchaîne ses exercices sans repos, le minuteur part à la fin du tour.
+          enchaîne ses exercices sans repos, le minuteur part à la fin du tour. Pour supprimer un programme,
+          ouvre <strong>Modifier</strong> : le bouton est tout en bas.
         </p>
       </Section>
 

@@ -505,8 +505,8 @@ export function SessionForm({
               {ex.sets.length > 0 && (
                 <div className="grid grid-cols-[2.25rem_1fr_1fr] gap-x-1 min-[400px]:grid-cols-[2.75rem_1fr_1fr] min-[400px]:gap-x-1.5 gap-y-1.5 items-center">
                   <span />
-                  <span className="text-xs font-semibold text-ash-500 text-center">Reps</span>
-                  <span className="text-xs font-semibold text-ash-500 text-center">kg</span>
+                  <span className="text-[11px] font-medium text-ash-400 text-center leading-none">Reps</span>
+                  <span className="text-[11px] font-medium text-ash-400 text-center leading-none">kg</span>
                   {ex.sets.map((s, i) => {
                     const lastSet = lastPerformance?.sets[i];
                     const done = draft.doneSetIds.includes(s.id);
@@ -563,7 +563,7 @@ export function SessionForm({
               {ex.sets.length === 0 && (
                 <button
                   type="button"
-                  className="w-full h-10 rounded-lg text-sm font-medium text-ember-700 active:bg-ember-50"
+                  className="h-8 px-2 -ml-2 rounded-lg text-sm font-medium text-ember-700 active:bg-ember-50"
                   onClick={() => addSet(ex.id)}
                 >
                   + Set

@@ -84,7 +84,6 @@ function ProgramCard({
   exerciseVariants,
   onToggleActive,
   onEdit,
-  onDelete,
   showActiveToggle,
   onOpenVariantsPopup,
 }: {
@@ -93,14 +92,23 @@ function ProgramCard({
   exerciseVariants: Map<string, { variantName: string; date: string; sets: { reps: number; weightKg: number }[] }[]>;
   onToggleActive: () => void;
   onEdit: () => void;
-  onDelete: () => void;
   showActiveToggle: boolean; // masqué quand le seul programme est déjà actif
   onOpenVariantsPopup: (exerciseName: string) => void;
 }) {
   const [highlightedGroup, setHighlightedGroup] = useState<MuscleGroup | null>(null);
   // Le décompte des sets par groupe musculaire est replié : utile surtout en construisant le programme.
   const [showVolume, setShowVolume] = useState(false);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  // Jours repliés par défaut : un toucher sur le nom affiche ses exercices.
+  const [openDayIds, setOpenDayIds] = useState<Set<string>>(() => new Set());
+
+  function toggleDay(id: string) {
+    setOpenDayIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
 
   function toggleHighlight(mg: MuscleGroup) {
     setHighlightedGroup((prev) => (prev === mg ? null : mg));
@@ -136,44 +144,33 @@ function ProgramCard({
         </div>
         {program.description && <p className="text-sm text-ash-600">{program.description}</p>}
       </div>
-      {confirmingDelete ? (
-        <div role="alert" className="bg-red-50 border border-red-200 rounded-lg p-2 space-y-2">
-          <p className="text-sm font-semibold text-red-700">Supprimer le programme « {program.name} » ?</p>
-          <div className="flex gap-2">
-            <Button variant="danger" className="h-11 flex-1" onClick={onDelete}>
-              Supprimer
-            </Button>
-            <Button variant="secondary" className="h-11 flex-1" onClick={() => setConfirmingDelete(false)}>
-              Annuler
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <div className="flex gap-1 -mx-1">
-          <button
-            type="button"
-            className="h-10 px-3 rounded-lg text-sm font-semibold text-ember-700 active:bg-ember-50"
-            onClick={onEdit}
-          >
-            ✎ Modifier
-          </button>
-          <button
-            type="button"
-            className="h-10 px-3 rounded-lg text-sm font-medium text-red-700 active:bg-red-50"
-            onClick={() => setConfirmingDelete(true)}
-          >
-            Supprimer
-          </button>
-        </div>
-      )}
+      <button
+        type="button"
+        className="h-10 -mx-1 px-1 rounded-lg text-sm font-semibold text-ember-700 active:bg-ember-50"
+        onClick={onEdit}
+      >
+        ✎ Modifier
+      </button>
 
       <div className="space-y-2">
         {program.days.map((day) => {
           const dayTargets = program.strengthTargets.filter((t) => t.dayId === day.id);
           if (dayTargets.length === 0) return null;
           return (
-            <div key={day.id} className="border border-ash-200 rounded-lg p-2">
-              <p className="text-xs font-semibold text-ash-600 mb-1">{day.name}</p>
+            <div key={day.id} className="border border-ash-200 rounded-lg">
+              <button
+                type="button"
+                aria-expanded={openDayIds.has(day.id)}
+                onClick={() => toggleDay(day.id)}
+                className="w-full min-h-11 px-2 flex items-center justify-between gap-2 text-left active:bg-ash-100 rounded-lg"
+              >
+                <span className="min-w-0 truncate text-sm font-semibold text-ash-700">{day.name}</span>
+                <span className="shrink-0 text-xs text-ash-500">
+                  {dayTargets.length} exo{dayTargets.length > 1 ? 's' : ''} {openDayIds.has(day.id) ? '▴' : '▾'}
+                </span>
+              </button>
+              {openDayIds.has(day.id) && (
+              <div className="px-2 pb-2">
               <ul className="text-sm grid grid-cols-[auto_1fr_auto] gap-x-2 gap-y-0.5">
                 {supersetBlocks(dayTargets).map((block) => {
                 const row = (t: ProgramExerciseTarget) => {
@@ -237,6 +234,8 @@ function ProgramCard({
                   />
                 </div>
               )}
+              </div>
+              )}
             </div>
           );
         })}
@@ -280,6 +279,7 @@ export default function Programs({
   const [variantsPopup, setVariantsPopup] = useState<string | null>(null);
   const [pendingRenames, setPendingRenames] = useState<ExerciseRename[] | null>(null);
   const [confirmingDayId, setConfirmingDayId] = useState<string | null>(null);
+  const [confirmingProgramDelete, setConfirmingProgramDelete] = useState(false);
   // Jours dépliés, et exercice ouvert en édition (les autres tiennent sur une ligne).
   const [openDayIds, setOpenDayIds] = useState<Set<string>>(() => new Set());
   const [openTargetId, setOpenTargetId] = useState<string | null>(null);
@@ -358,6 +358,7 @@ export default function Programs({
     // Un seul jour : déplié d'office ; sinon tout replié, un toucher ouvre un jour.
     setOpenDayIds(new Set(program.days.length === 1 ? [program.days[0].id] : []));
     setOpenTargetId(null);
+    setConfirmingProgramDelete(false);
     setShowForm(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -366,6 +367,7 @@ export default function Programs({
     setEditingProgram(null);
     setDraft(emptyDraft());
     setShowForm(false);
+    setConfirmingProgramDelete(false);
   }
 
   function addDay() {
@@ -872,6 +874,37 @@ export default function Programs({
             >
               Annuler
             </button>
+            {/* La suppression vit ici, à l'écart, et demande une confirmation. */}
+            {editingProgram && (
+              confirmingProgramDelete ? (
+                <div role="alert" className="bg-red-50 border border-red-200 rounded-lg p-2 space-y-2">
+                  <p className="text-sm font-semibold text-red-700">Supprimer le programme « {editingProgram.name} » ?</p>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="danger"
+                      className="h-11 flex-1"
+                      onClick={() => {
+                        deleteProgram(editingProgram.id);
+                        cancelForm();
+                      }}
+                    >
+                      Supprimer
+                    </Button>
+                    <Button variant="secondary" className="h-11 flex-1" onClick={() => setConfirmingProgramDelete(false)}>
+                      Annuler
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="w-full h-11 rounded-lg text-sm font-medium text-red-700 active:bg-red-50"
+                  onClick={() => setConfirmingProgramDelete(true)}
+                >
+                  Supprimer le programme
+                </button>
+              )
+            )}
           </div>
         </Card>
       )}
@@ -888,7 +921,6 @@ export default function Programs({
               exerciseVariants={exerciseVariants}
               onToggleActive={() => setActiveProgram(data.activeProgramId === p.id ? undefined : p.id)}
               onEdit={() => startEdit(p)}
-              onDelete={() => deleteProgram(p.id)}
               showActiveToggle={!(data.programs.length === 1 && data.activeProgramId === p.id)}
               onOpenVariantsPopup={setVariantsPopup}
             />

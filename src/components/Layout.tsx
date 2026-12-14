@@ -127,8 +127,9 @@ export default function Layout({
       className="min-h-svh bg-ash-100 text-ash-800"
       style={{ '--nav-offset': hideNav ? '0.75rem' : '4.85rem' } as CSSProperties}
     >
-      <header className="bg-white border-b border-ash-200">
-        <div className="max-w-xl mx-auto px-4 h-12 flex items-center justify-end gap-2">
+      {/* Barre fine, sans fond : elle ne porte que des icônes (nuage, assistant, aide). */}
+      <header>
+        <div className="max-w-xl mx-auto px-3 h-10 flex items-center justify-end gap-2">
           {/* Pas de titre visible : les onglets suffisent à savoir où l'on est. */}
           <h1 className="sr-only">Training Tracker</h1>
           <div className="shrink-0 flex items-center gap-1">
@@ -156,7 +157,7 @@ export default function Layout({
           </p>
         </div>
       )}
-      <main className={`max-w-xl mx-auto px-3 pt-4 ${hideNav ? 'pb-20' : 'pb-28'}`}>
+      <main className={`max-w-xl mx-auto px-3 pt-1 ${hideNav ? 'pb-20' : 'pb-28'}`}>
         <Outlet />
       </main>
       {!hideNav && <BottomNav />}

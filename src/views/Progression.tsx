@@ -35,7 +35,11 @@ const METRICS: ProgressionMetric[] = ['reps', 'weight', 'e1rm'];
 // Teintes du thème (olive, ocre, brun), bien distinctes entre elles.
 const LINE_COLORS = ['#4b5320', '#b7791f', '#7c4a2a', '#87914a', '#25281c', '#a16207', '#5f6b8a', '#aea485'];
 
-function renderRecordDot(color: string, lineKey: string) {
+// Au-delà de ce nombre de séances, seuls les records restent marqués : les points
+// collés les uns aux autres formeraient un trait épais où les étoiles se perdent.
+const MAX_PLAIN_DOTS = 12;
+
+function renderRecordDot(color: string, lineKey: string, showPlainDots: boolean) {
   return (props: {
     cx?: number;
     cy?: number;
@@ -55,6 +59,7 @@ function renderRecordDot(color: string, lineKey: string) {
         </g>
       );
     }
+    if (!showPlainDots) return <g key={`dot-${lineKey}-${index}`} />;
     return <circle key={`dot-${lineKey}-${index}`} cx={cx} cy={cy} r={3} fill={color} stroke={color} />;
   };
 }
@@ -229,6 +234,7 @@ export default function Progression({
               <Legend wrapperStyle={{ fontSize: 12 }} />
               {lines.map((line, i) => {
                 const color = LINE_COLORS[i % LINE_COLORS.length];
+                const pointCount = series.filter((row) => row[line.key] != null).length;
                 return (
                   <Line
                     key={line.key}
@@ -239,7 +245,7 @@ export default function Progression({
                     strokeWidth={2}
                     connectNulls
                     isAnimationActive={false}
-                    dot={renderRecordDot(color, line.key)}
+                    dot={renderRecordDot(color, line.key, pointCount <= MAX_PLAIN_DOTS)}
                   />
                 );
               })}

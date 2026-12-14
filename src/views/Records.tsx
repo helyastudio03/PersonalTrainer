@@ -190,11 +190,10 @@ export default function Records({
                       onClick={() => toggleExpanded(exerciseName)}
                       className="flex-1 min-w-0 min-h-10 -my-1 flex items-center gap-2 text-left active:text-ember-700"
                     >
-                      <span className="flex-1 min-w-0 truncate font-semibold">{exerciseName}</span>
+                      <span className="flex-1 min-w-0 font-semibold leading-tight break-words">{exerciseName}</span>
                       <span className="shrink-0 text-sm font-medium text-ash-600 whitespace-nowrap">
                         {formatWeightReps(best.weightKg, best.reps)}
                       </span>
-                      <span aria-hidden className="shrink-0 text-ash-400 text-sm">{open ? '▴' : '▾'}</span>
                     </button>
                     <button
                       type="button"
