@@ -551,15 +551,13 @@ export function SessionForm({
         + Ajouter un exercice
       </Button>
 
-      <div>
-        <Label>Notes de séance (optionnel)</Label>
-        <Input
-          className="h-11 text-base"
-          value={draft.notes}
-          onChange={(e) => onChange((d) => ({ ...d, notes: e.target.value }))}
-          placeholder="fatigue, douleur, ressenti..."
-        />
-      </div>
+      <Input
+        className="h-11 text-base placeholder:text-ash-400"
+        aria-label="Notes de séance"
+        value={draft.notes}
+        onChange={(e) => onChange((d) => ({ ...d, notes: e.target.value }))}
+        placeholder="Notes"
+      />
 
       {nothingToSave && (
         <p role="alert" className="text-sm text-red-700 bg-red-50 rounded-lg p-2">
