@@ -1,3 +1,4 @@
+import type { Effort } from '../lib/effort';
 // Domaine: musculation
 
 export const MUSCLE_GROUPS = [
@@ -29,7 +30,10 @@ export interface ProgramExerciseTarget {
   targetSets: number;
   targetRepsMin: number;
   targetRepsMax: number;
-  targetRIR?: number; // reps in reserve, optionnel
+  // Effort visé (optionnel) : BF, MF, TF, 0RIR, 1RIR, 2RIR ou 3+RIR (voir lib/effort).
+  targetEffort?: Effort;
+  // Ancien RIR chiffré, lu seulement pour les données d'avant (converti par effortOf).
+  targetRIR?: number;
   notes?: string;
   // Exercices voisins du même jour partageant cet identifiant : superset
   // (une série de chacun en alternance). Absent pour un exercice seul.

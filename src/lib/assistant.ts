@@ -2,6 +2,7 @@
 // l'application, et les actions qu'il peut proposer. Rien n'est modifié sans
 // que l'utilisateur confirme la proposition d'un toucher.
 
+import { effortOf } from './effort';
 import type { AppData, StrengthSet } from '../types';
 import {
   estimateOneRepMax,
@@ -95,7 +96,7 @@ export function overview(ctx: AssistantContext) {
                 .map(
                   (t) =>
                     `${t.exerciseName.trim()} ${t.targetSets}${TIMES}${t.targetRepsMin}-${t.targetRepsMax}` +
-                    (t.targetRIR !== undefined ? ` RIR ${t.targetRIR}` : ''),
+                    (effortOf(t) ? ` effort ${effortOf(t)}` : ''),
                 )
                 .join(' + ');
               return block.length > 1 ? `Superset (en alternance) : ${text}` : text;

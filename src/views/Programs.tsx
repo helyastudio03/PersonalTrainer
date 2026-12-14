@@ -1,3 +1,4 @@
+import { EFFORTS, effortOf, isEffort } from '../lib/effort';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { v4 as uuid } from 'uuid';
@@ -207,7 +208,7 @@ function ProgramCard({
                         className={`whitespace-nowrap transition-opacity ${dimmed ? 'opacity-40' : ''}`}
                       >
                         {t.targetSets}{TIMES}{formatRepRange(t.targetRepsMin, t.targetRepsMax)}
-                        {t.targetRIR !== undefined ? ` @ RIR ${t.targetRIR}` : ''}
+                        {effortOf(t) ? ` @ ${effortOf(t)}` : ''}
                       </span>
                     </li>
                   );
@@ -709,21 +710,25 @@ export default function Programs({
                               />
                             </label>
                             <label className="space-y-0.5">
-                              <span className="block text-[11px] text-ash-500 text-center whitespace-nowrap">RIR</span>
-                              <Input
-                                className="h-11 text-base text-center px-1"
-                                type="number"
-                                inputMode="numeric"
-                                min={0}
-                                placeholder="—"
-                                title="Reps in reserve (optionnel)"
-                                value={t.targetRIR ?? ''}
+                              <span className="block text-[11px] text-ash-500 text-center whitespace-nowrap">Effort</span>
+                              {/* Liste fermée (BF, MF, TF, 0 à 3+ RIR) ; « — » : pas d'effort visé. */}
+                              <select
+                                className="w-full h-11 rounded-lg border border-ash-300 bg-white text-base text-center px-0 appearance-none focus:outline-none focus:ring-2 focus:ring-ember-500"
+                                value={effortOf(t) ?? ''}
                                 onChange={(e) =>
                                   updateStrengthTarget(t.id, {
-                                    targetRIR: e.target.value ? Number(e.target.value) : undefined,
+                                    targetEffort: isEffort(e.target.value) ? e.target.value : undefined,
+                                    targetRIR: undefined,
                                   })
                                 }
-                              />
+                              >
+                                <option value="">—</option>
+                                {EFFORTS.map((effort) => (
+                                  <option key={effort} value={effort}>
+                                    {effort}
+                                  </option>
+                                ))}
+                              </select>
                             </label>
                           </div>
                         </div>
@@ -763,7 +768,7 @@ export default function Programs({
                               <span className="flex-1 min-w-0 truncate text-sm font-medium">{t.exerciseName}</span>
                               <span className="shrink-0 text-sm text-ash-500 whitespace-nowrap">
                                 {t.targetSets}{TIMES}{formatRepRange(t.targetRepsMin, t.targetRepsMax)}
-                                {t.targetRIR !== undefined ? ` @${t.targetRIR}` : ''}
+                                {effortOf(t) ? ` @${effortOf(t)}` : ''}
                               </span>
                             </button>
                           </div>
